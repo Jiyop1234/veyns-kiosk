@@ -3,11 +3,14 @@
 // Step A5: moved unchanged from employee-dashboard.tsx (Step A5B: renamed from AdminPromosTab to match the VOUCHERS nav label). New: this wrapper, its props, the `active` flag, and the 1-second clock (see below).
 // Step B6: new screen in the style of your reference (stat cards, search and filters, ticket cards, 30-day chart, redemptions panel, form in a dialog).
 // The create / edit / enable / disable / delete / redemptions code below is the old code. Only these things changed: the form closes after a save, Edit opens the dialog instead of scrolling the page, and Duplicate and Copy code were added.
+// Step 6E-3: create, edit, enable / disable and delete now go through the gateway routes (src/lib/admin-promo-api.ts) instead of
+// writing to the promos table from the browser. The checks on this screen stay as a quick first answer; the database holds the final rules.
 // The tab body shows only when `active` is true, but this component stays mounted, so the form and open redemption list are kept when you switch tabs.
 import React, { useState, useEffect } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { getPromoStatus, getPromoEndMs, isCampaignPromo, formatCountdown, manilaLocalToIso, toManilaLocalInput } from '@/lib/promo-campaigns';
 import { supabase } from '@/lib/supabase';
+import { deletePromo, savePromo, setPromoEnabled } from '@/lib/admin-promo-api';
 import { AdminVoucherTicket } from '@/components/admin/vouchers/admin-voucher-ticket';
 import { AdminVoucherStatCards } from '@/components/admin/vouchers/admin-voucher-stat-cards';
 import { AdminVoucherPerformance } from '@/components/admin/vouchers/admin-voucher-performance';
@@ -117,44 +120,35 @@ export function AdminVouchersTab({ active, promos, customers, orders, fit = fals
     const perPersonLimitValue: number | null = newVoucherPerAccount === 'one_time' ? 1 : null;
     const cleanCode = newPromoCode.trim().toUpperCase();
 
-    const fields: any = {
+    if (!editingPromoCode && promos.some((p: any) => String(p.code).toUpperCase() === cleanCode)) {
+      alert(`A promo with the code "${cleanCode}" already exists. Use Edit on that promo instead.`);
+      return;
+    }
+    // The server never takes usage_count or created_at from the browser. expiryDurationMs null = keep the saved expiry (edit of a plain voucher).
+    const result = await savePromo({
+      code: editingPromoCode || cleanCode,
+      create: !editingPromoCode,
       type: newPromoType,
-      discount_value: discountNum,
-      target_type: newPromoTargetType, // Scope: subtotal (food) or delivery
-      eligibility: 'registered',       // Strictly enforced: registered customers only
+      discountValue: discountNum,
+      targetType: newPromoTargetType, // Scope: subtotal (food) or delivery
       visibility: newVoucherVisibility,
-      usage_limit: usageLimitNum,
-      per_person_limit: perPersonLimitValue,
+      usageLimit: usageLimitNum,
+      perPersonLimit: perPersonLimitValue,
       name: newCampaignName.trim() || null,
       description: newCampaignDesc.trim() || null,
-      min_purchase: minPurchaseNum,
-      expires_at: endIso,
-      updated_at: new Date().toISOString(),
-    };
-    if (!keepLegacyExpiry) fields.expiry_duration_ms = expiryMs;
-    if (startIso) fields.start_date = startIso; // otherwise the database default (now) applies
-
-    try {
-      if (editingPromoCode) {
-        // Edit: never touches usage_count / created_at, and completed orders keep their saved discounts.
-        const { error } = await supabase.from('promos').update(fields).eq('code', editingPromoCode);
-        if (error) { alert('Failed to update promo: ' + error.message); return; }
-        alert(`Campaign "${editingPromoCode}" updated.`);
-      } else {
-        if (promos.some((p: any) => String(p.code).toUpperCase() === cleanCode)) {
-          alert(`A promo with the code "${cleanCode}" already exists. Use Edit on that promo instead.`);
-          return;
-        }
-        const { error } = await supabase.from('promos').insert([{ ...fields, code: cleanCode, usage_count: 0, created_at: Date.now() }]);
-        if (error) { alert('Failed to save promo to database: ' + error.message); return; }
-        alert(`Voucher / Promo "${cleanCode}" successfully created and synced to cloud!`);
-      }
-      resetPromoForm();
-      setFormOpen(false);
-      fetchCloudData();
-    } catch (err) {
-      alert('Database connection error while saving voucher.');
+      minPurchase: minPurchaseNum,
+      expiresAt: endIso || null,
+      startDate: startIso || null, // empty: the database keeps the saved start (edit) or uses now (new)
+      expiryDurationMs: keepLegacyExpiry ? null : expiryMs,
+    });
+    if (!result.ok) {
+      alert((editingPromoCode ? 'Failed to update promo: ' : 'Failed to save promo to database: ') + result.error);
+      return;
     }
+    alert(editingPromoCode ? `Campaign "${editingPromoCode}" updated.` : `Voucher / Promo "${cleanCode}" successfully created and synced to cloud!`);
+    resetPromoForm();
+    setFormOpen(false);
+    fetchCloudData();
   };
 
   const handleEditPromo = (p: any) => {
@@ -228,20 +222,17 @@ export function AdminVouchersTab({ active, promos, customers, orders, fit = fals
 
   const handleTogglePromoEnabled = async (p: any) => {
     const next = p.isEnabled === false; // currently disabled -> enable
-    const { error } = await supabase.from('promos').update({ is_enabled: next, updated_at: new Date().toISOString() }).eq('code', p.code);
-    if (error) { alert('Failed to update promo: ' + error.message); return; }
+    const r = await setPromoEnabled(p.code, next);
+    if (!r.ok) { alert('Failed to update promo: ' + r.error); return; }
     fetchCloudData();
   };
 
   // --- Delete a voucher/promo ---
   const handleDeletePromo = async (code: string) => {
     if (!confirm(`Are you sure you want to delete promo ${code}?`)) return;
-    try {
-      await supabase.from('promos').delete().eq('code', code);
-      fetchCloudData();
-    } catch (e) {
-      alert('Error deleting promo from database.');
-    }
+    const r = await deletePromo(code);
+    if (!r.ok) { alert('Could not delete the promo: ' + r.error); return; }
+    fetchCloudData();
   };
 
   // --- Step B6: what the screen shows (display values only) ---
