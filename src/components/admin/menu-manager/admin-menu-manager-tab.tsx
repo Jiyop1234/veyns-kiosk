@@ -4,12 +4,15 @@
 // The component stays mounted (like the Slot Capacity tab), so the form state survives tab switches exactly as before.
 // Step B7: new look (stat cards, search / filters / sort, Bulk Select, item cards, Category Mix) and the Add / Edit form is now a side panel
 // (admin-menu-item-panel.tsx) instead of a pop-up. The state and handlers below are the original ones; the changes are listed in the B7 record.
+// Step 6H-3: saving an item, Hide / Show, Bulk hide / show and Delete now go through the gateway routes (src/lib/admin-menu-api.ts) instead of writing to menu_items
+// from the browser. Photos (the menu-images bucket) are still handled here (planned as 6H-S). A refused save now keeps the form open with what was typed.
 // Step P5-B: photos are shrunk in the browser (max 1000 px, WebP) before upload and refused if still over 1 MB; an upload that fails now stops the save
 // with a message; the old picture file is deleted from the menu-images bucket when it is replaced or when its item is deleted (only if no other item uses it).
 import React, { useMemo, useRef, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { menuImages } from '@/lib/menu-images';
 import { supabase } from '@/lib/supabase';
+import { deleteMenuItem, saveMenuItem, setMenuAvailability } from '@/lib/admin-menu-api';
 import { AdminMenuItemPanel } from '@/components/admin/menu-manager/admin-menu-item-panel';
 import { AdminMenuStatCards } from '@/components/admin/menu-manager/admin-menu-stat-cards';
 import { AdminMenuCard } from '@/components/admin/menu-manager/admin-menu-card';
@@ -160,31 +163,25 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
       newImageUrl = uploaded.url;
     }
 
-    const itemId = editingItem ? editingItem.id : itemName.toLowerCase().replace(/[^a-z0-9]/g, '_');
-    const newItemData = {
-      id: itemId,
+    // The server makes the id of a NEW item from its name and refuses a name that already exists (the old save silently overwrote it).
+    // Sort order and created time are never sent.
+    const result = await saveMenuItem({
+      create: !editingItem,
+      id: editingItem ? String(editingItem.id) : undefined,
       name: itemName.trim(),
       category: itemIsExtra ? 'Extras' : itemCategory,
       description: itemDescription.trim(),
       price: parseFloat(itemPrice),
-      discount_percent: itemDiscount !== '' ? parseFloat(itemDiscount) : 0,
-      is_available: itemAvailable,
-      best_seller: itemBestSeller,
-      sort_order: editingItem ? (editingItem.sortOrder || 100) : 100,
-      image_url: imageUrl,
-      option_groups: itemOptionGroups,
-      is_extra: itemIsExtra,
-      offer_in_popup: itemIsExtra ? true : itemOfferInPopup
-    };
-
-    let saved = false;
-    try {
-      const { error: saveError } = await supabase.from('menu_items').upsert(newItemData, { onConflict: 'id' });
-      if (saveError) throw saveError;
-      saved = true;
-    } catch (err) {
-      alert('Error saving to database: ' + (err?.message || 'unknown error'));
-    }
+      discountPercent: itemDiscount !== '' ? parseFloat(itemDiscount) : 0,
+      isAvailable: itemAvailable,
+      bestSeller: itemBestSeller,
+      imageUrl: newImageUrl || null, // only a newly uploaded photo is sent; null keeps the saved one
+      optionGroups: itemOptionGroups,
+      isExtra: itemIsExtra,
+      offerInPopup: itemIsExtra ? true : itemOfferInPopup,
+    });
+    const saved = result.ok;
+    if (!result.ok) alert('Error saving to database: ' + result.error);
 
     // Step P5-B: tidy the bucket. A new photo that was not saved is removed again; after a good save the replaced old photo is removed.
     // Both only happen when no menu item points at the file, and a failed clean-up never blocks the save.
@@ -192,7 +189,8 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
       if (!saved) await removeMenuPhotoIfUnused(newImageUrl);
       else if (oldImageUrl && oldImageUrl !== newImageUrl) await removeMenuPhotoIfUnused(oldImageUrl);
     }
-    if (saved) alert('Saved and synced!');
+    if (!saved) return; // keep the form open so nothing typed is lost
+    alert('Saved and synced!');
 
     setEditingItem(null);
     setIsAddingNewItem(false);
@@ -243,18 +241,17 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
 
   // --- Show or hide a menu item ---
   const handleToggleAvailability = async (id: string, currentStatus: boolean) => {
-    try {
-      await supabase.from('menu_items').update({ is_available: !currentStatus }).eq('id', id);
-      fetchCloudData();
-    } catch (e) {}
+    const r = await setMenuAvailability([String(id)], !currentStatus);
+    if (!r.ok) { alert('Could not update the menu: ' + r.error); return; }
+    fetchCloudData();
   };
 
   // --- Delete a menu item after confirmation ---
   const handleDeleteMenuItem = async (id: string) => {
     if (!confirm('Are you sure you want to delete this menu item from the database?')) return;
     const photoUrl = menuItems.find((m: any) => String(m.id) === String(id))?.image; // Step P5-B: remember its picture, to remove the file afterwards
-    const { error } = await supabase.from('menu_items').delete().eq('id', id);
-    if (error) { alert('Delete failed: ' + error.message); return; }
+    const r = await deleteMenuItem(String(id));
+    if (!r.ok) { alert('Delete failed: ' + r.error); return; }
     fetchCloudData();
     await removeMenuPhotoIfUnused(photoUrl);
   };
@@ -263,8 +260,8 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
   const handleBulkAvailability = async (ids: string[], show: boolean) => {
     if (ids.length === 0) return;
     if (!confirm(`${show ? 'Show' : 'Hide'} ${ids.length} menu item${ids.length === 1 ? '' : 's'} ${show ? 'on' : 'from'} the customer menu?`)) return;
-    const { error } = await supabase.from('menu_items').update({ is_available: show }).in('id', ids);
-    if (error) { alert('Could not update the menu: ' + error.message); return; }
+    const r = await setMenuAvailability(ids.map(String), show);
+    if (!r.ok) { alert('Could not update the menu: ' + r.error); return; }
     setBulkIds([]);
     fetchCloudData();
   };
