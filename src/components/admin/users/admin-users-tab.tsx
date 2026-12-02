@@ -3,11 +3,13 @@
 // moved unchanged from employee-dashboard.tsx. Only the imports, the props, the 'active' guard and the two dialog calls are new.
 // The component stays mounted, so the search text and open dialogs behave exactly as before.
 // Step B3 follow-up: stat cards have 30-day charts, and admin accounts are not listed.
+// Step 6G-3: the nickname save and the stamp / tier changes now go through the gateway routes (src/lib/admin-users-api.ts). The loyalty reads (get_loyalty_status, get_stamp_history) stay as they were.
 // Step B3: new Users layout (search + filters, stat cards, table with Loyalty Status / Total Orders / Total Spent / Status, pages, no page scroll on a large screen). The handlers and the two dialog calls are unchanged.
 import React, { useState, useMemo } from 'react';
 import { Users, Search, Edit2, Award, Crown, Gem, Coins, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
+import { adjustStamps, removeStampTo, renameCustomer, setLoyaltyState } from '@/lib/admin-users-api';
 import { AdminEditCustomerDialog } from '@/components/admin/users/admin-edit-customer-dialog';
 import { AdminLoyaltyManagerDialog } from '@/components/admin/users/admin-loyalty-manager-dialog';
 
@@ -98,8 +100,8 @@ export function AdminUsersTab({ active, customers, fetchCloudData, orders = [], 
     if (!editingCustomer) return;
     const newName = editCustName.trim();
     if (!newName) { alert('Nickname cannot be blank.'); return; }
-    const { data: updated, error } = await supabase.from('profiles').update({ name: newName }).eq('id', editingCustomer.id).select('id');
-    if (error || !updated || updated.length === 0) { alert('Update failed: ' + (error?.message || 'no row was changed (permission problem).')); return; }
+    const saved = await renameCustomer(editingCustomer.id, newName);
+    if (!saved.ok) { alert('Update failed: ' + saved.error); return; }
     alert('Customer nickname updated.');
     setEditingCustomer(null);
     fetchCloudData();
@@ -165,11 +167,10 @@ export function AdminUsersTab({ active, customers, fetchCloudData, orders = [], 
     if (!loyaltyTargetUser) return;
     if (!loyaltyStampDelta) { alert('Enter a non-zero stamp amount (positive to add, negative to remove).'); return; }
     setLoyaltyBusy(true);
-    const { data, error } = await supabase.rpc('admin_adjust_stamps', {
-      p_user_id: loyaltyTargetUser.auth_user_id, p_delta: loyaltyStampDelta, p_reason: null
-    });
+    const res = await adjustStamps(loyaltyTargetUser.auth_user_id, loyaltyStampDelta, null);
     setLoyaltyBusy(false);
-    if (error || !data?.success) { alert(error?.message || data?.message || 'Stamp adjustment failed.'); return; }
+    const data = res.ok ? res.result : null;
+    if (!res.ok || !data?.success) { alert((!res.ok ? res.error : data?.message) || 'Stamp adjustment failed.'); return; }
     alert(`Stamps adjusted by ${loyaltyStampDelta}. New total: ${data.new_cumulative}.`);
     setLoyaltyReason('');
     fetchCloudData();
@@ -180,11 +181,10 @@ export function AdminUsersTab({ active, customers, fetchCloudData, orders = [], 
     if (!loyaltyTargetUser) return;
     if (!loyaltyTierReason.trim()) { alert('A reason is required for every tier / block change.'); return; }
     setLoyaltyBusy(true);
-    const { data, error } = await supabase.rpc('admin_set_loyalty_state', {
-      p_user_id: loyaltyTargetUser.auth_user_id, p_action: loyaltyTier, p_reason: loyaltyTierReason.trim()
-    });
+    const res = await setLoyaltyState(loyaltyTargetUser.auth_user_id, loyaltyTier, loyaltyTierReason.trim());
     setLoyaltyBusy(false);
-    if (error || !data?.success) { alert(error?.message || data?.message || 'Change failed.'); return; }
+    const data = res.ok ? res.result : null;
+    if (!res.ok || !data?.success) { alert((!res.ok ? res.error : data?.message) || 'Change failed.'); return; }
     alert(data.tier ? `${data.tier} applied. Stamps: ${data.cumulative}.` : `Moved to Milestone Block ${data.block} (no circles filled yet). Stamps: ${data.cumulative}.`);
     setLoyaltyTierReason('');
     fetchCloudData();

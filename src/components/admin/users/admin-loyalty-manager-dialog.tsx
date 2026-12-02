@@ -1,11 +1,12 @@
 // @ts-nocheck
 // Step A7: Loyalty Manager dialog (status, add/remove stamps per circle, set tier / block, stamp history), moved unchanged from employee-dashboard.tsx.
+// Step 6G-3: Add / Remove stamps go through the gateway (admin-users-api.ts) instead of calling the database functions from the browser.
 // The JSX is the original; the values and handlers it used from the dashboard now arrive as props with the same names.
 import React from 'react';
 import { Award, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { supabase } from '@/lib/supabase';
+import { adjustStamps, removeStampTo } from '@/lib/admin-users-api';
 
 export function AdminLoyaltyManagerDialog({
   loyaltyTargetUser, setLoyaltyTargetUser, loyaltyBusy, setLoyaltyBusy,
@@ -56,13 +57,13 @@ export function AdminLoyaltyManagerDialog({
         if (pendingMode === 'AD') {
           const delta = pendingK - pos;
           if (delta <= 0) { setLoyaltyBusy(false); setPendingStamp(''); return; }
-          res = await supabase.rpc('admin_adjust_stamps', { p_user_id: loyaltyTargetUser.auth_user_id, p_delta: delta, p_reason: null });
+          res = await adjustStamps(loyaltyTargetUser.auth_user_id, delta, null);
         } else {
-          res = await supabase.rpc('admin_remove_stamp_to', { p_user_id: loyaltyTargetUser.auth_user_id, p_new_cum: base + pendingK - 1, p_reason: null });
+          res = await removeStampTo(loyaltyTargetUser.auth_user_id, base + pendingK - 1, null);
         }
         setLoyaltyBusy(false);
-        const d = res.data;
-        if (res.error || !d?.success) { alert(res.error?.message || d?.message || 'Stamp change failed.'); }
+        const d = res.ok ? res.result : null;
+        if (!res.ok || !d?.success) { alert((!res.ok ? res.error : d?.message) || 'Stamp change failed.'); }
         else { if (d.voided_vouchers && d.voided_vouchers.length) alert(`Removed. Voided unused voucher(s): ${d.voided_vouchers.join(', ')}`); fetchCloudData(); }
         setPendingStamp('');
         await openLoyaltyManager(loyaltyTargetUser);
