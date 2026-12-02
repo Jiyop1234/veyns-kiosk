@@ -5,14 +5,15 @@
 // Step B7: new look (stat cards, search / filters / sort, Bulk Select, item cards, Category Mix) and the Add / Edit form is now a side panel
 // (admin-menu-item-panel.tsx) instead of a pop-up. The state and handlers below are the original ones; the changes are listed in the B7 record.
 // Step 6H-3: saving an item, Hide / Show, Bulk hide / show and Delete now go through the gateway routes (src/lib/admin-menu-api.ts) instead of writing to menu_items
-// from the browser. Photos (the menu-images bucket) are still handled here (planned as 6H-S). A refused save now keeps the form open with what was typed.
+// from the browser. A refused save now keeps the form open with what was typed.
+// Step 6H-S: photos no longer touch the menu-images bucket from the browser. Uploading uses a one-time upload slip from the gateway, and removing an old
+// photo is done by the gateway (which checks that no menu item still uses it). The shrinking of the photo below is unchanged.
 // Step P5-B: photos are shrunk in the browser (max 1000 px, WebP) before upload and refused if still over 1 MB; an upload that fails now stops the save
-// with a message; the old picture file is deleted from the menu-images bucket when it is replaced or when its item is deleted (only if no other item uses it).
+// with a message; the old picture file is deleted from the menu-images bucket when it is replaced or when its item is deleted (only if no other item uses it; since 6H-S the gateway does the check).
 import React, { useMemo, useRef, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { menuImages } from '@/lib/menu-images';
-import { supabase } from '@/lib/supabase';
-import { deleteMenuItem, saveMenuItem, setMenuAvailability } from '@/lib/admin-menu-api';
+import { deleteMenuItem, removeMenuPhotoIfUnused, saveMenuItem, setMenuAvailability, uploadMenuPhoto } from '@/lib/admin-menu-api';
 import { AdminMenuItemPanel } from '@/components/admin/menu-manager/admin-menu-item-panel';
 import { AdminMenuStatCards } from '@/components/admin/menu-manager/admin-menu-stat-cards';
 import { AdminMenuCard } from '@/components/admin/menu-manager/admin-menu-card';
@@ -20,7 +21,6 @@ import { AdminMenuCategoryMix } from '@/components/admin/menu-manager/admin-menu
 import { buildMenuSales } from '@/components/admin/menu-manager/admin-menu-sales';
 
 // --- Step P5-B: photo rules and helpers (outside the component, so they hold no screen state) ---
-const MENU_BUCKET = 'menu-images';
 const PHOTO_MAX_SIDE = 1000; // longest side in pixels after shrinking
 const PHOTO_MAX_INPUT_BYTES = 25 * 1024 * 1024; // a chosen photo larger than this is refused before it is opened
 const PHOTO_MAX_OUTPUT_BYTES = 1024 * 1024; // a photo still larger than this after shrinking is refused
@@ -73,34 +73,6 @@ async function shrinkMenuPhoto(file: File): Promise<{ blob: Blob; ext: string }>
   }
 }
 
-// Gives the file name inside the menu-images bucket for one of OUR picture links.
-// Anything else (the bundled /assets/ pictures, other sites, odd names) gives '', so it is never deleted.
-function menuBucketPathFromUrl(url: any): string {
-  if (typeof url !== 'string') return '';
-  const marker = `/storage/v1/object/public/${MENU_BUCKET}/`;
-  const at = url.indexOf(marker);
-  if (at === -1) return '';
-  const raw = url.slice(at + marker.length).split('?')[0].split('#')[0];
-  let path = '';
-  try { path = decodeURIComponent(raw); } catch { return ''; }
-  return /^[A-Za-z0-9_.-]+$/.test(path) && !path.startsWith('.') ? path : '';
-}
-
-// Removes a picture file from the bucket, but only if it is one of ours and no menu item still points at it.
-// It never throws: a failed clean-up must not block saving or deleting an item.
-async function removeMenuPhotoIfUnused(url: any) {
-  try {
-    const path = menuBucketPathFromUrl(url);
-    if (!path) return;
-    const { data: stillUsed, error: checkError } = await supabase.from('menu_items').select('id').like('image_url', `%/${MENU_BUCKET}/${path}%`).limit(1);
-    if (checkError || (stillUsed && stillUsed.length > 0)) return;
-    const { error: removeError } = await supabase.storage.from(MENU_BUCKET).remove([path]);
-    if (removeError) console.warn('Could not remove the old menu photo:', removeError.message);
-  } catch (e) {
-    console.warn('Could not remove the old menu photo:', e);
-  }
-}
-
 export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fetchCloudData }: { active: boolean; menuItems: any[]; orders?: any[]; fit?: boolean; fetchCloudData: () => void }) {
   const [editingItem, setEditingItem] = useState<any>(null);
   const [isAddingNewItem, setIsAddingNewItem] = useState(false);
@@ -129,16 +101,14 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
   const [previewSelections, setPreviewSelections] = useState<{ [groupId: string]: string[] }>({});
   const savingRef = useRef(false); // Step P5-B: ignores a second Save click while the first save (and its photo upload) is still running
 
-  // --- Upload a menu photo to Supabase Storage (shrunk first, see shrinkMenuPhoto) ---
+  // --- Upload a menu photo (shrunk first, see shrinkMenuPhoto; uploaded with a one-time slip from the gateway) ---
   const uploadImageToSupabase = async (file: File): Promise<{ url?: string; error?: string }> => {
     try {
       const { blob, ext } = await shrinkMenuPhoto(file);
-      const fileName = `${Math.random().toString(36).substring(2)}_${Date.now()}.${ext}`;
-      // Every upload gets a new file name, so the browser may keep the picture for a year (less repeat downloads).
-      const { error: uploadError } = await supabase.storage.from(MENU_BUCKET).upload(fileName, blob, { contentType: blob.type, cacheControl: '31536000' });
-      if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from(MENU_BUCKET).getPublicUrl(fileName);
-      return { url: data.publicUrl };
+      // Step 6H-S: the gateway chooses the (always new) file name and gives a one-time upload slip; the upload itself is in uploadMenuPhoto.
+      const uploaded = await uploadMenuPhoto(blob, ext);
+      if (!uploaded.ok) return { error: uploaded.error };
+      return { url: uploaded.url };
     } catch (error: any) {
       console.error('Storage upload error:', error);
       return { error: error?.message || 'The photo could not be uploaded.' };
