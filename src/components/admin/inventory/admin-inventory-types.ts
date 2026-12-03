@@ -37,13 +37,19 @@ export type RecipePatch = { lines: RecipeLine[]; bowls: number; price: number };
 
 export type LedgerAction = 'Restock' | 'Usage' | 'Waste' | 'Adjust';
 
+// One stock movement. The numbers (qtyChange, stockBefore, stockAfter) are empty on movements written before Step I1-1.
 export type InventoryLedgerEntry = {
   id: string;
   at: number; // milliseconds
   action: LedgerAction;
   item: string;
   qtyLabel: string;
-  by: string;
+  by: string; // name of the staff member, empty if unknown
+  ingredientId: string | null;
+  dishId: string | null;
+  qtyChange: number | null;
+  stockBefore: number | null;
+  stockAfter: number | null;
 };
 
 export type StockStatus = 'OK' | 'LOW' | 'CRITICAL' | 'OUT';

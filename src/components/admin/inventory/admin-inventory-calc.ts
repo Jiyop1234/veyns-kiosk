@@ -1,11 +1,19 @@
 // VEYNS Admin, Inventory: the calculations (unit cost, cost per bowl, bowls left, status, stats). Pure functions, no database.
 // They follow the owner's Excel costing sheet: cost per bowl of a line = overall cost x used / unit bought / bowls served.
-import type { Dish, Ingredient, InventoryStats, RecipeLine, Section, StockStatus } from './admin-inventory-types';
+import type { Dish, Ingredient, InventoryLedgerEntry, InventoryStats, RecipeLine, Section, StockStatus } from './admin-inventory-types';
 
 export const byIdMap = (ingredients: Ingredient[]): Map<string, Ingredient> => new Map(ingredients.map((i) => [i.id, i]));
 
 export function formatQty(n: number, unit: string): string {
   return `${Number(n.toFixed(2)).toLocaleString('en-PH')} ${unit}`;
+}
+
+// "1,000 → 715 ml": what the stock was and what it became, for a movement that carries its numbers.
+// Movements written before Step I1-1 have no numbers, so they show nothing here.
+export function ledgerTrail(e: InventoryLedgerEntry, ing: Ingredient | undefined): string {
+  if (e.stockBefore === null || e.stockAfter === null) return '';
+  const n = (v: number): string => Number(v.toFixed(2)).toLocaleString('en-PH');
+  return `${n(e.stockBefore)} → ${n(e.stockAfter)}${ing ? ' ' + ing.unit : ''}`;
 }
 
 // ₱ with 2 decimals only when needed (stat cards, pantry) ...

@@ -20,6 +20,7 @@ import type { Dish, Ingredient, IngredientInput, InventoryLedgerEntry, LedgerAct
 const ACTIONS: LedgerAction[] = ['Restock', 'Usage', 'Waste', 'Adjust'];
 const asSection = (s: unknown): Section => (SECTIONS.includes(s as Section) ? (s as Section) : 'Marinade');
 const asAction = (s: unknown): LedgerAction => (ACTIONS.includes(s as LedgerAction) ? (s as LedgerAction) : 'Adjust');
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
 export function useAdminInventoryData() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -33,13 +34,22 @@ export function useAdminInventoryData() {
       supabase.from('inventory_items').select('id,name,category,unit,stock,par,price,packs,amount').order('name'),
       supabase.from('inventory_dishes').select('id,name,bowls,price').order('created_at'),
       supabase.from('inventory_recipe_lines').select('dish_id,ingredient_id,section,used,serves'),
-      supabase.from('inventory_movements').select('id,at,action,item_name,qty_label').order('at', { ascending: false }).limit(20),
+      supabase.from('inventory_movements').select('id,at,action,item_name,qty_label,ingredient_id,dish_id,created_by,qty_change,stock_before,stock_after').order('at', { ascending: false }).limit(60),
     ]);
     const failed = items.error || dishRows.error || lineRows.error || moves.error;
     if (failed) {
       setLoadError('The inventory could not be loaded. Press the refresh button to try again.');
       setLoading(false);
       return;
+    }
+    // Who did it: the names of the staff members behind the movements. If this lookup fails the list simply shows no names.
+    const staffIds = [...new Set((moves.data ?? []).map((m) => m.created_by).filter((v): v is string => typeof v === 'string'))];
+    const staffNames = new Map<string, string>();
+    if (staffIds.length > 0) {
+      const people = await supabase.from('profiles').select('id,name').in('id', staffIds);
+      (people.data ?? []).forEach((p) => {
+        if (typeof p.name === 'string' && p.name.trim()) staffNames.set(p.id, p.name.trim());
+      });
     }
     const linesByDish = new Map<string, RecipeLine[]>();
     (lineRows.data ?? []).forEach((l) => {
@@ -61,7 +71,21 @@ export function useAdminInventoryData() {
       })),
     );
     setDishes((dishRows.data ?? []).map((d) => ({ id: d.id, name: d.name, bowls: Number(d.bowls), price: Number(d.price), lines: linesByDish.get(d.id) ?? [] })));
-    setLedger((moves.data ?? []).map((m) => ({ id: m.id, at: new Date(m.at).getTime(), action: asAction(m.action), item: m.item_name, qtyLabel: m.qty_label, by: '' })));
+    setLedger(
+      (moves.data ?? []).map((m) => ({
+        id: m.id,
+        at: new Date(m.at).getTime(),
+        action: asAction(m.action),
+        item: m.item_name,
+        qtyLabel: m.qty_label,
+        by: (m.created_by && staffNames.get(m.created_by)) || '',
+        ingredientId: m.ingredient_id ?? null,
+        dishId: m.dish_id ?? null,
+        qtyChange: numOrNull(m.qty_change),
+        stockBefore: numOrNull(m.stock_before),
+        stockAfter: numOrNull(m.stock_after),
+      })),
+    );
     setLoadError('');
     setLoading(false);
   }, []);

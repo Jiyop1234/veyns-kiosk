@@ -36,7 +36,7 @@ export function AdminInventoryTab({ active = true, fit = false }: Props) {
       onNew={() => setDialog({ mode: 'new' })}
     />
   );
-  const ledgerPanel = <AdminInventoryLedger entries={ledger} fill={fit} />;
+  const ledgerPanel = <AdminInventoryLedger entries={ledger} fill={fit} ingredients={ingredients} dishes={dishes} />;
   const recipe = (
     <AdminInventoryRecipe dishes={dishes} selectedId={selectedId} onSelect={setSelectedDishId} ingredients={ingredients} fill={fit} onSave={saveRecipe} onCook={cook} onAddDish={addDish} />
   );
@@ -70,7 +70,7 @@ export function AdminInventoryTab({ active = true, fit = false }: Props) {
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] grid-rows-[minmax(0,1fr)] gap-3">
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             <div className="min-h-0 flex-1">{pantry}</div>
-            <div className="h-36 shrink-0">{ledgerPanel}</div>
+            <div className="h-44 shrink-0">{ledgerPanel}</div>
           </div>
           <div className="min-h-0 min-w-0">{recipe}</div>
         </div>
