@@ -9,6 +9,7 @@ import { adminPromoRoutes } from './adminPromo.js';
 import { adminUsersRoutes } from './adminUsers.js';
 import { adminMenuRoutes } from './adminMenu.js';
 import { adminMenuPhotoRoutes } from './adminMenuPhoto.js';
+import { adminFeedbackRoutes } from './adminFeedback.js';
 import { adminSlotCapacityRoutes } from './adminSlotCapacity.js';
 import { feedbackRoute } from './feedback.js';
 import { healthRoutes } from './health.js';
@@ -35,4 +36,5 @@ export const routes: RouteDef[] = [
   ...adminUsersRoutes(getServiceClient),      // 6G-2
   ...adminMenuRoutes(getServiceClient),       // 6H-2
   ...adminMenuPhotoRoutes(getServiceClient),  // 6H-S
+  ...adminFeedbackRoutes(getServiceClient),   // 6J
 ];
