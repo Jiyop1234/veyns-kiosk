@@ -1,11 +1,13 @@
 // @ts-nocheck
 // VEYNS Admin, Feedback: the selected post (its content and the official reply) and the Moderation Actions and Post Details panels (Step B5).
-// The four actions (change status, save reply, delete reply, delete post) are the original code, moved unchanged from admin-feedback-manager.tsx.
+// The four actions (change status, save reply, delete reply, delete post) were moved unchanged from admin-feedback-manager.tsx.
+// Step 6J: they now go through the gateway routes (src/lib/admin-feedback-api.ts) instead of writing to the feedback tables and the storage bucket from the browser.
+// The messages shown come from the server (it says why a change was refused).
 // Every post keeps its own component (hidden when it is not the selected one), so a reply you are typing is not lost when you look at another post.
 import React, { useEffect, useState } from 'react';
 import { Loader2, ShieldCheck, Eye, EyeOff, Clock, Trash2 } from 'lucide-react';
-import { formatWhen, Stars, PhotoGrid, OFFICIAL_NAME, FEEDBACK_BUCKET, MAX_COMMENT } from '@/lib/feedback';
-import { supabase } from '@/lib/supabase';
+import { formatWhen, Stars, PhotoGrid, OFFICIAL_NAME, MAX_COMMENT } from '@/lib/feedback';
+import { deleteFeedbackPost, deleteFeedbackReply, saveFeedbackReply, setFeedbackStatus } from '@/lib/admin-feedback-api';
 
 export const STATUS_SKIN: Record<string, string> = {
   published: 'bg-lime-400/15 text-lime-300',
@@ -30,10 +32,10 @@ export function AdminFeedbackPostDetail({ post, urlMap, onOpenPhoto, onChanged, 
   const setStatus = async (status: string) => {
     if (status === post.status) return;
     setBusy(true); setMsg(null);
-    const { data, error } = await supabase.from('feedback_posts').update({ status }).eq('id', post.id).select('id,status');
+    const r = await setFeedbackStatus(post.id, status as 'published' | 'pending' | 'hidden');
     setBusy(false);
-    if (error || !data?.length) { setMsg({ ok: false, text: 'Not allowed or failed to update status.' }); return; }
-    onChanged({ ...post, status: data[0].status });
+    if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+    onChanged({ ...post, status: r.status });
   };
 
   const saveReply = async () => {
@@ -41,24 +43,19 @@ export function AdminFeedbackPostDetail({ post, urlMap, onOpenPhoto, onChanged, 
     if (!body) { setMsg({ ok: false, text: 'Write a reply first.' }); return; }
     if (draft.length > MAX_COMMENT) { setMsg({ ok: false, text: `Reply is limited to ${MAX_COMMENT} characters.` }); return; }
     setBusy(true); setMsg(null);
-    const res = reply
-      ? await supabase.from('feedback_replies').update({ body }).eq('id', reply.id).select('id,body,created_at,updated_at')
-      : await supabase.from('feedback_replies').insert({ post_id: post.id, body }).select('id,body,created_at,updated_at');
+    const res = await saveFeedbackReply(post.id, reply ? reply.id : null, body);
     setBusy(false);
-    if (res.error || !res.data?.length) {
-      setMsg({ ok: false, text: res.error?.code === '23505' ? 'Another staff member already replied. Reload the list.' : 'Reply was not saved (not authorized or a network error).' });
-      return;
-    }
-    onChanged({ ...post, feedback_replies: [res.data[0]] });
+    if (!res.ok) { setMsg({ ok: false, text: res.error }); return; }
+    onChanged({ ...post, feedback_replies: [res.reply] });
     setMsg({ ok: true, text: reply ? `Reply updated as ${OFFICIAL_NAME}.` : `Reply published as ${OFFICIAL_NAME}.` });
   };
 
   const deleteReply = async () => {
     if (!reply) return;
     setBusy(true); setMsg(null);
-    const { data, error } = await supabase.from('feedback_replies').delete().eq('id', reply.id).select('id');
+    const r = await deleteFeedbackReply(reply.id);
     setBusy(false);
-    if (error || !data?.length) { setMsg({ ok: false, text: 'Reply was not deleted (not authorized or a network error).' }); return; }
+    if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
     setDraft('');
     onChanged({ ...post, feedback_replies: [] });
     setMsg({ ok: true, text: 'Official reply deleted.' });
@@ -66,16 +63,13 @@ export function AdminFeedbackPostDetail({ post, urlMap, onOpenPhoto, onChanged, 
 
   const deletePost = async () => {
     setBusy(true); setMsg(null);
-    // 1) delete the database row first (food rows, photo rows and reply cascade); if this fails nothing is lost
-    const { data, error } = await supabase.from('feedback_posts').delete().eq('id', post.id).select('id');
-    if (error || !data?.length) {
+    // The gateway deletes the database row first (food rows, photo rows and reply go with it), then removes the image files; if the row delete fails nothing is lost.
+    const r = await deleteFeedbackPost(post.id);
+    if (!r.ok) {
       setBusy(false); setConfirmDel(false);
-      setMsg({ ok: false, text: 'Post was not deleted (not authorized or a network error).' });
+      setMsg({ ok: false, text: r.error });
       return;
     }
-    // 2) then remove its image files from Storage
-    const paths = photos.map((p) => p.storage_path);
-    if (paths.length) await supabase.storage.from(FEEDBACK_BUCKET).remove(paths);
     setBusy(false);
     onDeleted(post.id);
   };

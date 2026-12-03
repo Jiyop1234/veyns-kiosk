@@ -3,10 +3,11 @@
 // Loads the posts page by page and filters them as before (server: rating and status; here: Needs reply, search, menu item).
 // Layout: stat cards, filters, then the post list | the selected post and its reply | Moderation Actions and Post Details.
 // On a large screen (fit) the page does not scroll: the list and the selected post scroll inside their own panels.
+// Step 6J: "Clean up unused uploads" now goes through the gateway (src/lib/admin-feedback-api.ts) instead of removing files from the bucket from the browser.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, AlertTriangle, MessageSquare, RefreshCw, Search, Trash2, Download } from 'lucide-react';
-import { fetchFeedbackPage, signPhotoPaths, formatWhen, Stars, Lightbox, FEEDBACK_BUCKET } from '@/lib/feedback';
-import { supabase } from '@/lib/supabase';
+import { fetchFeedbackPage, signPhotoPaths, formatWhen, Stars, Lightbox } from '@/lib/feedback';
+import { cleanFeedbackOrphans } from '@/lib/admin-feedback-api';
 import { AdminFeedbackStatCards } from './admin-feedback-stat-cards';
 import { AdminFeedbackPostDetail, STATUS_SKIN } from './admin-feedback-post-detail';
 import { useAdminFeedbackStats } from './admin-feedback-data';
@@ -76,12 +77,9 @@ export function AdminFeedbackManager({ fit = false }: { fit?: boolean }) {
 
   const cleanOrphans = async () => {
     setCleanMsg('Checking…');
-    const { data, error } = await supabase.rpc('feedback_orphan_images');
-    if (error) { setCleanMsg('Not authorized or failed to check.'); return; }
-    const names = (data || []).map((d: any) => d.name);
-    if (!names.length) { setCleanMsg('No orphaned uploads found.'); return; }
-    const { error: rmErr } = await supabase.storage.from(FEEDBACK_BUCKET).remove(names);
-    setCleanMsg(rmErr ? 'Could not remove some files.' : `Removed ${names.length} orphaned upload(s).`);
+    const r = await cleanFeedbackOrphans();
+    if (!r.ok) { setCleanMsg(r.error); return; }
+    setCleanMsg(r.found === 0 ? 'No orphaned uploads found.' : `Removed ${r.removed} orphaned upload(s).`);
   };
 
   const menuNames = Array.from(new Set(rows.flatMap((r) => (r.feedback_post_items || []).map((f: any) => f.item_name_snapshot)))).sort();
