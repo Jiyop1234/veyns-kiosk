@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { InventoryWriteResult } from '@/lib/admin-inventory-api';
 import { formatQty } from './admin-inventory-calc';
-import { SECTIONS } from './admin-inventory-types';
-import type { Ingredient, IngredientInput, Section } from './admin-inventory-types';
+import type { Category, Ingredient, IngredientInput, Section } from './admin-inventory-types';
 
 export type InventoryDialogState = { mode: 'restock' | 'waste' | 'edit'; id: string } | { mode: 'new' };
 
 type Props = {
   state: InventoryDialogState;
+  categories: Category[];
   ingredients: Ingredient[];
   onClose: () => void;
   onRestock: (id: string, amount: number, paid?: number) => Promise<InventoryWriteResult>;
@@ -23,18 +23,26 @@ const num = (s: string): number => (s.trim() === '' ? NaN : Number(s));
 const field = 'h-9 w-full rounded-lg bg-white/[0.08] px-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 [color-scheme:dark]';
 const label = 'font-bold uppercase tracking-wider text-lime-400';
 
-export function AdminInventoryDialog({ state, ingredients, onClose, onRestock, onWaste, onSave }: Props) {
+// The units the owner can pick. "Other..." lets her type her own (up to 20 characters).
+export const UNIT_CHOICES = ['g', 'kg', 'ml', 'L', 'pcs', 'sachet', 'cloves', 'bag', 'pack', 'bottle', 'can', 'box'];
+const OTHER = '__other__';
+const digitsOnly = (s: string) => s.replace(/\D/g, '');
+
+export function AdminInventoryDialog({ state, categories, ingredients, onClose, onRestock, onWaste, onSave }: Props) {
   const ing = state.mode === 'new' ? undefined : ingredients.find((i) => i.id === state.id);
   const [amount, setAmount] = useState('');
   const [paid, setPaid] = useState('');
   const [name, setName] = useState(ing?.name ?? '');
-  const [category, setCategory] = useState<Section>(ing?.category ?? 'Marinade');
-  const [unit, setUnit] = useState(ing?.unit ?? 'g');
+  const [category, setCategory] = useState<Section>(ing?.category ?? categories[0]?.name ?? '');
+  const startUnit = ing?.unit ?? 'g';
+  const [unitPick, setUnitPick] = useState(UNIT_CHOICES.includes(startUnit) ? startUnit : OTHER);
+  const [customUnit, setCustomUnit] = useState(UNIT_CHOICES.includes(startUnit) ? '' : startUnit);
+  const unit = unitPick === OTHER ? customUnit.trim() : unitPick;
   const [price, setPrice] = useState(ing ? String(ing.price) : '');
   const [packs, setPacks] = useState(ing ? String(ing.packs) : '1');
   const [bought, setBought] = useState(ing ? String(ing.amount) : '');
-  const [stock, setStock] = useState(ing ? String(ing.stock) : '');
-  const [par, setPar] = useState(ing ? String(ing.par) : '');
+  const [stock, setStock] = useState('');
+  const [par, setPar] = useState(ing && ing.par > 0 ? String(ing.par) : '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -66,15 +74,18 @@ export function AdminInventoryDialog({ state, ingredients, onClose, onRestock, o
       return;
     }
     const p = num(price), k = num(packs), b = num(bought);
-    const s = stock.trim() === '' && state.mode === 'new' ? b : num(stock);
+    // Stock now is optional: new + empty = the full amount bought; edit + empty = leave the stock as it is.
+    const s = stock.trim() === '' ? (state.mode === 'new' ? b : ing?.stock ?? 0) : num(stock);
     const pr = par.trim() === '' ? 0 : num(par);
     if (!name.trim()) { setError('Type the ingredient name.'); return; }
-    if (!unit.trim()) { setError('Type the unit (g, ml, pcs, cloves, sachet...).'); return; }
+    if (!category) { setError('Add a category first (use the Categories button), then choose it here.'); return; }
+    if (!unit) { setError('Choose the unit (g, ml, pcs...) or type your own.'); return; }
+    if (unit.length > 20) { setError('The unit can be up to 20 characters.'); return; }
     if (!(p >= 0)) { setError('Type the price of one pack (0 if not priced yet).'); return; }
     if (!(k > 0)) { setError('Type how many packs were bought.'); return; }
-    if (!(b > 0)) { setError('Type the total amount bought, in the unit above.'); return; }
+    if (!(b > 0) || !Number.isInteger(b)) { setError('Unit bought must be a whole number, like 500 or 1000.'); return; }
     if (!(s >= 0)) { setError('Type the stock on hand (0 or more).'); return; }
-    if (!(pr >= 0)) { setError('The par level must be 0 or more.'); return; }
+    if (!(pr >= 0)) { setError('The low-stock warning must be 0 or more.'); return; }
     void finish(onSave({ name, category, unit, stock: s, par: pr, price: p, packs: k, amount: b }, state.mode === 'edit' ? state.id : null));
   };
 
@@ -113,40 +124,48 @@ export function AdminInventoryDialog({ state, ingredients, onClose, onRestock, o
               <div className="space-y-1">
                 <span className={label}>Category</span>
                 <div className="flex flex-wrap gap-1.5">
-                  {SECTIONS.map((c) => (
-                    <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`rounded-lg px-2.5 py-1 text-[11px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 ${category === c ? 'bg-lime-400 text-black' : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'}`}>{c}</button>
+                  {categories.length === 0 && <span className="text-amber-300">No categories yet. Close this and use the Categories button first.</span>}
+                  {categories.map((c) => (
+                    <button key={c.id} type="button" aria-pressed={category === c.name} onClick={() => setCategory(c.name)} className={`rounded-lg px-2.5 py-1 text-[11px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 ${category === c.name ? 'bg-lime-400 text-black' : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'}`}>{c.name}</button>
                   ))}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1">
-                  <span className={label}>Unit</span>
-                  <input type="text" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="g, ml, pcs" className={field} />
-                </label>
-                <label className="block space-y-1">
-                  <span className={label}>Price (pack)</span>
+                  <span className={label}>Price per pack ₱</span>
                   <input type="number" min="0" step="any" value={price} onChange={(e) => setPrice(e.target.value)} className={field} />
                 </label>
                 <label className="block space-y-1">
-                  <span className={label}>Qty bought</span>
+                  <span className={label}>Qty bought (packs)</span>
                   <input type="number" min="0" step="any" value={packs} onChange={(e) => setPacks(e.target.value)} className={field} />
                 </label>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1">
                   <span className={label}>Unit bought</span>
-                  <input type="number" min="0" step="any" value={bought} onChange={(e) => setBought(e.target.value)} placeholder="Total amount" className={field} />
+                  <input type="text" inputMode="numeric" pattern="[0-9]*" value={bought} onChange={(e) => { setBought(digitsOnly(e.target.value)); setError(''); }} placeholder="Whole number, e.g. 1000" className={field} />
                 </label>
                 <label className="block space-y-1">
-                  <span className={label}>Stock now</span>
-                  <input type="number" min="0" step="any" value={stock} onChange={(e) => setStock(e.target.value)} placeholder={state.mode === 'new' ? 'Same as bought' : ''} className={field} />
-                </label>
-                <label className="block space-y-1">
-                  <span className={label}>Par level</span>
-                  <input type="number" min="0" step="any" value={par} onChange={(e) => setPar(e.target.value)} placeholder="Low stock at" className={field} />
+                  <span className={label}>Unit</span>
+                  <select value={unitPick} onChange={(e) => setUnitPick(e.target.value)} className={field}>
+                    {UNIT_CHOICES.map((u) => <option key={u} value={u}>{u}</option>)}
+                    <option value={OTHER}>Other...</option>
+                  </select>
                 </label>
               </div>
-              <p className="text-zinc-500">Price × qty bought is the overall cost. Unit bought is the total amount of all the packs, as in your sheet.</p>
+              {unitPick === OTHER && (
+                <input type="text" maxLength={20} value={customUnit} onChange={(e) => setCustomUnit(e.target.value)} placeholder="Type your unit, e.g. tray" aria-label="Your own unit" className={field} />
+              )}
+              <p className="text-zinc-500">Unit bought = the total amount in all the packs you bought, in the unit on the right (for example 2 packs of 500 g = 1000 g).</p>
+              <label className="block space-y-1">
+                <span className={label}>Stock now (optional)</span>
+                <input type="number" min="0" step="any" value={stock} onChange={(e) => setStock(e.target.value)} placeholder={state.mode === 'new' ? 'Leave empty = everything you bought' : ing ? `Leave empty = keep ${formatQty(ing.stock, ing.unit)}` : ''} className={field} />
+              </label>
+              <label className="block space-y-1">
+                <span className={label}>Warn me when low (optional)</span>
+                <input type="number" min="0" step="any" value={par} onChange={(e) => setPar(e.target.value)} placeholder="e.g. 500" className={field} />
+                <span className="block text-zinc-500">Type 500 and the ingredient shows LOW when 500 {unit || 'units'} or less is left. Leave empty for no warning.</span>
+              </label>
             </>
           )}
           {error && <p className="rounded-lg bg-red-400/10 px-3 py-2 text-red-300">{error}</p>}

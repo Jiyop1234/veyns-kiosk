@@ -1,13 +1,12 @@
 // VEYNS Admin, Inventory: the Recipe costing sheet (Steps B12b, 6C-3), laid out like the owner's Excel sheet for Pork Sugba.
-// Lines are grouped Marinade / Garnish / Sauce / Packaging / Utilities. For each line: price, what was bought, how much is used,
+// Lines are grouped by the owner's categories (Marinade, Garnish... see the Categories button) and any other group name a line uses. For each line: price, what was bought, how much is used,
 // and "for (bowls)": the amount used is enough for that many bowls (1 = per bowl, 20 = per batch, 50 = the sauce batch).
 // Cost per bowl of a line = overall cost x used / unit bought / bowls served. Bowls yielded and selling price are edited at the bottom.
 // The outer component picks the recipe and cooks; the sheet below it is keyed so its draft always starts from the saved recipe.
 import { Fragment, useState } from 'react';
 import { Flame, Plus, UtensilsCrossed, X } from 'lucide-react';
 import type { InventoryWriteResult } from '@/lib/admin-inventory-api';
-import { bowlsFor, byIdMap, costPerBowl, formatQty, lineCost, overallCost, peso2, sectionTotals } from './admin-inventory-calc';
-import { SECTIONS } from './admin-inventory-types';
+import { bowlsFor, byIdMap, costPerBowl, formatQty, lineCost, overallCost, peso2, recipeSections, sectionTotals } from './admin-inventory-calc';
 import type { Dish, Ingredient, RecipeLine, RecipePatch, Section } from './admin-inventory-types';
 
 const num = (s: string): number => (s.trim() === '' ? NaN : Number(s));
@@ -15,7 +14,7 @@ const input = 'h-7 rounded-md bg-white/[0.08] px-1.5 text-xs text-white focus:ou
 
 type DraftLine = { ingredientId: string; section: Section; used: string; serves: string };
 
-function RecipeSheet({ dish, ingredients, limitId, fill, onSave }: { dish: Dish; ingredients: Ingredient[]; limitId: string | null; fill: boolean; onSave: (dishId: string, patch: RecipePatch) => Promise<InventoryWriteResult> }) {
+function RecipeSheet({ dish, categoryNames, ingredients, limitId, fill, onSave }: { dish: Dish; categoryNames: string[]; ingredients: Ingredient[]; limitId: string | null; fill: boolean; onSave: (dishId: string, patch: RecipePatch) => Promise<InventoryWriteResult> }) {
   const byId = byIdMap(ingredients);
   const fromSaved = (): DraftLine[] => dish.lines.map((l) => ({ ingredientId: l.ingredientId, section: l.section, used: String(l.used), serves: String(l.serves) }));
   const [lines, setLines] = useState<DraftLine[]>(fromSaved);
@@ -42,6 +41,7 @@ function RecipeSheet({ dish, ingredients, limitId, fill, onSave }: { dish: Dish;
   const profit = sell - cost;
   const pct = sell > 0 ? (cost / sell) * 100 : 0;
   const batchCost = Number.isFinite(bowlsN) ? cost * bowlsN : 0;
+  const sections = recipeSections(categoryNames, lines);
 
   const setLine = (idx: number, patch: Partial<DraftLine>) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   const removeLine = (idx: number) => setLines((prev) => prev.filter((_, i) => i !== idx));
@@ -91,11 +91,11 @@ function RecipeSheet({ dish, ingredients, limitId, fill, onSave }: { dish: Dish;
             </tr>
           </thead>
           <tbody>
-            {SECTIONS.map((sec) => (
+            {sections.map((sec) => (
               <Fragment key={sec}>
                 <tr className="bg-white/[0.06]">
                   <td colSpan={6} className="p-2 text-[10px] font-extrabold uppercase tracking-wider text-lime-300">{sec}</td>
-                  <td className="p-2 text-right font-extrabold text-lime-300">{peso2(totals[sec])}</td>
+                  <td className="p-2 text-right font-extrabold text-lime-300">{peso2(totals[sec] ?? 0)}</td>
                   <td className="p-2 text-right">
                     <button type="button" aria-label={`Add an ingredient to ${sec}`} title={`Add an ingredient to ${sec}`} onClick={() => { setAdding(adding === sec ? null : sec); setAddName(''); setAddError(''); }} className="flex h-6 w-6 items-center justify-center rounded-md bg-white/[0.08] text-zinc-200 hover:bg-white/[0.16] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
                       <Plus className="h-3.5 w-3.5" />
@@ -186,6 +186,7 @@ function RecipeSheet({ dish, ingredients, limitId, fill, onSave }: { dish: Dish;
 }
 
 type Props = {
+  categoryNames: string[];
   dishes: Dish[];
   selectedId: string;
   onSelect: (id: string) => void;
@@ -196,7 +197,7 @@ type Props = {
   onAddDish: (name: string) => Promise<InventoryWriteResult>;
 };
 
-export function AdminInventoryRecipe({ dishes, selectedId, onSelect, ingredients, fill, onSave, onCook, onAddDish }: Props) {
+export function AdminInventoryRecipe({ categoryNames, dishes, selectedId, onSelect, ingredients, fill, onSave, onCook, onAddDish }: Props) {
   const byId = byIdMap(ingredients);
   const dish = dishes.find((d) => d.id === selectedId);
   const [newOpen, setNewOpen] = useState(false);
@@ -272,6 +273,7 @@ export function AdminInventoryRecipe({ dishes, selectedId, onSelect, ingredients
           <RecipeSheet
             key={`${dish.id}:${JSON.stringify([dish.bowls, dish.price, dish.lines.map((l) => [l.ingredientId, l.section, l.used, l.serves])])}`}
             dish={dish}
+            categoryNames={categoryNames}
             ingredients={ingredients}
             limitId={info.limitId}
             fill={fill}

@@ -1,4 +1,4 @@
-// VEYNS Admin, Inventory: browser helper for the six Inventory gateway routes (Step 6C-3).
+// VEYNS Admin, Inventory: browser helper for the nine Inventory gateway routes (Step 6C-3, categories added in I5-1).
 // Same style as admin-ledger-api.ts: the staff member's session token goes in the Authorization header;
 // the server takes the user id from the token, never from the body.
 
@@ -38,3 +38,9 @@ export const saveInventoryRecipe = (dishId: string, patch: RecipePatch) =>
   callInventoryRoute('/api/admin-inventory-save-recipe', { dishId, bowls: patch.bowls, price: patch.price, lines: patch.lines });
 export const addInventoryDish = (name: string) =>
   callInventoryRoute('/api/admin-inventory-add-dish', { name });
+export const saveInventoryCategory = (id: string | null, name: string) =>
+  callInventoryRoute('/api/admin-inventory-category-save', { id, name });
+export const deleteInventoryCategory = (id: string) =>
+  callInventoryRoute('/api/admin-inventory-category-delete', { id });
+export const moveInventoryCategory = (id: string, direction: 'up' | 'down') =>
+  callInventoryRoute('/api/admin-inventory-category-move', { id, direction });

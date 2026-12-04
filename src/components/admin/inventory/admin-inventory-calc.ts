@@ -1,6 +1,6 @@
 // VEYNS Admin, Inventory: the calculations (unit cost, cost per bowl, bowls left, status, stats). Pure functions, no database.
 // They follow the owner's Excel costing sheet: cost per bowl of a line = overall cost x used / unit bought / bowls served.
-import type { Dish, Ingredient, InventoryLedgerEntry, InventoryStats, RecipeLine, Section, StockStatus } from './admin-inventory-types';
+import type { Dish, Ingredient, InventoryLedgerEntry, InventoryStats, RecipeLine, StockStatus } from './admin-inventory-types';
 
 export const byIdMap = (ingredients: Ingredient[]): Map<string, Ingredient> => new Map(ingredients.map((i) => [i.id, i]));
 
@@ -37,12 +37,23 @@ export function lineCost(line: RecipeLine, ing: Ingredient | undefined): number 
   return ing && line.serves > 0 ? (line.used * unitCost(ing)) / line.serves : 0;
 }
 
-export function sectionTotals(lines: RecipeLine[], byId: Map<string, Ingredient>): Record<Section, number> {
-  const totals: Record<Section, number> = { Marinade: 0, Garnish: 0, Sauce: 0, Packaging: 0, Utilities: 0 };
+// Cost per bowl of each recipe group (a category name or a batch name). A group with no lines is simply not in the result.
+export function sectionTotals(lines: RecipeLine[], byId: Map<string, Ingredient>): Record<string, number> {
+  const totals: Record<string, number> = {};
   lines.forEach((l) => {
-    totals[l.section] += lineCost(l, byId.get(l.ingredientId));
+    totals[l.section] = (totals[l.section] ?? 0) + lineCost(l, byId.get(l.ingredientId));
   });
   return totals;
+}
+
+// The groups the recipe sheet shows: the owner's categories in their order, then any other group the lines use
+// (for example a batch name), in the order they first appear.
+export function recipeSections(categoryNames: string[], lines: { section: string }[]): string[] {
+  const out = [...categoryNames];
+  lines.forEach((l) => {
+    if (!out.includes(l.section)) out.push(l.section);
+  });
+  return out;
 }
 
 export const costPerBowl = (lines: RecipeLine[], byId: Map<string, Ingredient>): number =>

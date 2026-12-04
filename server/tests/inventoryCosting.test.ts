@@ -4,7 +4,7 @@
 // Pure functions only: no database, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byIdMap, consumptionFor, costPerBowl, ledgerTrail, lineCost, sectionTotals, unitCost } from '../../src/components/admin/inventory/admin-inventory-calc.js';
+import { byIdMap, consumptionFor, costPerBowl, ledgerTrail, lineCost, recipeSections, sectionTotals, unitCost } from '../../src/components/admin/inventory/admin-inventory-calc.js';
 import type { Ingredient, InventoryLedgerEntry, RecipeLine, Section } from '../../src/components/admin/inventory/admin-inventory-types.js';
 
 // The ingredients of the Pork Sugba sheet: price of one pack, packs bought, total amount bought.
@@ -88,4 +88,17 @@ test('history line: shows before -> after with the unit; older movements without
   assert.equal(ledgerTrail(entry({ stockBefore: 0, stockAfter: 20 }), undefined), '0 → 20');
   assert.equal(ledgerTrail(entry({}), soy), '');
   assert.equal(ledgerTrail(entry({ stockBefore: 5, stockAfter: null }), soy), '');
+});
+
+test('recipe groups: categories in the owner order first, then any other group (a batch name) as it appears', () => {
+  const lines = [{ section: 'Sauce' }, { section: 'Sisig base' }, { section: 'Marinade' }, { section: 'Sisig base' }, { section: 'Toppings' }];
+  assert.deepEqual(recipeSections(['Marinade', 'Garnish', 'Sauce'], lines), ['Marinade', 'Garnish', 'Sauce', 'Sisig base', 'Toppings']);
+  assert.deepEqual(recipeSections([], []), []);
+});
+
+test('group totals: a group with no lines is not listed; a custom group name is added up', () => {
+  const byId = byIdMap([mk('a', 'A', 'Marinade', 'g', 100, 1, 100)]);
+  const t = sectionTotals([L('a', 'Sisig base', 50, 1), L('a', 'Sisig base', 10, 1)], byId);
+  assert.deepEqual(Object.keys(t), ['Sisig base']);
+  assert.equal(Math.round(t['Sisig base'] * 100) / 100, 60);
 });

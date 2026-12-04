@@ -8,21 +8,23 @@ import { supabase } from '@/lib/supabase';
 import {
   addInventoryDish,
   cookInventoryDish,
+  deleteInventoryCategory,
+  moveInventoryCategory,
   restockInventoryIngredient,
+  saveInventoryCategory,
   saveInventoryIngredient,
   saveInventoryRecipe,
   wasteInventoryIngredient,
 } from '@/lib/admin-inventory-api';
 import type { InventoryWriteResult } from '@/lib/admin-inventory-api';
-import { SECTIONS } from './admin-inventory-types';
-import type { Dish, Ingredient, IngredientInput, InventoryLedgerEntry, LedgerAction, RecipeLine, RecipePatch, Section } from './admin-inventory-types';
+import type { Category, Dish, Ingredient, IngredientInput, InventoryLedgerEntry, LedgerAction, RecipeLine, RecipePatch } from './admin-inventory-types';
 
 const ACTIONS: LedgerAction[] = ['Restock', 'Usage', 'Waste', 'Adjust'];
-const asSection = (s: unknown): Section => (SECTIONS.includes(s as Section) ? (s as Section) : 'Marinade');
 const asAction = (s: unknown): LedgerAction => (ACTIONS.includes(s as LedgerAction) ? (s as LedgerAction) : 'Adjust');
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
 export function useAdminInventoryData() {
+  const [categories, setCategories] = useState<Category[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [ledger, setLedger] = useState<InventoryLedgerEntry[]>([]);
@@ -30,13 +32,14 @@ export function useAdminInventoryData() {
   const [loadError, setLoadError] = useState('');
 
   const reload = useCallback(async () => {
-    const [items, dishRows, lineRows, moves] = await Promise.all([
+    const [cats, items, dishRows, lineRows, moves] = await Promise.all([
+      supabase.from('inventory_categories').select('id,name,sort_order').order('sort_order').order('name'),
       supabase.from('inventory_items').select('id,name,category,unit,stock,par,price,packs,amount').order('name'),
       supabase.from('inventory_dishes').select('id,name,bowls,price').order('created_at'),
       supabase.from('inventory_recipe_lines').select('dish_id,ingredient_id,section,used,serves'),
       supabase.from('inventory_movements').select('id,at,action,item_name,qty_label,ingredient_id,dish_id,created_by,qty_change,stock_before,stock_after').order('at', { ascending: false }).limit(60),
     ]);
-    const failed = items.error || dishRows.error || lineRows.error || moves.error;
+    const failed = cats.error || items.error || dishRows.error || lineRows.error || moves.error;
     if (failed) {
       setLoadError('The inventory could not be loaded. Press the refresh button to try again.');
       setLoading(false);
@@ -54,14 +57,15 @@ export function useAdminInventoryData() {
     const linesByDish = new Map<string, RecipeLine[]>();
     (lineRows.data ?? []).forEach((l) => {
       const list = linesByDish.get(l.dish_id) ?? [];
-      list.push({ ingredientId: l.ingredient_id, section: asSection(l.section), used: Number(l.used), serves: Number(l.serves) });
+      list.push({ ingredientId: l.ingredient_id, section: String(l.section), used: Number(l.used), serves: Number(l.serves) });
       linesByDish.set(l.dish_id, list);
     });
+    setCategories((cats.data ?? []).map((c) => ({ id: c.id, name: String(c.name), sortOrder: Number(c.sort_order) })));
     setIngredients(
       (items.data ?? []).map((i) => ({
         id: i.id,
         name: i.name,
-        category: asSection(i.category),
+        category: String(i.category),
         unit: i.unit,
         stock: Number(i.stock),
         par: Number(i.par),
@@ -107,6 +111,9 @@ export function useAdminInventoryData() {
   const cook = (dishId: string, count: number) => write(() => cookInventoryDish(dishId, count));
   const saveRecipe = (dishId: string, patch: RecipePatch) => write(() => saveInventoryRecipe(dishId, patch));
   const addDish = (name: string) => write(() => addInventoryDish(name));
+  const saveCategory = (id: string | null, name: string) => write(() => saveInventoryCategory(id, name));
+  const deleteCategory = (id: string) => write(() => deleteInventoryCategory(id));
+  const moveCategory = (id: string, direction: 'up' | 'down') => write(() => moveInventoryCategory(id, direction));
 
-  return { ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish };
+  return { categories, ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish, saveCategory, deleteCategory, moveCategory };
 }

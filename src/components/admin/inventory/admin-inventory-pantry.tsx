@@ -2,10 +2,9 @@
 // ingredient, category, price of a pack, what was bought (packs and total amount), and what is on the shelf now.
 // Row buttons: + add what you actually added (any amount), - waste, pencil edit the purchase details.
 import { useState } from 'react';
-import { Leaf, Minus, Pencil, Plus, Search } from 'lucide-react';
+import { Leaf, Minus, Pencil, Plus, Search, Tags } from 'lucide-react';
 import { formatQty, peso, stockStatus } from './admin-inventory-calc';
-import { SECTIONS } from './admin-inventory-types';
-import type { Ingredient, Section, StockStatus } from './admin-inventory-types';
+import type { Category, Ingredient, Section, StockStatus } from './admin-inventory-types';
 
 const STATUS_CLS: Record<StockStatus, string> = {
   OK: 'bg-lime-400/15 text-lime-300',
@@ -15,17 +14,19 @@ const STATUS_CLS: Record<StockStatus, string> = {
 };
 
 type Props = {
+  categories: Category[];
   ingredients: Ingredient[];
   fill: boolean;
   onAdd: (id: string) => void;
   onWaste: (id: string) => void;
   onEdit: (id: string) => void;
   onNew: () => void;
+  onCategories: () => void;
 };
 
 const iconBtn = 'flex h-6 w-6 items-center justify-center rounded-md bg-white/[0.08] text-zinc-200 hover:bg-white/[0.16] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400';
 
-export function AdminInventoryPantry({ ingredients, fill, onAdd, onWaste, onEdit, onNew }: Props) {
+export function AdminInventoryPantry({ categories, ingredients, fill, onAdd, onWaste, onEdit, onNew, onCategories }: Props) {
   const [search, setSearch] = useState('');
   const [cat, setCat] = useState<'All' | Section>('All');
 
@@ -51,6 +52,10 @@ export function AdminInventoryPantry({ ingredients, fill, onAdd, onWaste, onEdit
             className="h-8 w-full rounded-lg bg-white/[0.06] pl-8 pr-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
           />
         </div>
+        <button type="button" onClick={onCategories} className="flex h-8 items-center gap-1 rounded-lg bg-white/[0.08] px-3 text-xs font-bold text-zinc-100 hover:bg-white/[0.16] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
+          <Tags className="h-3.5 w-3.5" aria-hidden="true" />
+          Categories
+        </button>
         <button type="button" onClick={onNew} className="flex h-8 items-center gap-1 rounded-lg bg-lime-400 px-3 text-xs font-extrabold text-black hover:bg-lime-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           New ingredient
@@ -58,8 +63,8 @@ export function AdminInventoryPantry({ ingredients, fill, onAdd, onWaste, onEdit
       </div>
       <div className="mb-2 flex shrink-0 flex-wrap gap-1.5">
         <button type="button" onClick={() => setCat('All')} className={chip(cat === 'All')}>All</button>
-        {SECTIONS.map((c) => (
-          <button key={c} type="button" onClick={() => setCat(c)} className={chip(cat === c)}>{c}</button>
+        {categories.map((c) => (
+          <button key={c.id} type="button" onClick={() => setCat(c.name)} className={chip(cat === c.name)}>{c.name}</button>
         ))}
       </div>
       <div className={fill ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[28rem] overflow-auto'}>
