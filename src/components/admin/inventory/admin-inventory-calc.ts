@@ -1,11 +1,19 @@
 // VEYNS Admin, Inventory: the calculations (unit cost, cost per bowl, bowls left, status, stats). Pure functions, no database.
 // They follow the owner's Excel costing sheet: cost per bowl of a line = overall cost x used / unit bought / bowls served.
-import type { Dish, Ingredient, InventoryStats, RecipeLine, Section, StockStatus } from './admin-inventory-types';
+import type { Dish, Ingredient, InventoryLedgerEntry, InventoryStats, RecipeLine, StockStatus } from './admin-inventory-types';
 
 export const byIdMap = (ingredients: Ingredient[]): Map<string, Ingredient> => new Map(ingredients.map((i) => [i.id, i]));
 
 export function formatQty(n: number, unit: string): string {
   return `${Number(n.toFixed(2)).toLocaleString('en-PH')} ${unit}`;
+}
+
+// "1,000 → 715 ml": what the stock was and what it became, for a movement that carries its numbers.
+// Movements written before Step I1-1 have no numbers, so they show nothing here.
+export function ledgerTrail(e: InventoryLedgerEntry, ing: Ingredient | undefined): string {
+  if (e.stockBefore === null || e.stockAfter === null) return '';
+  const n = (v: number): string => Number(v.toFixed(2)).toLocaleString('en-PH');
+  return `${n(e.stockBefore)} → ${n(e.stockAfter)}${ing ? ' ' + ing.unit : ''}`;
 }
 
 // ₱ with 2 decimals only when needed (stat cards, pantry) ...
@@ -29,12 +37,33 @@ export function lineCost(line: RecipeLine, ing: Ingredient | undefined): number 
   return ing && line.serves > 0 ? (line.used * unitCost(ing)) / line.serves : 0;
 }
 
-export function sectionTotals(lines: RecipeLine[], byId: Map<string, Ingredient>): Record<Section, number> {
-  const totals: Record<Section, number> = { Marinade: 0, Garnish: 0, Sauce: 0, Packaging: 0, Utilities: 0 };
+// Cost per bowl of each recipe group (a category name or a batch name). A group with no lines is simply not in the result.
+export function sectionTotals(lines: RecipeLine[], byId: Map<string, Ingredient>): Record<string, number> {
+  const totals: Record<string, number> = {};
   lines.forEach((l) => {
-    totals[l.section] += lineCost(l, byId.get(l.ingredientId));
+    totals[l.section] = (totals[l.section] ?? 0) + lineCost(l, byId.get(l.ingredientId));
   });
   return totals;
+}
+
+// The groups the recipe sheet shows: only groups that have lines (in the order they first appear), then the empty groups
+// the owner just added and has not filled yet. Nothing is shown automatically.
+export function recipeGroups(lines: { section: string }[], emptyGroups: string[]): string[] {
+  const out: string[] = [];
+  lines.forEach((l) => {
+    if (!out.includes(l.section)) out.push(l.section);
+  });
+  emptyGroups.forEach((g) => {
+    if (!out.includes(g)) out.push(g);
+  });
+  return out;
+}
+
+// "+ Add category": one new recipe line (used 1, for 1 bowl) for every ingredient of that category that the group does not have yet.
+export function linesForCategory(category: string, ingredients: Ingredient[], existing: { section: string; ingredientId: string }[]): RecipeLine[] {
+  return ingredients
+    .filter((i) => i.category === category && !existing.some((l) => l.section === category && l.ingredientId === i.id))
+    .map((i) => ({ ingredientId: i.id, section: category, used: 1, serves: 1 }));
 }
 
 export const costPerBowl = (lines: RecipeLine[], byId: Map<string, Ingredient>): number =>

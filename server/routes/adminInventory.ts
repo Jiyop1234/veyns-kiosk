@@ -10,11 +10,14 @@
 // POST /api/admin-inventory-cook             body: dishId, count                                                           -> 200 { ok }
 // POST /api/admin-inventory-save-recipe      body: dishId, bowls, price, lines[{ingredientId, section, used, serves}]      -> 200 { ok }
 // POST /api/admin-inventory-add-dish         body: name                                                                    -> 201 { ok, id }
+// POST /api/admin-inventory-delete-dish      body: id                                                                      -> 200 { ok }  (Step I5-2)
+// POST /api/admin-inventory-category-save    body: id? (null = new), name                                                  -> 201 new / 200 rename { ok, id }  (Step I5-1)
+// POST /api/admin-inventory-category-delete  body: id                                                                      -> 200 { ok }
+// POST /api/admin-inventory-category-move    body: id, direction ('up' | 'down')                                           -> 200 { ok }
 import { HttpError } from '../gateway/errors.js';
 import type { RouteContext, RouteDef, RouteResult } from '../gateway/types.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SECTIONS = ['Marinade', 'Garnish', 'Sauce', 'Packaging', 'Utilities'];
 const MAX_NUM = 1_000_000_000;
 const MAX_LINES = 100;
 const MAX_COOK = 1000;
@@ -34,6 +37,10 @@ export function adminInventoryRoutes(getClient: () => any): RouteDef[] {
     { ...common, path: '/admin-inventory-cook', handle: (ctx) => cook(ctx, getClient()) },
     { ...common, path: '/admin-inventory-save-recipe', handle: (ctx) => saveRecipe(ctx, getClient()) },
     { ...common, path: '/admin-inventory-add-dish', handle: (ctx) => addDish(ctx, getClient()) },
+    { ...common, path: '/admin-inventory-delete-dish', handle: (ctx) => deleteDish(ctx, getClient()) },
+    { ...common, path: '/admin-inventory-category-save', handle: (ctx) => saveCategory(ctx, getClient()) },
+    { ...common, path: '/admin-inventory-category-delete', handle: (ctx) => deleteCategory(ctx, getClient()) },
+    { ...common, path: '/admin-inventory-category-move', handle: (ctx) => moveCategory(ctx, getClient()) },
   ];
 }
 
@@ -85,8 +92,8 @@ async function saveIngredient(ctx: RouteContext, db: any): Promise<RouteResult> 
   const b = ctx.body;
   const isNew = b.id === undefined || b.id === null;
   const id = isNew ? null : readUuid(b.id, 'Choose a valid ingredient.', 'invalid_id');
-  const category = typeof b.category === 'string' ? b.category.trim() : '';
-  if (!SECTIONS.includes(category)) bad('Choose a category.', 'invalid_category');
+  const category = typeof b.category === 'string' ? b.category.trim().replace(/\s+/g, ' ') : '';
+  if (!category || category.length > 30) bad('Choose a category.', 'invalid_category');
   const args = {
     p_uid: ctx.identity!.userId,
     p_id: id,
@@ -99,6 +106,8 @@ async function saveIngredient(ctx: RouteContext, db: any): Promise<RouteResult> 
     p_packs: readNum(b.packs, 'Packs bought must be more than 0.', 'invalid_packs', true),
     p_amount: readNum(b.amount, 'The amount bought must be more than 0.', 'invalid_amount', true),
   };
+  // "Unit bought" (the size of one pack) is a whole number, for example 500 g or 1000 ml.
+  if (!Number.isInteger(args.p_amount)) bad('Unit bought must be a whole number, like 500 or 1000.', 'invalid_amount');
   const { data, error } = await db.rpc('admin_inventory_save_ingredient_for', args);
   if (error) fail(error);
   return { status: isNew ? 201 : 200, body: { ok: true, id: data } };
@@ -149,8 +158,8 @@ async function saveRecipe(ctx: RouteContext, db: any): Promise<RouteResult> {
   const lines = (b.lines as unknown[]).map((raw) => {
     const l = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const ingredient_id = readUuid(l.ingredientId, 'A recipe line has an invalid ingredient.', 'invalid_lines');
-    const section = typeof l.section === 'string' ? l.section.trim() : '';
-    if (!SECTIONS.includes(section)) bad('A recipe line has an invalid section.', 'invalid_lines');
+    const section = typeof l.section === 'string' ? l.section.trim().replace(/\s+/g, ' ') : '';
+    if (!section || section.length > 60) bad('A recipe line has an invalid group name (1 to 60 characters).', 'invalid_lines');
     const key = section + ':' + ingredient_id.toLowerCase();
     if (seen.has(key)) bad('An ingredient appears twice in the same section.', 'invalid_lines');
     seen.add(key);
@@ -171,4 +180,37 @@ async function addDish(ctx: RouteContext, db: any): Promise<RouteResult> {
   const { data, error } = await db.rpc('admin_inventory_add_dish_for', { p_uid: ctx.identity!.userId, p_name: name });
   if (error) fail(error);
   return { status: 201, body: { ok: true, id: data } };
+}
+
+async function saveCategory(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const b = ctx.body;
+  const isNew = b.id === undefined || b.id === null;
+  const id = isNew ? null : readUuid(b.id, 'Choose a valid category.', 'invalid_id');
+  const name = readText(b.name, 30, 'Type the category name (up to 30 characters).', 'invalid_name');
+  const { data, error } = await db.rpc('admin_inventory_category_save_for', { p_uid: ctx.identity!.userId, p_id: id, p_name: name });
+  if (error) fail(error);
+  return { status: isNew ? 201 : 200, body: { ok: true, id: data } };
+}
+
+async function deleteCategory(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const id = readUuid(ctx.body.id, 'Choose a valid category.', 'invalid_id');
+  const { error } = await db.rpc('admin_inventory_category_delete_for', { p_uid: ctx.identity!.userId, p_id: id });
+  if (error) fail(error);
+  return { status: 200, body: { ok: true } };
+}
+
+async function moveCategory(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const id = readUuid(ctx.body.id, 'Choose a valid category.', 'invalid_id');
+  const direction = ctx.body.direction;
+  if (direction !== 'up' && direction !== 'down') bad('Choose up or down.', 'invalid_direction');
+  const { error } = await db.rpc('admin_inventory_category_move_for', { p_uid: ctx.identity!.userId, p_id: id, p_direction: direction });
+  if (error) fail(error);
+  return { status: 200, body: { ok: true } };
+}
+
+async function deleteDish(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const id = readUuid(ctx.body.id, 'Choose a valid recipe.', 'invalid_dish');
+  const { error } = await db.rpc('admin_inventory_delete_dish_for', { p_uid: ctx.identity!.userId, p_id: id });
+  if (error) fail(error);
+  return { status: 200, body: { ok: true } };
 }

@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { Package, RefreshCw } from 'lucide-react';
 import { inventoryStats } from './admin-inventory-calc';
 import { useAdminInventoryData } from './admin-inventory-data';
+import { AdminInventoryCategories } from './admin-inventory-categories';
 import { AdminInventoryDialog } from './admin-inventory-dialog';
 import type { InventoryDialogState } from './admin-inventory-dialog';
 import { AdminInventoryLedger } from './admin-inventory-ledger';
@@ -19,26 +20,29 @@ import { AdminInventoryStatCards } from './admin-inventory-stat-cards';
 type Props = { active?: boolean; fit?: boolean };
 
 export function AdminInventoryTab({ active = true, fit = false }: Props) {
-  const { ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish } = useAdminInventoryData();
+  const { categories, ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish, deleteDish, saveCategory, deleteCategory, moveCategory } = useAdminInventoryData();
   const [selectedDishId, setSelectedDishId] = useState<string>('');
   const [dialog, setDialog] = useState<InventoryDialogState | null>(null);
+  const [catsOpen, setCatsOpen] = useState(false);
 
   const stats = useMemo(() => inventoryStats(ingredients, dishes), [ingredients, dishes]);
   const selectedId = dishes.some((d) => d.id === selectedDishId) ? selectedDishId : dishes[0]?.id ?? '';
 
   const pantry = (
     <AdminInventoryPantry
+      categories={categories}
       ingredients={ingredients}
       fill={fit}
       onAdd={(id) => setDialog({ mode: 'restock', id })}
       onWaste={(id) => setDialog({ mode: 'waste', id })}
       onEdit={(id) => setDialog({ mode: 'edit', id })}
       onNew={() => setDialog({ mode: 'new' })}
+      onCategories={() => setCatsOpen(true)}
     />
   );
-  const ledgerPanel = <AdminInventoryLedger entries={ledger} fill={fit} />;
+  const ledgerPanel = <AdminInventoryLedger entries={ledger} fill={fit} ingredients={ingredients} dishes={dishes} />;
   const recipe = (
-    <AdminInventoryRecipe dishes={dishes} selectedId={selectedId} onSelect={setSelectedDishId} ingredients={ingredients} fill={fit} onSave={saveRecipe} onCook={cook} onAddDish={addDish} />
+    <AdminInventoryRecipe categoryNames={categories.map((c) => c.name)} dishes={dishes} selectedId={selectedId} onSelect={setSelectedDishId} ingredients={ingredients} fill={fit} onSave={saveRecipe} onCook={cook} onAddDish={addDish} onDeleteDish={deleteDish} />
   );
 
   return (
@@ -70,7 +74,7 @@ export function AdminInventoryTab({ active = true, fit = false }: Props) {
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] grid-rows-[minmax(0,1fr)] gap-3">
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             <div className="min-h-0 flex-1">{pantry}</div>
-            <div className="h-36 shrink-0">{ledgerPanel}</div>
+            <div className="h-44 shrink-0">{ledgerPanel}</div>
           </div>
           <div className="min-h-0 min-w-0">{recipe}</div>
         </div>
@@ -88,11 +92,23 @@ export function AdminInventoryTab({ active = true, fit = false }: Props) {
         <AdminInventoryDialog
           key={dialog.mode === 'new' ? 'new' : `${dialog.mode}:${dialog.id}`}
           state={dialog}
+          categories={categories}
           ingredients={ingredients}
           onClose={() => setDialog(null)}
           onRestock={restock}
           onWaste={waste}
           onSave={saveIngredient}
+        />
+      )}
+
+      {catsOpen && (
+        <AdminInventoryCategories
+          categories={categories}
+          ingredients={ingredients}
+          onClose={() => setCatsOpen(false)}
+          onSave={saveCategory}
+          onDelete={deleteCategory}
+          onMove={moveCategory}
         />
       )}
     </div>

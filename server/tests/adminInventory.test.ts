@@ -45,6 +45,10 @@ const BODIES: Record<string, any> = {
   'admin-inventory-cook': { dishId: ID, count: 1 },
   'admin-inventory-save-recipe': recipe,
   'admin-inventory-add-dish': { name: 'Pork Sisig' },
+  'admin-inventory-delete-dish': { id: ID },
+  'admin-inventory-category-save': { name: 'Drinks' },
+  'admin-inventory-category-delete': { id: ID },
+  'admin-inventory-category-move': { id: ID, direction: 'up' },
 };
 const PATHS = Object.keys(BODIES);
 
@@ -97,7 +101,9 @@ test('save ingredient: bad input is refused with 400 before the database is call
     [{ ...ingredient, id: 'abc' }, 'invalid_id'],
     [{ ...ingredient, name: '   ' }, 'invalid_name'],
     [{ ...ingredient, name: 'x'.repeat(101) }, 'invalid_name'],
-    [{ ...ingredient, category: 'Drinks' }, 'invalid_category'],
+    [{ ...ingredient, category: '' }, 'invalid_category'],
+    [{ ...ingredient, category: 'x'.repeat(31) }, 'invalid_category'],
+    [{ ...ingredient, amount: 1.5 }, 'invalid_amount'],
     [{ ...ingredient, unit: '' }, 'invalid_unit'],
     [{ ...ingredient, stock: -1 }, 'invalid_stock'],
     [{ ...ingredient, stock: '5' }, 'invalid_stock'],
@@ -168,7 +174,8 @@ test('save recipe: bad input is refused with 400 before the database is called',
     { ...recipe, lines: 'nope' },
     { ...recipe, lines: Array.from({ length: 101 }, (_, i) => ({ ...line, section: 'Sauce', ingredientId: ID2.slice(0, -3) + String(100 + i) })) },
     { ...recipe, lines: [{ ...line, ingredientId: 'x' }] },
-    { ...recipe, lines: [{ ...line, section: 'Drinks' }] },
+    { ...recipe, lines: [{ ...line, section: '' }] },
+    { ...recipe, lines: [{ ...line, section: 'x'.repeat(61) }] },
     { ...recipe, lines: [{ ...line, used: 0 }] },
     { ...recipe, lines: [{ ...line, serves: 0 }] },
     { ...recipe, lines: [null] },
@@ -176,6 +183,39 @@ test('save recipe: bad input is refused with 400 before the database is called',
   ];
   for (const body of bad) assert.equal((await post(h.gateway, 'admin-inventory-save-recipe', 'admin-token', body)).status, 400);
   assert.equal(h.calls.length, 0);
+});
+
+test('categories: save (new 201, rename 200), delete and move send clean values; bad input is refused', async () => {
+  const h = harness();
+  let r = await post(h.gateway, 'admin-inventory-category-save', 'admin-token', { name: '  Cold   Drinks ' });
+  assert.equal(r.status, 201);
+  assert.deepEqual(h.calls[0], ['admin_inventory_category_save_for', { p_uid: 'u-admin', p_id: null, p_name: 'Cold Drinks' }]);
+  r = await post(h.gateway, 'admin-inventory-category-save', 'admin-token', { id: ID, name: 'Sauces' });
+  assert.equal(r.status, 200);
+  assert.equal(h.calls[1][1].p_id, ID);
+  assert.equal((await post(h.gateway, 'admin-inventory-category-delete', 'admin-token', { id: ID })).status, 200);
+  assert.deepEqual(h.calls[2], ['admin_inventory_category_delete_for', { p_uid: 'u-admin', p_id: ID }]);
+  assert.equal((await post(h.gateway, 'admin-inventory-category-move', 'admin-token', { id: ID, direction: 'down' })).status, 200);
+  assert.deepEqual(h.calls[3], ['admin_inventory_category_move_for', { p_uid: 'u-admin', p_id: ID, p_direction: 'down' }]);
+  const before = h.calls.length;
+  const bad: [string, any][] = [
+    ['admin-inventory-category-save', { name: '   ' }],
+    ['admin-inventory-category-save', { name: 'x'.repeat(31) }],
+    ['admin-inventory-category-save', { id: 'abc', name: 'A' }],
+    ['admin-inventory-category-delete', { id: 'abc' }],
+    ['admin-inventory-category-delete', {}],
+    ['admin-inventory-category-move', { id: ID, direction: 'left' }],
+    ['admin-inventory-category-move', { id: 'abc', direction: 'up' }],
+  ];
+  for (const [p, body] of bad) assert.equal((await post(h.gateway, p, 'admin-token', body)).status, 400, p);
+  assert.equal(h.calls.length, before);
+});
+
+test('categories: the database refusal for "still in use" is shown to the user', async () => {
+  const h = harness(() => ({ data: null, error: { code: '22023', message: '2 ingredients still use "Sauce". Move or delete them first.' } }));
+  const r = await post(h.gateway, 'admin-inventory-category-delete', 'admin-token', { id: ID });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /still use "Sauce"/);
 });
 
 test('add dish: success 201 with id; empty or long names refused', async () => {
@@ -186,6 +226,18 @@ test('add dish: success 201 with id; empty or long names refused', async () => {
   assert.deepEqual(h.calls[0], ['admin_inventory_add_dish_for', { p_uid: 'u-admin', p_name: 'Pork Sisig' }]);
   for (const name of ['', '   ', 'x'.repeat(101), 5]) assert.equal((await post(h.gateway, 'admin-inventory-add-dish', 'admin-token', { name })).status, 400);
   assert.equal(h.calls.length, 1);
+});
+
+test('delete recipe: calls the delete function with the token user; bad id refused; a vanished recipe is a readable 404', async () => {
+  const h = harness();
+  assert.equal((await post(h.gateway, 'admin-inventory-delete-dish', 'employee-token', { id: ID })).status, 200);
+  assert.deepEqual(h.calls[0], ['admin_inventory_delete_dish_for', { p_uid: 'u-employee', p_id: ID }]);
+  for (const body of [{}, { id: 'abc' }, { id: 5 }]) assert.equal((await post(h.gateway, 'admin-inventory-delete-dish', 'admin-token', body)).status, 400);
+  assert.equal(h.calls.length, 1);
+  const gone = harness(() => ({ data: null, error: { code: 'P0002', message: 'This recipe no longer exists.' } }));
+  const r = await post(gone.gateway, 'admin-inventory-delete-dish', 'admin-token', { id: ID });
+  assert.equal(r.status, 404);
+  assert.match(r.body.error, /no longer exists/);
 });
 
 test('database answers: own rule messages kept, not found 404, forbidden 403, signed out 401, raw or unexpected hidden', async () => {
