@@ -46,14 +46,24 @@ export function sectionTotals(lines: RecipeLine[], byId: Map<string, Ingredient>
   return totals;
 }
 
-// The groups the recipe sheet shows: the owner's categories in their order, then any other group the lines use
-// (for example a batch name), in the order they first appear.
-export function recipeSections(categoryNames: string[], lines: { section: string }[]): string[] {
-  const out = [...categoryNames];
+// The groups the recipe sheet shows: only groups that have lines (in the order they first appear), then the empty groups
+// the owner just added and has not filled yet. Nothing is shown automatically.
+export function recipeGroups(lines: { section: string }[], emptyGroups: string[]): string[] {
+  const out: string[] = [];
   lines.forEach((l) => {
     if (!out.includes(l.section)) out.push(l.section);
   });
+  emptyGroups.forEach((g) => {
+    if (!out.includes(g)) out.push(g);
+  });
   return out;
+}
+
+// "+ Add category": one new recipe line (used 1, for 1 bowl) for every ingredient of that category that the group does not have yet.
+export function linesForCategory(category: string, ingredients: Ingredient[], existing: { section: string; ingredientId: string }[]): RecipeLine[] {
+  return ingredients
+    .filter((i) => i.category === category && !existing.some((l) => l.section === category && l.ingredientId === i.id))
+    .map((i) => ({ ingredientId: i.id, section: category, used: 1, serves: 1 }));
 }
 
 export const costPerBowl = (lines: RecipeLine[], byId: Map<string, Ingredient>): number =>

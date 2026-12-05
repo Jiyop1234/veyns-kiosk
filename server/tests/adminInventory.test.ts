@@ -45,6 +45,7 @@ const BODIES: Record<string, any> = {
   'admin-inventory-cook': { dishId: ID, count: 1 },
   'admin-inventory-save-recipe': recipe,
   'admin-inventory-add-dish': { name: 'Pork Sisig' },
+  'admin-inventory-delete-dish': { id: ID },
   'admin-inventory-category-save': { name: 'Drinks' },
   'admin-inventory-category-delete': { id: ID },
   'admin-inventory-category-move': { id: ID, direction: 'up' },
@@ -225,6 +226,18 @@ test('add dish: success 201 with id; empty or long names refused', async () => {
   assert.deepEqual(h.calls[0], ['admin_inventory_add_dish_for', { p_uid: 'u-admin', p_name: 'Pork Sisig' }]);
   for (const name of ['', '   ', 'x'.repeat(101), 5]) assert.equal((await post(h.gateway, 'admin-inventory-add-dish', 'admin-token', { name })).status, 400);
   assert.equal(h.calls.length, 1);
+});
+
+test('delete recipe: calls the delete function with the token user; bad id refused; a vanished recipe is a readable 404', async () => {
+  const h = harness();
+  assert.equal((await post(h.gateway, 'admin-inventory-delete-dish', 'employee-token', { id: ID })).status, 200);
+  assert.deepEqual(h.calls[0], ['admin_inventory_delete_dish_for', { p_uid: 'u-employee', p_id: ID }]);
+  for (const body of [{}, { id: 'abc' }, { id: 5 }]) assert.equal((await post(h.gateway, 'admin-inventory-delete-dish', 'admin-token', body)).status, 400);
+  assert.equal(h.calls.length, 1);
+  const gone = harness(() => ({ data: null, error: { code: 'P0002', message: 'This recipe no longer exists.' } }));
+  const r = await post(gone.gateway, 'admin-inventory-delete-dish', 'admin-token', { id: ID });
+  assert.equal(r.status, 404);
+  assert.match(r.body.error, /no longer exists/);
 });
 
 test('database answers: own rule messages kept, not found 404, forbidden 403, signed out 401, raw or unexpected hidden', async () => {

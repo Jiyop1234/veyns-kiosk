@@ -9,6 +9,7 @@ import {
   addInventoryDish,
   cookInventoryDish,
   deleteInventoryCategory,
+  deleteInventoryDish,
   moveInventoryCategory,
   restockInventoryIngredient,
   saveInventoryCategory,
@@ -111,9 +112,10 @@ export function useAdminInventoryData() {
   const cook = (dishId: string, count: number) => write(() => cookInventoryDish(dishId, count));
   const saveRecipe = (dishId: string, patch: RecipePatch) => write(() => saveInventoryRecipe(dishId, patch));
   const addDish = (name: string) => write(() => addInventoryDish(name));
+  const deleteDish = (id: string) => write(() => deleteInventoryDish(id));
   const saveCategory = (id: string | null, name: string) => write(() => saveInventoryCategory(id, name));
   const deleteCategory = (id: string) => write(() => deleteInventoryCategory(id));
   const moveCategory = (id: string, direction: 'up' | 'down') => write(() => moveInventoryCategory(id, direction));
 
-  return { categories, ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish, saveCategory, deleteCategory, moveCategory };
+  return { categories, ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish, deleteDish, saveCategory, deleteCategory, moveCategory };
 }

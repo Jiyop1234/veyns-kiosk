@@ -4,7 +4,7 @@
 // Pure functions only: no database, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byIdMap, consumptionFor, costPerBowl, ledgerTrail, lineCost, recipeSections, sectionTotals, unitCost } from '../../src/components/admin/inventory/admin-inventory-calc.js';
+import { byIdMap, consumptionFor, costPerBowl, ledgerTrail, lineCost, recipeGroups, linesForCategory, sectionTotals, unitCost } from '../../src/components/admin/inventory/admin-inventory-calc.js';
 import type { Ingredient, InventoryLedgerEntry, RecipeLine, Section } from '../../src/components/admin/inventory/admin-inventory-types.js';
 
 // The ingredients of the Pork Sugba sheet: price of one pack, packs bought, total amount bought.
@@ -90,10 +90,20 @@ test('history line: shows before -> after with the unit; older movements without
   assert.equal(ledgerTrail(entry({ stockBefore: 5, stockAfter: null }), soy), '');
 });
 
-test('recipe groups: categories in the owner order first, then any other group (a batch name) as it appears', () => {
-  const lines = [{ section: 'Sauce' }, { section: 'Sisig base' }, { section: 'Marinade' }, { section: 'Sisig base' }, { section: 'Toppings' }];
-  assert.deepEqual(recipeSections(['Marinade', 'Garnish', 'Sauce'], lines), ['Marinade', 'Garnish', 'Sauce', 'Sisig base', 'Toppings']);
-  assert.deepEqual(recipeSections([], []), []);
+test('recipe groups: only groups with lines, in the order they appear, then the empty ones just added', () => {
+  const lines = [{ section: 'Sauce' }, { section: 'Sisig base' }, { section: 'Marinade' }, { section: 'Sisig base' }];
+  assert.deepEqual(recipeGroups(lines, []), ['Sauce', 'Sisig base', 'Marinade']);
+  assert.deepEqual(recipeGroups(lines, ['Toppings', 'Sauce']), ['Sauce', 'Sisig base', 'Marinade', 'Toppings']);
+  assert.deepEqual(recipeGroups([], []), []);
+});
+
+test('add category: every ingredient of that category becomes a line (used 1, for 1); nothing is added twice', () => {
+  const added = linesForCategory('Marinade', ING, []);
+  assert.deepEqual(added.map((l) => l.ingredientId), ING.filter((i) => i.category === 'Marinade').map((i) => i.id));
+  assert.ok(added.every((l) => l.section === 'Marinade' && l.used === 1 && l.serves === 1));
+  assert.equal(linesForCategory('Marinade', ING, [{ section: 'Marinade', ingredientId: 'pork' }]).some((l) => l.ingredientId === 'pork'), false);
+  assert.equal(linesForCategory('Marinade', ING, [{ section: 'Other batch', ingredientId: 'pork' }]).some((l) => l.ingredientId === 'pork'), true);
+  assert.deepEqual(linesForCategory('Nothing here', ING, []), []);
 });
 
 test('group totals: a group with no lines is not listed; a custom group name is added up', () => {

@@ -10,6 +10,7 @@
 // POST /api/admin-inventory-cook             body: dishId, count                                                           -> 200 { ok }
 // POST /api/admin-inventory-save-recipe      body: dishId, bowls, price, lines[{ingredientId, section, used, serves}]      -> 200 { ok }
 // POST /api/admin-inventory-add-dish         body: name                                                                    -> 201 { ok, id }
+// POST /api/admin-inventory-delete-dish      body: id                                                                      -> 200 { ok }  (Step I5-2)
 // POST /api/admin-inventory-category-save    body: id? (null = new), name                                                  -> 201 new / 200 rename { ok, id }  (Step I5-1)
 // POST /api/admin-inventory-category-delete  body: id                                                                      -> 200 { ok }
 // POST /api/admin-inventory-category-move    body: id, direction ('up' | 'down')                                           -> 200 { ok }
@@ -36,6 +37,7 @@ export function adminInventoryRoutes(getClient: () => any): RouteDef[] {
     { ...common, path: '/admin-inventory-cook', handle: (ctx) => cook(ctx, getClient()) },
     { ...common, path: '/admin-inventory-save-recipe', handle: (ctx) => saveRecipe(ctx, getClient()) },
     { ...common, path: '/admin-inventory-add-dish', handle: (ctx) => addDish(ctx, getClient()) },
+    { ...common, path: '/admin-inventory-delete-dish', handle: (ctx) => deleteDish(ctx, getClient()) },
     { ...common, path: '/admin-inventory-category-save', handle: (ctx) => saveCategory(ctx, getClient()) },
     { ...common, path: '/admin-inventory-category-delete', handle: (ctx) => deleteCategory(ctx, getClient()) },
     { ...common, path: '/admin-inventory-category-move', handle: (ctx) => moveCategory(ctx, getClient()) },
@@ -202,6 +204,13 @@ async function moveCategory(ctx: RouteContext, db: any): Promise<RouteResult> {
   const direction = ctx.body.direction;
   if (direction !== 'up' && direction !== 'down') bad('Choose up or down.', 'invalid_direction');
   const { error } = await db.rpc('admin_inventory_category_move_for', { p_uid: ctx.identity!.userId, p_id: id, p_direction: direction });
+  if (error) fail(error);
+  return { status: 200, body: { ok: true } };
+}
+
+async function deleteDish(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const id = readUuid(ctx.body.id, 'Choose a valid recipe.', 'invalid_dish');
+  const { error } = await db.rpc('admin_inventory_delete_dish_for', { p_uid: ctx.identity!.userId, p_id: id });
   if (error) fail(error);
   return { status: 200, body: { ok: true } };
 }

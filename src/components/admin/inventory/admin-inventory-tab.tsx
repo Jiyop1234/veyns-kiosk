@@ -20,7 +20,7 @@ import { AdminInventoryStatCards } from './admin-inventory-stat-cards';
 type Props = { active?: boolean; fit?: boolean };
 
 export function AdminInventoryTab({ active = true, fit = false }: Props) {
-  const { categories, ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish, saveCategory, deleteCategory, moveCategory } = useAdminInventoryData();
+  const { categories, ingredients, dishes, ledger, loading, loadError, reload, restock, waste, saveIngredient, cook, saveRecipe, addDish, deleteDish, saveCategory, deleteCategory, moveCategory } = useAdminInventoryData();
   const [selectedDishId, setSelectedDishId] = useState<string>('');
   const [dialog, setDialog] = useState<InventoryDialogState | null>(null);
   const [catsOpen, setCatsOpen] = useState(false);
@@ -42,7 +42,7 @@ export function AdminInventoryTab({ active = true, fit = false }: Props) {
   );
   const ledgerPanel = <AdminInventoryLedger entries={ledger} fill={fit} ingredients={ingredients} dishes={dishes} />;
   const recipe = (
-    <AdminInventoryRecipe categoryNames={categories.map((c) => c.name)} dishes={dishes} selectedId={selectedId} onSelect={setSelectedDishId} ingredients={ingredients} fill={fit} onSave={saveRecipe} onCook={cook} onAddDish={addDish} />
+    <AdminInventoryRecipe categoryNames={categories.map((c) => c.name)} dishes={dishes} selectedId={selectedId} onSelect={setSelectedDishId} ingredients={ingredients} fill={fit} onSave={saveRecipe} onCook={cook} onAddDish={addDish} onDeleteDish={deleteDish} />
   );
 
   return (
