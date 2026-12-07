@@ -78,12 +78,13 @@ export function useStaffNames(ids: string[]): Map<string, string> {
     if (missing.length === 0) return;
     missing.forEach((id) => tried.current.add(id));
     void (async () => {
-      const res = await supabase.from('profiles').select('id,name').in('id', missing);
+      // The ledger and stock tables remember the SIGN-IN id of the person, which the profile keeps in auth_user_id (the profile's own id is different).
+      const res = await supabase.from('profiles').select('auth_user_id,name').in('auth_user_id', missing);
       if (res.error || !res.data) return;
       setNames((prev) => {
         const next = new Map(prev);
-        res.data!.forEach((p: { id: string; name: unknown }) => {
-          if (typeof p.name === 'string' && p.name.trim()) next.set(p.id, p.name.trim());
+        res.data!.forEach((p: { auth_user_id: string; name: unknown }) => {
+          if (typeof p.name === 'string' && p.name.trim()) next.set(p.auth_user_id, p.name.trim());
         });
         return next;
       });

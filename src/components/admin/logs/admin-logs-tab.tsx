@@ -1,35 +1,28 @@
-// VEYNS Admin, Logs: the Logs page (Step L2). Admin only (the dashboard only shows it to an administrator).
-// One page with tabs: Ledger history, Order transactions, Stock movements. Every tab is read-only.
-// The Orders tab is the SAME order log the Sales Analytics screen shows: the dashboard displays it right under these tabs
-// (so there is one list, not two); this file only draws the tab bar and the Ledger / Stock lists.
-import { ClipboardList } from 'lucide-react';
+// VEYNS Admin, Logs: the Logs page (Steps L2 and L2b). Admin only (the dashboard only shows it to an administrator).
+// Four panels on one page: Ledger history, Order transactions, Stock movements, Login alerts. Each panel has its own filters and scrolls on its own.
+// Everything here is read-only. The Orders panel uses the orders the dashboard already holds, so it is the same list as Sales Analytics.
+import { useState } from 'react';
+import { AdminOrderHistoryDialog } from '@/components/admin/orders-pos/admin-order-history-dialog';
 import { AdminLogsLedger } from './admin-logs-ledger';
+import { AdminLogsLogins } from './admin-logs-logins';
+import { AdminLogsOrders } from './admin-logs-orders';
 import { AdminLogsStock } from './admin-logs-stock';
 
-export type LogsSub = 'ledger' | 'orders' | 'stock';
+type Props = { active: boolean; orders: Record<string, unknown>[] };
 
-const TABS: { id: LogsSub; label: string; hint: string }[] = [
-  { id: 'ledger', label: 'Ledger', hint: 'Every ledger entry: what was added, what was deducted, and what was voided.' },
-  { id: 'orders', label: 'Orders', hint: 'Every order transaction, the same list as in Sales Analytics. Use History on a row to see what changed.' },
-  { id: 'stock', label: 'Stock movements', hint: 'Every inventory movement with the stock before and after.' },
-];
-
-export function AdminLogsTab({ active, sub, onSub }: { active: boolean; sub: LogsSub; onSub: (s: LogsSub) => void }) {
+export function AdminLogsTab({ active, orders }: Props) {
+  const [historyOrder, setHistoryOrder] = useState<Record<string, unknown> | null>(null);
   if (!active) return null;
-  const current = TABS.find((t) => t.id === sub) ?? TABS[0];
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <ClipboardList className="h-5 w-5 text-lime-400" aria-hidden="true" />
-        {TABS.map((t) => (
-          <button key={t.id} type="button" aria-pressed={sub === t.id} onClick={() => onSub(t.id)} className={`rounded-xl px-4 py-2 text-xs font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 ${sub === t.id ? 'bg-lime-400 text-black' : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'}`}>
-            {t.label}
-          </button>
-        ))}
+    <div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <AdminLogsLedger />
+        <AdminLogsOrders orders={orders} onHistory={setHistoryOrder} />
+        <AdminLogsStock />
+        <AdminLogsLogins />
       </div>
-      <p className="text-xs text-zinc-400">{current.hint}</p>
-      {sub === 'ledger' && <AdminLogsLedger />}
-      {sub === 'stock' && <AdminLogsStock />}
+      {/* The window sits outside the panels, so their entrance animation can never trap it. */}
+      <AdminOrderHistoryDialog order={historyOrder} onClose={() => setHistoryOrder(null)} />
     </div>
   );
 }

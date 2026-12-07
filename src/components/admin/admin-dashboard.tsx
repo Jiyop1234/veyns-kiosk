@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { DollarSign, KeyRound, Eye, EyeOff, CheckCircle2, AlertTriangle, XCircle, Upload, Calendar, ArrowRightLeft } from 'lucide-react';
 import { AdminOrderProcessing } from '@/components/admin/orders-pos/admin-order-processing';
 import { AdminFeedbackManager } from '@/components/admin/feedback/admin-feedback-manager';
@@ -19,7 +19,7 @@ import { AdminOverviewTab } from '@/components/admin/overview/admin-overview-tab
 import { AdminLedgerTab } from '@/components/admin/ledger/admin-ledger-tab';
 import { AdminInventoryTab } from '@/components/admin/inventory/admin-inventory-tab';
 import { AdminLogsTab } from '@/components/admin/logs/admin-logs-tab';
-import type { LogsSub } from '@/components/admin/logs/admin-logs-tab';
+import { useTabEntrance } from '@/components/admin/use-tab-entrance';
 import { AdminDeliveryFeesTab } from '@/components/admin/delivery-fees/admin-delivery-fees-tab';
 import { ADMIN_NAV_ITEMS, type AdminTabId } from '@/components/admin/admin-nav-items';
 
@@ -27,9 +27,11 @@ import { ADMIN_NAV_ITEMS, type AdminTabId } from '@/components/admin/admin-nav-i
 
 export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackToStore?: () => void; isAdmin?: boolean }) {
   const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
-  // Step L2: the Logs page (administrators only) and which of its tabs is open
-  const [logsSub, setLogsSub] = useState<LogsSub>('ledger');
+  // Step L2: the Logs page (administrators only)
   const showLogs = isAdmin && activeTab === 'logs';
+  // Step L2b: every screen fades in from the top when it is opened (Sales Analytics and Logs animate their own cards)
+  const contentRef = useRef<HTMLDivElement>(null);
+  useTabEntrance(contentRef, activeTab, activeTab === 'sales' || activeTab === 'logs');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // Step B1a3: the tablet/desktop pill is collapsed (icons only) by default; the choice is remembered in this browser.
   const [navExpanded, setNavExpanded] = useState<boolean>(() => {
@@ -108,7 +110,7 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
       />
 
       <div className={`pt-14 transition-[padding] duration-200 md:pl-24 md:pt-0 ${navExpanded ? 'lg:pl-72' : ''} ${fitPage ? 'h-[calc(100vh-4rem)]' : ''}`}>
-        <div className={fitLedger ? 'h-full px-8 pb-6' : fitUsers || fitSlots || fitFeedback || fitVouchers || fitMenu || fitInventory || fitFees ? 'flex h-full flex-col gap-3 px-8 pb-6' : fitOrders ? `flex flex-col gap-3 px-8 pb-6 ${fitOrdersTall ? 'h-full' : ''}` : `mx-auto ${activeTab === 'process' ? 'max-w-[1800px]' : 'max-w-7xl'} space-y-6 p-4 sm:p-6 lg:p-8`}>
+        <div ref={contentRef} className={fitLedger ? 'h-full px-8 pb-6' : fitUsers || fitSlots || fitFeedback || fitVouchers || fitMenu || fitInventory || fitFees ? 'flex h-full flex-col gap-3 px-8 pb-6' : fitOrders ? `flex flex-col gap-3 px-8 pb-6 ${fitOrdersTall ? 'h-full' : ''}` : `mx-auto ${activeTab === 'process' || activeTab === 'logs' ? 'max-w-[1800px]' : 'max-w-7xl'} space-y-6 p-4 sm:p-6 lg:p-8`}>
           {/* The Ledger, the Menu Manager, Inventory and Delivery Fees show their own heading, so the shared title row is skipped for them */}
           {activeTab !== 'ledger' && activeTab !== 'menu' && activeTab !== 'inventory' && activeTab !== 'fees' && !fitFeedback && (
             <div className={`hidden items-center justify-between gap-4 md:flex ${fitOrders || fitUsers || fitSlots || fitVouchers ? 'shrink-0' : ''}`}>
@@ -119,11 +121,11 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
           {/* Overview page lives in admin/overview/ (placeholder until Step B1b) */}
           <AdminOverviewTab active={activeTab === 'overview'} orders={orders} menuItems={menuItems} />
 
-          {/* Logs page (Step L2, administrators only): tab bar, Ledger and Stock lists. Its Orders tab is the order log right below. */}
-          <AdminLogsTab active={showLogs} sub={logsSub} onSub={setLogsSub} />
+          {/* Logs page (Steps L2 and L2b, administrators only): four panels (Ledger, Orders, Stock movements, Login alerts) */}
+          <AdminLogsTab active={showLogs} orders={orders} />
 
           {/* Sales analytics and Orders & POS: the Sales Analytics page above the log lives in admin/sales-analytics/ (Step B9); the order log, its state and all order dialogs live in admin/orders-pos/ and serve both screens */}
-          <AdminOrderLogTab active={activeTab === 'sales' || activeTab === 'process' || (showLogs && logsSub === 'orders')} view={activeTab === 'process' ? 'pos' : 'sales'} fitMode={fitOrdersTall ? 'all' : fitOrders ? 'form' : 'none'} orders={orders} setOrders={setOrders} slotCapacities={slotCapacities} timeSlotsList={timeSlotsList} fetchCloudData={fetchCloudData}>
+          <AdminOrderLogTab active={activeTab === 'sales' || activeTab === 'process'} view={activeTab === 'process' ? 'pos' : 'sales'} fitMode={fitOrdersTall ? 'all' : fitOrders ? 'form' : 'none'} orders={orders} setOrders={setOrders} slotCapacities={slotCapacities} timeSlotsList={timeSlotsList} fetchCloudData={fetchCloudData}>
             {activeTab === 'process'
               ? <AdminOrderProcessing onOrdersChanged={fetchCloudData} onViewSales={() => setActiveTab('sales')} fit={fitOrders} />
               : activeTab === 'sales'

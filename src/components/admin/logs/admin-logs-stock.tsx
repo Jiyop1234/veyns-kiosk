@@ -1,8 +1,10 @@
 // VEYNS Admin, Logs: Stock movements (Step L2). Every inventory movement (restock, usage, waste, adjust), newest first,
-// with the stock before and after (movements from Step I1-1 on), the recipe it was cooked for and who did it. Read-only.
+// with the stock before and after (movements from Step I1-1 on), the recipe it was cooked for and who did it. Read-only. One panel of the Logs page.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Boxes } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { AdminLogsFilters, LoadMore } from './admin-logs-filters';
+import { AdminLogsPanel } from './admin-logs-panel';
 import { LOG_PAGE_SIZE, dateRangeError, fmtManila, manilaDayStartIso, manilaNextDayStartIso, orFilter, searchTerm, stockTrailText, toLogStockRow } from './admin-logs-calc';
 import type { LogStockRow } from './admin-logs-calc';
 import { useDebounced, usePagedLog, useStaffNames } from './admin-logs-paging';
@@ -63,47 +65,55 @@ export function AdminLogsStock() {
   const names = useStaffNames(useMemo(() => [...new Set(rows.map((r) => r.createdBy).filter((id): id is string => !!id))], [rows]));
 
   return (
-    <section>
-      <AdminLogsFilters chips={CHIPS} chip={chip} onChip={setChip} search={searchInput} onSearch={setSearchInput} searchPlaceholder="Search ingredient or quantity..." from={from} to={to} onFrom={setFrom} onTo={setTo} />
-      {error && <p className="mb-2 rounded-xl bg-red-400/10 px-3 py-2 text-xs text-red-300">{error}</p>}
-      <div className="overflow-x-auto rounded-2xl bg-white/[0.04]">
-        <table className="w-full min-w-[760px] text-left text-xs text-zinc-200">
-          <thead className="bg-[#171c1a] text-[10px] uppercase tracking-wider text-zinc-400">
-            <tr>
-              <th className="p-2.5">When</th>
-              <th className="p-2.5">Action</th>
-              <th className="p-2.5">Ingredient</th>
-              <th className="p-2.5">Quantity</th>
-              <th className="p-2.5">Stock before → after</th>
-              <th className="p-2.5">Details</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/[0.05]">
-            {loading ? (
-              <tr><td colSpan={6} className="py-8 text-center text-zinc-400">Loading...</td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={6} className="py-8 text-center text-zinc-400">{error ? 'Nothing to show.' : 'No stock movements match.'}</td></tr>
-            ) : (
-              rows.map((r) => {
-                const dish = r.ingredientId && r.dishId ? dishNames.get(r.dishId) : undefined;
-                const by = r.createdBy ? names.get(r.createdBy) : undefined;
-                const details = [dish ? `for ${dish}` : '', by ? `by ${by}` : ''].filter(Boolean).join(' · ');
-                return (
-                  <tr key={r.id}>
-                    <td className="whitespace-nowrap p-2.5 text-zinc-300">{fmtManila(r.at)}</td>
-                    <td className={`p-2.5 font-bold ${ACTION_CLS[r.action] ?? 'text-zinc-300'}`}>{r.action}</td>
-                    <td className="max-w-[240px] truncate p-2.5 font-bold text-white" title={r.item}>{r.item}</td>
-                    <td className="whitespace-nowrap p-2.5">{r.qtyLabel}</td>
-                    <td className="whitespace-nowrap p-2.5 text-zinc-300">{stockTrailText(r.stockBefore, r.stockAfter, r.ingredientId ? units.get(r.ingredientId) ?? '' : '') || <span className="text-zinc-600">not recorded</span>}</td>
-                    <td className="p-2.5 text-[10px] text-zinc-400">{details || '–'}</td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-      {!loading && rows.length > 0 && <LoadMore hasMore={hasMore} loadingMore={loadingMore} shown={rows.length} onMore={() => void more()} />}
-    </section>
+    <AdminLogsPanel
+      index={2}
+      title="Stock movements"
+      hint="Every inventory movement, with the stock before and after."
+      icon={<Boxes className="h-4 w-4" />}
+      filters={
+        <>
+          <AdminLogsFilters chips={CHIPS} chip={chip} onChip={setChip} search={searchInput} onSearch={setSearchInput} searchPlaceholder="Search ingredient or quantity..." from={from} to={to} onFrom={setFrom} onTo={setTo} />
+          {error && <p className="mb-2 rounded-xl bg-red-400/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+        </>
+      }
+    >
+      <table className="w-full min-w-[520px] text-left text-xs text-zinc-200">
+        <thead className="sticky top-0 z-10 bg-[#171c1a] text-[10px] uppercase tracking-wider text-zinc-400">
+          <tr>
+            <th className="p-2">Movement</th>
+            <th className="p-2">Quantity</th>
+            <th className="p-2">Stock before → after</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/[0.05]">
+          {loading ? (
+            <tr><td colSpan={3} className="py-8 text-center text-zinc-400">Loading...</td></tr>
+          ) : rows.length === 0 ? (
+            <tr><td colSpan={3} className="py-8 text-center text-zinc-400">{error ? 'Nothing to show.' : 'No stock movements match.'}</td></tr>
+          ) : (
+            rows.map((r) => {
+              const dish = r.ingredientId && r.dishId ? dishNames.get(r.dishId) : undefined;
+              const by = r.createdBy ? names.get(r.createdBy) : undefined;
+              const details = [dish ? `for ${dish}` : '', by ? `by ${by}` : ''].filter(Boolean).join(' · ');
+              return (
+                <tr key={r.id}>
+                  <td className="max-w-[260px] p-2">
+                    <span className="block text-[10px] text-zinc-400">{fmtManila(r.at)}</span>
+                    <span className="block truncate font-bold text-white" title={r.item}>
+                      <span className={`mr-1.5 ${ACTION_CLS[r.action] ?? 'text-zinc-300'}`}>{r.action}</span>
+                      {r.item}
+                    </span>
+                    {details && <span className="block truncate text-[10px] text-zinc-400">{details}</span>}
+                  </td>
+                  <td className="whitespace-nowrap p-2">{r.qtyLabel}</td>
+                  <td className="whitespace-nowrap p-2 text-zinc-300">{stockTrailText(r.stockBefore, r.stockAfter, r.ingredientId ? units.get(r.ingredientId) ?? '' : '') || <span className="text-zinc-600">not recorded</span>}</td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+      {!loading && rows.length > 0 && <div className="px-2 pb-2"><LoadMore hasMore={hasMore} loadingMore={loadingMore} shown={rows.length} onMore={() => void more()} /></div>}
+    </AdminLogsPanel>
   );
 }

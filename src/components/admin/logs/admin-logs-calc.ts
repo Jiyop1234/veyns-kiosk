@@ -146,3 +146,30 @@ export function toLogStockRow(r: Record<string, unknown>): LogStockRow {
 // Manila date and time, like the other admin screens.
 export const fmtManila = (t: number | null): string =>
   t === null ? '' : new Date(t).toLocaleString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+// ---- Orders panel (Step L2b): the compact order list works on the orders the dashboard already holds, so these are plain helpers. ----
+
+// What the customer was charged: the PWD price when a PWD discount was applied, otherwise the order total.
+export function orderLogTotal(o: Record<string, unknown>): number {
+  const v = o.pwdApplied ? Number(o.pwdFinal) : Number(o.total);
+  return Number.isFinite(v) ? v : 0;
+}
+
+// When the order was placed (milliseconds), or null when the order has no usable date.
+export function orderLogTime(o: Record<string, unknown>): number | null {
+  const t = typeof o.createdAt === 'string' ? Date.parse(o.createdAt) : NaN;
+  return Number.isNaN(t) ? null : t;
+}
+
+// Search by order number, customer name, nickname or phone; and by status ('all' keeps every status).
+export function orderLogMatches(o: Record<string, unknown>, status: string, term: string): boolean {
+  if (status !== 'all' && o.status !== status) return false;
+  const t = term.trim().toLowerCase();
+  if (!t) return true;
+  return [o.orderNumber, o.name, o.accountNickname, o.phone].some((v) => typeof v === 'string' && v.toLowerCase().includes(t));
+}
+
+// Newest first. Orders without a date go last, so a broken row never hides the real ones.
+export function orderLogSort<T extends Record<string, unknown>>(orders: T[]): T[] {
+  return [...orders].sort((a, b) => (orderLogTime(b) ?? -Infinity) - (orderLogTime(a) ?? -Infinity));
+}

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   dateRangeError, ledgerActorIds, ledgerKindLabel, ledgerSign, ledgerStatus, manilaDayStartIso, manilaNextDayStartIso,
   orFilter, pesoFromCentavos, searchTerm, stockTrailText, toLogLedgerRow, toLogStockRow,
+  orderLogMatches, orderLogSort, orderLogTime, orderLogTotal,
 } from '../../src/components/admin/logs/admin-logs-calc.js';
 
 test('a Manila day starts at 16:00 UTC the day before, and the next day starts 24 hours later', () => {
@@ -94,4 +95,39 @@ test('stock row: names, numbers and ids are converted; blanks become null', () =
   assert.equal(r.stockBefore, 1000);
   assert.equal(r.stockAfter, 715);
   assert.equal(toLogStockRow({ id: 'm2', at: '2026-12-05T02:00:00+00:00', action: 'Waste', item_name: 'x', qty_label: '', stock_before: null, stock_after: undefined }).stockAfter, null);
+});
+
+test('order panel: total uses the PWD price when a PWD discount was applied', () => {
+  assert.equal(orderLogTotal({ total: 500 }), 500);
+  assert.equal(orderLogTotal({ total: 500, pwdApplied: true, pwdFinal: 400 }), 400);
+  assert.equal(orderLogTotal({ total: 'abc' }), 0);
+  assert.equal(orderLogTotal({}), 0);
+});
+
+test('order panel: time is read from createdAt, and a missing or bad date is null', () => {
+  assert.equal(orderLogTime({ createdAt: '2026-12-07T00:00:00.000Z' }), Date.parse('2026-12-07T00:00:00.000Z'));
+  assert.equal(orderLogTime({ createdAt: 'nope' }), null);
+  assert.equal(orderLogTime({}), null);
+});
+
+test('order panel: search matches number, name, nickname and phone; status chip narrows', () => {
+  const o = { orderNumber: 'VY-0042', name: 'Maria Cruz', accountNickname: 'mia', phone: '0917123', status: 'pending' };
+  assert.equal(orderLogMatches(o, 'all', ''), true);
+  assert.equal(orderLogMatches(o, 'all', 'vy-42'), false);
+  assert.equal(orderLogMatches(o, 'all', 'vy-0042'), true);
+  assert.equal(orderLogMatches(o, 'all', 'CRUZ'), true);
+  assert.equal(orderLogMatches(o, 'all', 'mia'), true);
+  assert.equal(orderLogMatches(o, 'all', '0917'), true);
+  assert.equal(orderLogMatches(o, 'completed', ''), false);
+  assert.equal(orderLogMatches(o, 'pending', 'zzz'), false);
+  assert.equal(orderLogMatches({ status: 'pending' }, 'all', 'x'), false);
+});
+
+test('order panel: newest first, undated orders last, the input list is not changed', () => {
+  const a = { id: 'a', createdAt: '2026-12-01T00:00:00Z' };
+  const b = { id: 'b', createdAt: '2026-12-05T00:00:00Z' };
+  const c = { id: 'c' };
+  const input = [a, c, b];
+  assert.deepEqual(orderLogSort(input).map((x) => x.id), ['b', 'a', 'c']);
+  assert.deepEqual(input.map((x) => x.id), ['a', 'c', 'b']);
 });

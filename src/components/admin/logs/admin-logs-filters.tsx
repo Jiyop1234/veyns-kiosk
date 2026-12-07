@@ -22,13 +22,13 @@ const field = 'h-8 rounded-lg bg-white/[0.06] px-2 text-xs text-white focus:outl
 export function AdminLogsFilters({ chips, chip, onChip, search, onSearch, searchPlaceholder, from, to, onFrom, onTo }: Props) {
   const filtered = !!(from || to || search);
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
+    <div className="mb-2 flex flex-wrap items-center gap-1.5">
       {chips.map((c) => (
         <button key={c.id} type="button" aria-pressed={chip === c.id} onClick={() => onChip(c.id)} className={`rounded-full px-3 py-1 text-[11px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 ${chip === c.id ? 'bg-lime-400 text-black' : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'}`}>
           {c.label}
         </button>
       ))}
-      <div className="relative ml-auto w-52">
+      <div className="relative min-w-[9rem] flex-1">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
         <input type="text" value={search} onChange={(e) => onSearch(e.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} className={`${field} w-full pl-8`} />
       </div>
