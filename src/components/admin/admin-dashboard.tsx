@@ -18,13 +18,18 @@ import { useAdminFitScreen } from '@/components/admin/admin-fit-screen';
 import { AdminOverviewTab } from '@/components/admin/overview/admin-overview-tab';
 import { AdminLedgerTab } from '@/components/admin/ledger/admin-ledger-tab';
 import { AdminInventoryTab } from '@/components/admin/inventory/admin-inventory-tab';
+import { AdminLogsTab } from '@/components/admin/logs/admin-logs-tab';
+import type { LogsSub } from '@/components/admin/logs/admin-logs-tab';
 import { AdminDeliveryFeesTab } from '@/components/admin/delivery-fees/admin-delivery-fees-tab';
 import { ADMIN_NAV_ITEMS, type AdminTabId } from '@/components/admin/admin-nav-items';
 
 // --- Main employee/admin dashboard component ---
 
-export function EmployeeDashboard({ onBackToStore }: { onBackToStore?: () => void }) {
+export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackToStore?: () => void; isAdmin?: boolean }) {
   const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
+  // Step L2: the Logs page (administrators only) and which of its tabs is open
+  const [logsSub, setLogsSub] = useState<LogsSub>('ledger');
+  const showLogs = isAdmin && activeTab === 'logs';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // Step B1a3: the tablet/desktop pill is collapsed (icons only) by default; the choice is remembered in this browser.
   const [navExpanded, setNavExpanded] = useState<boolean>(() => {
@@ -99,6 +104,7 @@ export function EmployeeDashboard({ onBackToStore }: { onBackToStore?: () => voi
         onOpenMobile={() => setMobileNavOpen(true)}
         onCloseMobile={() => setMobileNavOpen(false)}
         onExit={handleExitStore}
+        isAdmin={isAdmin}
       />
 
       <div className={`pt-14 transition-[padding] duration-200 md:pl-24 md:pt-0 ${navExpanded ? 'lg:pl-72' : ''} ${fitPage ? 'h-[calc(100vh-4rem)]' : ''}`}>
@@ -113,11 +119,16 @@ export function EmployeeDashboard({ onBackToStore }: { onBackToStore?: () => voi
           {/* Overview page lives in admin/overview/ (placeholder until Step B1b) */}
           <AdminOverviewTab active={activeTab === 'overview'} orders={orders} menuItems={menuItems} />
 
+          {/* Logs page (Step L2, administrators only): tab bar, Ledger and Stock lists. Its Orders tab is the order log right below. */}
+          <AdminLogsTab active={showLogs} sub={logsSub} onSub={setLogsSub} />
+
           {/* Sales analytics and Orders & POS: the Sales Analytics page above the log lives in admin/sales-analytics/ (Step B9); the order log, its state and all order dialogs live in admin/orders-pos/ and serve both screens */}
-          <AdminOrderLogTab active={activeTab === 'sales' || activeTab === 'process'} view={activeTab === 'process' ? 'pos' : 'sales'} fitMode={fitOrdersTall ? 'all' : fitOrders ? 'form' : 'none'} orders={orders} setOrders={setOrders} slotCapacities={slotCapacities} timeSlotsList={timeSlotsList} fetchCloudData={fetchCloudData}>
+          <AdminOrderLogTab active={activeTab === 'sales' || activeTab === 'process' || (showLogs && logsSub === 'orders')} view={activeTab === 'process' ? 'pos' : 'sales'} fitMode={fitOrdersTall ? 'all' : fitOrders ? 'form' : 'none'} orders={orders} setOrders={setOrders} slotCapacities={slotCapacities} timeSlotsList={timeSlotsList} fetchCloudData={fetchCloudData}>
             {activeTab === 'process'
               ? <AdminOrderProcessing onOrdersChanged={fetchCloudData} onViewSales={() => setActiveTab('sales')} fit={fitOrders} />
-              : <AdminSalesAnalytics orders={orders} customers={customers} promos={promos} onRefresh={fetchCloudData} onOpenTab={setActiveTab} />}
+              : activeTab === 'sales'
+                ? <AdminSalesAnalytics orders={orders} customers={customers} promos={promos} onRefresh={fetchCloudData} onOpenTab={setActiveTab} />
+                : null}
           </AdminOrderLogTab>
 
           {/* Ledger screen lives in admin/ledger/ (sample data until its database step) */}

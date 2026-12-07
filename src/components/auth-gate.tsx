@@ -162,6 +162,7 @@ export function AuthGate() {
   if (authMode === 'employee') {
     return (
       <EmployeeDashboard
+        isAdmin={currentUser?.role === 'admin'}
         onBackToStore={() => {
           setIsAdminDashboardOpen(false);
           setAuthMode('select');
