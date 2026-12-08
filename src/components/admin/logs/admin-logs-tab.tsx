@@ -1,5 +1,5 @@
 // VEYNS Admin, Logs: the Logs page (Steps L2 and L2b). Admin only (the dashboard only shows it to an administrator).
-// Four panels on one page: Ledger history, Order transactions, Stock movements, Login alerts. Each panel has its own filters and scrolls on its own.
+// Four panels on one screen: Ledger history, Order transactions, Stock movements, Login alerts. Each panel has its own filters and page numbers; nothing scrolls.
 // Everything here is read-only. The Orders panel uses the orders the dashboard already holds, so it is the same list as Sales Analytics.
 import { useState } from 'react';
 import { AdminOrderHistoryDialog } from '@/components/admin/orders-pos/admin-order-history-dialog';
@@ -14,8 +14,8 @@ export function AdminLogsTab({ active, orders }: Props) {
   const [historyOrder, setHistoryOrder] = useState<Record<string, unknown> | null>(null);
   if (!active) return null;
   return (
-    <div>
-      <div className="grid gap-4 lg:grid-cols-2">
+    <div className="lg:min-h-0 lg:flex-1">
+      <div className="grid gap-4 lg:h-full lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
         <AdminLogsLedger />
         <AdminLogsOrders orders={orders} onHistory={setHistoryOrder} />
         <AdminLogsStock />

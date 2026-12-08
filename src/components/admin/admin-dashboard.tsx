@@ -93,7 +93,7 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
 
   // --- Dashboard page layout: sidebar, header and the sections ---
   return (
-    <div className={`bg-[#020b08] text-white ${fitPage ? 'h-screen overflow-hidden' : 'min-h-screen'}`}>
+    <div className={`bg-[#020b08] text-white ${fitPage ? 'h-screen overflow-hidden' : showLogs ? 'min-h-screen lg:h-screen lg:overflow-hidden' : 'min-h-screen'}`}>
       <AdminTopBar />
       <AdminSidebar
         activeTab={activeTab}
@@ -109,11 +109,11 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
         isAdmin={isAdmin}
       />
 
-      <div className={`pt-14 transition-[padding] duration-200 md:pl-24 md:pt-0 ${navExpanded ? 'lg:pl-72' : ''} ${fitPage ? 'h-[calc(100vh-4rem)]' : ''}`}>
-        <div ref={contentRef} className={fitLedger ? 'h-full px-8 pb-6' : fitUsers || fitSlots || fitFeedback || fitVouchers || fitMenu || fitInventory || fitFees ? 'flex h-full flex-col gap-3 px-8 pb-6' : fitOrders ? `flex flex-col gap-3 px-8 pb-6 ${fitOrdersTall ? 'h-full' : ''}` : `mx-auto ${activeTab === 'process' || activeTab === 'logs' ? 'max-w-[1800px]' : 'max-w-7xl'} space-y-6 p-4 sm:p-6 lg:p-8`}>
+      <div className={`pt-14 transition-[padding] duration-200 md:pl-24 md:pt-0 ${navExpanded ? 'lg:pl-72' : ''} ${fitPage ? 'h-[calc(100vh-4rem)]' : showLogs ? 'lg:h-[calc(100vh-4rem)]' : ''}`}>
+        <div ref={contentRef} className={fitLedger ? 'h-full px-8 pb-6' : fitUsers || fitSlots || fitFeedback || fitVouchers || fitMenu || fitInventory || fitFees ? 'flex h-full flex-col gap-3 px-8 pb-6' : fitOrders ? `flex flex-col gap-3 px-8 pb-6 ${fitOrdersTall ? 'h-full' : ''}` : showLogs ? 'mx-auto flex w-full max-w-[1800px] flex-col gap-4 p-4 sm:p-6 lg:h-full lg:gap-3 lg:px-8 lg:pb-6 lg:pt-4' : `mx-auto ${activeTab === 'process' || activeTab === 'logs' ? 'max-w-[1800px]' : 'max-w-7xl'} space-y-6 p-4 sm:p-6 lg:p-8`}>
           {/* The Ledger, the Menu Manager, Inventory and Delivery Fees show their own heading, so the shared title row is skipped for them */}
           {activeTab !== 'ledger' && activeTab !== 'menu' && activeTab !== 'inventory' && activeTab !== 'fees' && !fitFeedback && (
-            <div className={`hidden items-center justify-between gap-4 md:flex ${fitOrders || fitUsers || fitSlots || fitVouchers ? 'shrink-0' : ''}`}>
+            <div className={`hidden items-center justify-between gap-4 md:flex ${fitOrders || fitUsers || fitSlots || fitVouchers || showLogs ? 'shrink-0' : ''}`}>
               <h1 className="font-display text-2xl font-extrabold text-white">{activeTitle}</h1>
             </div>
           )}
@@ -121,7 +121,7 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
           {/* Overview page lives in admin/overview/ (placeholder until Step B1b) */}
           <AdminOverviewTab active={activeTab === 'overview'} orders={orders} menuItems={menuItems} />
 
-          {/* Logs page (Steps L2 and L2b, administrators only): four panels (Ledger, Orders, Stock movements, Login alerts) */}
+          {/* Logs page (Steps L2 to L2c, administrators only): four panels (Ledger, Orders, Stock movements, Login alerts); on a large screen the page does not scroll */}
           <AdminLogsTab active={showLogs} orders={orders} />
 
           {/* Sales analytics and Orders & POS: the Sales Analytics page above the log lives in admin/sales-analytics/ (Step B9); the order log, its state and all order dialogs live in admin/orders-pos/ and serve both screens */}

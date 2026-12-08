@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   dateRangeError, ledgerActorIds, ledgerKindLabel, ledgerSign, ledgerStatus, manilaDayStartIso, manilaNextDayStartIso,
   orFilter, pesoFromCentavos, searchTerm, stockTrailText, toLogLedgerRow, toLogStockRow,
-  orderLogMatches, orderLogSort, orderLogTime, orderLogTotal,
+  orderLogMatches, orderLogSort, orderLogTime, orderLogTotal, pageCount, pageWindow, rowsThatFit,
 } from '../../src/components/admin/logs/admin-logs-calc.js';
 
 test('a Manila day starts at 16:00 UTC the day before, and the next day starts 24 hours later', () => {
@@ -130,4 +130,31 @@ test('order panel: newest first, undated orders last, the input list is not chan
   const input = [a, c, b];
   assert.deepEqual(orderLogSort(input).map((x) => x.id), ['b', 'a', 'c']);
   assert.deepEqual(input.map((x) => x.id), ['a', 'c', 'b']);
+});
+
+test('page bar: page count is never below 1', () => {
+  assert.equal(pageCount(0, 5), 1);
+  assert.equal(pageCount(5, 5), 1);
+  assert.equal(pageCount(6, 5), 2);
+  assert.equal(pageCount(37, 4), 10);
+  assert.equal(pageCount(10, 0), 1);
+  assert.equal(pageCount(-3, 5), 1);
+});
+
+test('page bar: few pages show all numbers, many pages show first, last and the ones around the current', () => {
+  assert.deepEqual(pageWindow(1, 1), [1]);
+  assert.deepEqual(pageWindow(3, 7), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(pageWindow(1, 12), [1, 2, 3, 4, '…', 12]);
+  assert.deepEqual(pageWindow(6, 12), [1, '…', 5, 6, 7, '…', 12]);
+  assert.deepEqual(pageWindow(12, 12), [1, '…', 9, 10, 11, 12]);
+  assert.deepEqual(pageWindow(3, 12), [1, 2, 3, 4, '…', 12]);
+  assert.deepEqual(pageWindow(2, 8), [1, 2, 3, 4, '…', 8]);
+});
+
+test('rows that fit: whole rows only, never below the minimum', () => {
+  assert.equal(rowsThatFit(300, 32, 60), 4);
+  assert.equal(rowsThatFit(100, 32, 60), 2);
+  assert.equal(rowsThatFit(0, 32, 60), 2);
+  assert.equal(rowsThatFit(500, 32, 0), 2);
+  assert.equal(rowsThatFit(500, 32, 62, 3), 7);
 });

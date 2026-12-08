@@ -4,14 +4,18 @@ import { useCallback, useMemo, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { LEDGER_CATEGORY_CLASS, LEDGER_FALLBACK_CATEGORY_CLASS } from '@/components/admin/ledger/admin-ledger-types';
-import { AdminLogsFilters, LoadMore } from './admin-logs-filters';
+import { AdminLogsFilters } from './admin-logs-filters';
+import { AdminLogsPager } from './admin-logs-pager';
 import { AdminLogsPanel } from './admin-logs-panel';
-import { LOG_PAGE_SIZE, dateRangeError, fmtManila, ledgerActorIds, ledgerKindLabel, ledgerSign, ledgerStatus, manilaDayStartIso, manilaNextDayStartIso, orFilter, pesoFromCentavos, searchTerm, toLogLedgerRow } from './admin-logs-calc';
+import { dateRangeError, fmtManila, ledgerActorIds, ledgerKindLabel, ledgerSign, ledgerStatus, manilaDayStartIso, manilaNextDayStartIso, orFilter, pesoFromCentavos, searchTerm, toLogLedgerRow } from './admin-logs-calc';
 import type { LogLedgerRow } from './admin-logs-calc';
-import { useDebounced, usePagedLog, useStaffNames } from './admin-logs-paging';
+import { useDebounced, usePagedList, useStaffNames } from './admin-logs-paging';
+import { useFitRows } from './use-fit-rows';
 import type { PageResult } from './admin-logs-paging';
 
 const COLUMNS = 'id,kind,occurred_at,description,category,amount_centavos,notes,created_by,created_at,updated_by,updated_at,voided_by,voided_at';
+const HEAD_PX = 32; // table head
+const ROW_PX = 78; // one entry: date, description, chips, and sometimes a note
 const CHIPS = [
   { id: 'all', label: 'All' },
   { id: 'income', label: 'Added' },
@@ -28,10 +32,10 @@ export function AdminLogsLedger() {
   const term = searchTerm(search);
 
   const fetchPage = useCallback(
-    async (offset: number): Promise<PageResult<LogLedgerRow>> => {
+    async (offset: number, limit: number): Promise<PageResult<LogLedgerRow>> => {
       const bad = dateRangeError(from, to);
-      if (bad) return { rows: [], error: bad };
-      let q = supabase.from('ledger_entries').select(COLUMNS).order('occurred_at', { ascending: false }).order('id', { ascending: true });
+      if (bad) return { rows: [], total: 0, error: bad };
+      let q = supabase.from('ledger_entries').select(COLUMNS, { count: 'exact' }).order('occurred_at', { ascending: false }).order('id', { ascending: true });
       if (chip === 'income' || chip === 'expense') q = q.eq('kind', chip);
       if (chip === 'voided') q = q.not('voided_at', 'is', null);
       const start = from ? manilaDayStartIso(from) : null;
@@ -39,13 +43,14 @@ export function AdminLogsLedger() {
       if (start) q = q.gte('occurred_at', start);
       if (end) q = q.lt('occurred_at', end);
       if (term) q = q.or(orFilter(['description', 'category', 'notes'], term));
-      const { data, error } = await q.range(offset, offset + LOG_PAGE_SIZE - 1);
-      if (error) return { rows: [], error: error.message || 'Could not load the ledger history.' };
-      return { rows: (data ?? []).map((r: Record<string, unknown>) => toLogLedgerRow(r)), error: '' };
+      const { data, error, count } = await q.range(offset, offset + limit - 1);
+      if (error) return { rows: [], total: 0, error: error.message || 'Could not load the ledger history.' };
+      return { rows: (data ?? []).map((r: Record<string, unknown>) => toLogLedgerRow(r)), total: count ?? (data ?? []).length, error: '' };
     },
     [chip, term, from, to],
   );
-  const { rows, loading, loadingMore, error, hasMore, more } = usePagedLog(fetchPage, JSON.stringify([chip, term, from, to]), LOG_PAGE_SIZE);
+  const { ref, size } = useFitRows(HEAD_PX, ROW_PX);
+  const { rows, total, loading, error, page, setPage } = usePagedList(fetchPage, JSON.stringify([chip, term, from, to]), size);
   const names = useStaffNames(useMemo(() => ledgerActorIds(rows), [rows]));
   const who = (id: string | null): string => (id ? names.get(id) || 'staff' : 'unknown');
 
@@ -61,6 +66,8 @@ export function AdminLogsLedger() {
           {error && <p className="mb-2 rounded-xl bg-red-400/10 px-3 py-2 text-xs text-red-300">{error}</p>}
         </>
       }
+      bodyRef={ref}
+      pager={<AdminLogsPager page={page} total={total} pageSize={size} onPage={setPage} />}
     >
       <table className="w-full min-w-[520px] text-left text-xs text-zinc-200">
         <thead className="sticky top-0 z-10 bg-[#171c1a] text-[10px] uppercase tracking-wider text-zinc-400">
@@ -104,7 +111,6 @@ export function AdminLogsLedger() {
           )}
         </tbody>
       </table>
-      {!loading && rows.length > 0 && <div className="px-2 pb-2"><LoadMore hasMore={hasMore} loadingMore={loadingMore} shown={rows.length} onMore={() => void more()} /></div>}
     </AdminLogsPanel>
   );
 }

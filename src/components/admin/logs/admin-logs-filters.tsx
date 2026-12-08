@@ -1,4 +1,4 @@
-// VEYNS Admin, Logs: the filter bar shared by the Ledger and Stock movements lists (Step L2):
+// VEYNS Admin, Logs: the filter bar shared by the Ledger and Stock movements panels (Step L2):
 // chips, a search box and a from / to date (Manila days). It only collects what was typed; the lists do the asking.
 import { Search, X } from 'lucide-react';
 
@@ -44,19 +44,6 @@ export function AdminLogsFilters({ chips, chip, onChip, search, onSearch, search
         <button type="button" onClick={() => { onSearch(''); onFrom(''); onTo(''); }} className="flex h-8 items-center gap-1 rounded-lg bg-white/[0.08] px-2.5 text-[11px] font-bold text-zinc-200 hover:bg-white/[0.16] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
           <X className="h-3 w-3" aria-hidden="true" />
           Clear
-        </button>
-      )}
-    </div>
-  );
-}
-
-export function LoadMore({ hasMore, loadingMore, shown, onMore }: { hasMore: boolean; loadingMore: boolean; shown: number; onMore: () => void }) {
-  return (
-    <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-500">
-      <span>{shown} shown{hasMore ? ' (more available)' : ''}</span>
-      {hasMore && (
-        <button type="button" disabled={loadingMore} onClick={onMore} className="rounded-lg bg-white/[0.08] px-3 py-1.5 text-xs font-bold text-zinc-100 hover:bg-white/[0.16] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 disabled:opacity-50">
-          {loadingMore ? 'Loading...' : 'Load more'}
         </button>
       )}
     </div>

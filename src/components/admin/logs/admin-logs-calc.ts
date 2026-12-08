@@ -1,8 +1,6 @@
 // VEYNS Admin, Logs: small pure helpers for the Logs dashboard (Step L2): date ranges, search text, labels, money.
 // Nothing here touches the database, so it is covered by the unit tests (server/tests/adminLogs.test.ts).
 
-export const LOG_PAGE_SIZE = 50;
-
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86_400_000;
 
@@ -172,4 +170,33 @@ export function orderLogMatches(o: Record<string, unknown>, status: string, term
 // Newest first. Orders without a date go last, so a broken row never hides the real ones.
 export function orderLogSort<T extends Record<string, unknown>>(orders: T[]): T[] {
   return [...orders].sort((a, b) => (orderLogTime(b) ?? -Infinity) - (orderLogTime(a) ?? -Infinity));
+}
+
+// ---- Page numbers (Step L2c) ----
+
+// How many pages a list of `total` rows makes at `size` rows a page (never less than 1).
+export function pageCount(total: number, size: number): number {
+  return size > 0 ? Math.max(1, Math.ceil(Math.max(total, 0) / size)) : 1;
+}
+
+// The numbers shown in the page bar: first, last, and the pages around the current one; '…' marks a gap.
+// Example: page 6 of 12 gives 1 … 5 6 7 … 12.
+export function pageWindow(page: number, pages: number): Array<number | '…'> {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const keep = new Set<number>([1, pages, page - 1, page, page + 1]);
+  if (page <= 3) { keep.add(2); keep.add(3); keep.add(4); }
+  if (page >= pages - 2) { keep.add(pages - 1); keep.add(pages - 2); keep.add(pages - 3); }
+  const nums = [...keep].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const out: Array<number | '…'> = [];
+  nums.forEach((n, i) => {
+    if (i > 0 && n - nums[i - 1] > 1) out.push('…');
+    out.push(n);
+  });
+  return out;
+}
+
+// How many rows fit in a panel body of `bodyPx` tall when the table head takes `headPx` and each row `rowPx`. At least `min`.
+export function rowsThatFit(bodyPx: number, headPx: number, rowPx: number, min: number = 2): number {
+  if (!(bodyPx > 0) || !(rowPx > 0)) return min;
+  return Math.max(min, Math.floor((bodyPx - headPx) / rowPx));
 }
