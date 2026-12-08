@@ -1,7 +1,7 @@
-// VEYNS Admin: the entrance animation for every admin screen (Steps L2b, L2d, L2e and L2f).
+// VEYNS Admin: the entrance animation for every admin screen (Steps L2b to L2g).
 // When another screen is opened, its panels (cards, tables, toolbars) fade in and slide down ONE AFTER ANOTHER, top to bottom, left to right
-// (the same `animate-fade-up` the Sales Analytics cards use). Panels that arrive a moment later (a list that was still loading) get the same
-// treatment for the first few seconds. It never remounts anything, so no screen loses what it typed or reloads its data: it only adds the
+// (the same `animate-fade-up` the Sales Analytics cards use). The screen waits a moment (about a tenth of a second, at most half a second) for its
+// panels to finish loading, so everything arrives in one clean left-to-right, top-to-bottom order. Panels that show up even later get the same treatment. It never remounts anything, so no screen loses what it typed or reloads its data: it only adds the
 // animation class to what is already on the page and takes it off again when it has finished.
 // Skipped when the person asked their device for less motion.
 import { useLayoutEffect } from 'react';
@@ -10,6 +10,8 @@ import type { RefObject } from 'react';
 const MAX_STEP_MS = 110; // pause between one panel and the next
 const MAX_TOTAL_MS = 1400; // the whole screen never takes longer than this to arrive (many panels get a shorter pause, never the same one)
 const MAX_BLOCKS = 40;
+const SETTLE_MS = 100; // the screen is ready when no new panel has appeared for this long
+const SETTLE_MAX_MS = 500; // ...or when this much time has passed, whatever is still loading
 const LATE_WINDOW_MS = 3000; // panels that show up within this time after opening the screen (loaded data) are animated too
 const BIG_CARD = 0.6; // a card taller than this share of the window that holds several cards is looked inside
 const CARD_TAGS = new Set(['DIV', 'SECTION', 'ARTICLE', 'ASIDE']);
@@ -29,6 +31,13 @@ export function isCard(e: HTMLElement): boolean {
   return e.getBoundingClientRect().height >= 36;
 }
 
+// 2 to 8 cards side by side on one row (like the four Global actions tiles).
+export function isTileRow(list: HTMLElement[]): boolean {
+  if (list.length < 2 || list.length > 8) return false;
+  const tops = list.map((c) => c.getBoundingClientRect().top);
+  return Math.max(...tops) - Math.min(...tops) < 12;
+}
+
 // The outermost cards inside `root`, so a card's own inside (rows, chips, small boxes) comes in together with it.
 // A card that is as big as the screen and holds several cards is looked inside, so its cards arrive one by one.
 export function topCards(root: HTMLElement): HTMLElement[] {
@@ -39,6 +48,7 @@ export function topCards(root: HTMLElement): HTMLElement[] {
         const inner = topCards(kid);
         const big = kid.getBoundingClientRect().height > BIG_CARD * window.innerHeight;
         if (big && inner.length >= 2) out.push(...inner);
+        else if (isTileRow(inner)) out.push(kid, ...inner); // a panel that holds a row of tiles: the panel first, then each tile on its own
         else out.push(kid);
       } else walk(kid);
     });
@@ -114,15 +124,19 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
       });
     };
 
-    play(collectBlocks(el));
-
-    // Panels that arrive a moment later (a list that was still loading): animate them too, in the same order, for a few seconds only.
+    // 1) Wait until the screen has settled (its panels stop appearing), keeping it invisible meanwhile, then play everything in one order.
+    // 2) Afterwards, panels that still show up (up to a few seconds later) are animated too.
+    const hasCard = (n: HTMLElement): boolean => isCard(n) || topCards(n).length > 0;
     let observer: MutationObserver | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let frame = 0;
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
+    let maxTimer: ReturnType<typeof setTimeout> | null = null;
+    let lateTimer: ReturnType<typeof setTimeout> | null = null;
+    let endTimer: ReturnType<typeof setTimeout> | null = null;
+    let settled = false;
     const added = new Set<HTMLElement>();
-    const flush = (): void => {
-      frame = 0;
+
+    const flushLate = (): void => {
+      lateTimer = null;
       const found: HTMLElement[] = [];
       added.forEach((n) => {
         if (!n.isConnected || !visible(n)) return;
@@ -136,19 +150,50 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
       added.clear();
       if (found.length > 0) play(visualOrder(Array.from(new Set(found))));
     };
+
+    const settle = (): void => {
+      if (settled) return;
+      settled = true;
+      if (settleTimer) clearTimeout(settleTimer);
+      if (maxTimer) clearTimeout(maxTimer);
+      try {
+        play(collectBlocks(el));
+      } finally {
+        el.style.opacity = ''; // show the screen again (its panels are already at the start of their animation)
+      }
+    };
+
+    el.style.opacity = '0';
+    settleTimer = setTimeout(settle, SETTLE_MS);
+    maxTimer = setTimeout(settle, SETTLE_MAX_MS);
+
     if (typeof MutationObserver !== 'undefined') {
       observer = new MutationObserver((records) => {
-        records.forEach((r) => r.addedNodes.forEach((n) => { if (n instanceof HTMLElement) added.add(n); }));
-        if (!frame && added.size > 0) frame = requestAnimationFrame(flush);
+        let cardArrived = false;
+        records.forEach((r) => r.addedNodes.forEach((n) => {
+          if (!(n instanceof HTMLElement) || !n.isConnected || !visible(n)) return;
+          if (!hasCard(n)) return;
+          cardArrived = true;
+          added.add(n);
+        }));
+        if (!cardArrived) return;
+        if (!settled) {
+          // still loading: wait for it to go quiet again
+          added.clear();
+          if (settleTimer) clearTimeout(settleTimer);
+          settleTimer = setTimeout(settle, SETTLE_MS);
+        } else if (!lateTimer) {
+          lateTimer = setTimeout(flushLate, SETTLE_MS);
+        }
       });
       observer.observe(el, { childList: true, subtree: true });
-      timer = setTimeout(() => { observer?.disconnect(); observer = null; }, LATE_WINDOW_MS);
+      endTimer = setTimeout(() => { observer?.disconnect(); observer = null; }, LATE_WINDOW_MS);
     }
 
     return () => {
       observer?.disconnect();
-      if (timer) clearTimeout(timer);
-      if (frame) cancelAnimationFrame(frame);
+      [settleTimer, maxTimer, lateTimer, endTimer].forEach((t) => { if (t) clearTimeout(t); });
+      el.style.opacity = '';
       cleanups.forEach((fn) => fn());
     };
   }, [container, tab, skip]);
