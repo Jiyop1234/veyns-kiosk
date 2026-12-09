@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: var(--splash-bg, #ffffff); /* set to the login page background */
   opacity: 1;
   transition: opacity var(--fade-ms, 600ms) ease;
 }
