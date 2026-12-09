@@ -23,8 +23,8 @@ type Item = {
   sinkMs: number; // time to go back down
 };
 
-// Logo pops up (slower rise), stays, then goes down.
-const LOGO = { kind: "logo" as const, riseMs: 1100, holdMs: 900, sinkMs: 450 };
+// Logo pops up (slower rise), stays, then "Eat." replaces it (the logo does not go down).
+const LOGO = { kind: "logo" as const, riseMs: 1100, holdMs: 900, sinkMs: 0 };
 // Words do not move: each one just appears, stays holdMs, then the next replaces it.
 const WORD = { kind: "word" as const, riseMs: 0, holdMs: 650, sinkMs: 0 };
 
@@ -55,9 +55,7 @@ function SplashScreen({ onDone }: { onDone: () => void }) {
 
     const wait = phase === "in" ? item.riseMs + item.holdMs : item.sinkMs;
     const t = window.setTimeout(() => {
-      if (phase === "in" && item.kind === "logo") {
-        setPhase("out");
-      } else if (index < ITEMS.length - 1) {
+      if (index < ITEMS.length - 1) {
         setIndex(index + 1);
         setPhase("in");
       } else {
@@ -83,7 +81,7 @@ function SplashScreen({ onDone }: { onDone: () => void }) {
     >
       <div className={`splash-mask splash-${item.kind}`}>
         {/* key remounts the span so the pop-up animation restarts per item */}
-        <span key={index} className={`splash-text ${item.kind === "word" ? "static" : phase}`} style={textStyle}>
+        <span key={index} className={`splash-text ${item.kind === "word" ? "static" : "in"}`} style={textStyle}>
           {item.text}
         </span>
       </div>
