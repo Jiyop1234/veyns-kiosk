@@ -13,7 +13,8 @@ const MAX_BLOCKS = 40;
 const SETTLE_MS = 100; // the screen is ready when no new panel has appeared for this long
 const SETTLE_MAX_MS = 500; // ...or when this much time has passed, whatever is still loading
 const LATE_WINDOW_MS = 3000; // panels that show up within this time after opening the screen (loaded data) are animated too
-const BIG_CARD = 0.6; // a card taller than this share of the window that holds several cards is looked inside
+const BIG_CARD = 0.6; // a card taller than this share of the window that holds several cards: the card, then the cards inside it
+const PIECES_CARD = 0.45; // a card taller than this share of the window: the card, then its own pieces (header, text, reply box) one by one
 const CARD_TAGS = new Set(['DIV', 'SECTION', 'ARTICLE', 'ASIDE']);
 
 const visible = (e: Element): e is HTMLElement => e instanceof HTMLElement && e.getClientRects().length > 0;
@@ -38,19 +39,35 @@ export function isTileRow(list: HTMLElement[]): boolean {
   return Math.max(...tops) - Math.min(...tops) < 12;
 }
 
+// The pieces a tall card is made of, top to bottom: its direct parts (a wrapper that holds only one part is looked through, and so is a scrolling
+// part), as long as there are between 2 and 8 of them. A long list of rows is not split.
+export function piecesOf(card: HTMLElement): HTMLElement[] {
+  let kids = kidsOf(card);
+  if (kids.length === 1 && kids[0].tagName === 'DIV') kids = kidsOf(kids[0]);
+  if (kids.length < 2 || kids.length > 8) return [];
+  const out: HTMLElement[] = [];
+  kids.forEach((k) => {
+    const inner = kidsOf(k);
+    if (tokens(k).includes('overflow-y-auto') && inner.length >= 2 && inner.length <= 8) out.push(...inner);
+    else out.push(k);
+  });
+  return out;
+}
+
 // The outermost cards inside `root`, so a card's own inside (rows, chips, small boxes) comes in together with it.
-// A card that is as big as the screen and holds several cards is looked inside, so its cards arrive one by one.
+// A tall card also brings its own pieces, and a card that holds several cards (a big one, or a row of tiles) brings those too:
+// the card fades in first, then its parts one after another.
 export function topCards(root: HTMLElement): HTMLElement[] {
   const out: HTMLElement[] = [];
   const walk = (parent: HTMLElement): void => {
     kidsOf(parent).forEach((kid) => {
-      if (isCard(kid)) {
-        const inner = topCards(kid);
-        const big = kid.getBoundingClientRect().height > BIG_CARD * window.innerHeight;
-        if (big && inner.length >= 2) out.push(...inner);
-        else if (isTileRow(inner)) out.push(kid, ...inner); // a panel that holds a row of tiles: the panel first, then each tile on its own
-        else out.push(kid);
-      } else walk(kid);
+      if (!isCard(kid)) { walk(kid); return; }
+      const height = kid.getBoundingClientRect().height;
+      const inner = topCards(kid);
+      const parts: HTMLElement[] = [];
+      if ((height > BIG_CARD * window.innerHeight && inner.length >= 2) || isTileRow(inner)) parts.push(...inner);
+      if (height > PIECES_CARD * window.innerHeight) parts.push(...piecesOf(kid));
+      out.push(kid, ...Array.from(new Set(parts)));
     });
   };
   walk(root);
@@ -143,7 +160,7 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
         const list = isCard(n) ? [n] : topCards(n);
         list.forEach((c) => {
           let p: Element | null = c;
-          while (p && p !== el) { if (animated.has(p)) return; p = p.parentElement; }
+          while (p && p !== el) { if (p.classList.contains('animate-fade-up')) return; p = p.parentElement; } // inside a panel that is still fading in: it comes with it
           found.push(c);
         });
       });
