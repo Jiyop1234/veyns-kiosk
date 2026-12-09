@@ -1,17 +1,22 @@
-// VEYNS Admin: the entrance animation for every admin screen (Steps L2b to L2g).
+// VEYNS Admin: the entrance animation for every admin screen (Steps L2b to L2i).
 // When another screen is opened, its panels (cards, tables, toolbars) fade in and slide down ONE AFTER ANOTHER, top to bottom, left to right
-// (the same `animate-fade-up` the Sales Analytics cards use). The screen waits a moment (about a tenth of a second, at most half a second) for its
-// panels to finish loading, so everything arrives in one clean left-to-right, top-to-bottom order. Panels that show up even later get the same treatment. It never remounts anything, so no screen loses what it typed or reloads its data: it only adds the
-// animation class to what is already on the page and takes it off again when it has finished.
-// Skipped when the person asked their device for less motion.
+// (the same `animate-fade-up` the Sales Analytics cards use).
+// The screen stays invisible until it has finished loading (no new panel for a moment and no spinner left, at most a second and a half), so the
+// whole screen arrives in one clean order: the top first, then left to right. A panel that still shows up later waits for the ones already
+// queued, so it can never jump ahead of the panels above it.
+// It never remounts anything, so no screen loses what it typed or reloads its data: it only adds the animation class to what is already on the
+// page and takes it off again when it has finished. Skipped when the person asked their device for less motion.
 import { useLayoutEffect } from 'react';
 import type { RefObject } from 'react';
 
 const MAX_STEP_MS = 110; // pause between one panel and the next
 const MAX_TOTAL_MS = 1400; // the whole screen never takes longer than this to arrive (many panels get a shorter pause, never the same one)
 const MAX_BLOCKS = 40;
-const SETTLE_MS = 100; // the screen is ready when no new panel has appeared for this long
-const SETTLE_MAX_MS = 500; // ...or when this much time has passed, whatever is still loading
+const SETTLE_MS = 150; // the screen is ready when no new panel has appeared for this long
+const SETTLE_MAX_MS = 500; // ...or when this much time has passed, if nothing on the screen says it is still loading
+const LOADING_MAX_MS = 1500; // a screen that says it is still loading (spinner, skeleton) is waited for at most this long
+const POLL_MS = 50;
+const LOADING_SELECTOR = '.animate-spin, [aria-busy="true"]'; // a spinner, or anything marked busy
 const LATE_WINDOW_MS = 3000; // panels that show up within this time after opening the screen (loaded data) are animated too
 const BIG_CARD = 0.6; // a card taller than this share of the window that holds several cards: the card, then the cards inside it
 const PIECES_CARD = 0.45; // a card taller than this share of the window: the card, then its own pieces (header, text, reply box) one by one
@@ -111,6 +116,18 @@ export function collectBlocks(root: HTMLElement): HTMLElement[] {
   return visualOrder([...cards, ...looseBlocks(root, cards)]);
 }
 
+// Is the screen ready to be shown? `waited` = ms since it opened, `sinceCard` = ms since the last panel appeared, `loading` = a spinner or skeleton is on it.
+export function readyToShow(waited: number, sinceCard: number, loading: boolean): boolean {
+  if (waited >= LOADING_MAX_MS) return true;
+  if (loading) return false;
+  return sinceCard >= SETTLE_MS || waited >= SETTLE_MAX_MS;
+}
+
+// A panel that shows up after the screen was shown waits until the panels already queued have started, so it never jumps ahead of them.
+export function lateWaitMs(queueEndsAt: number, now: number): number {
+  return Math.max(0, queueEndsAt - now);
+}
+
 export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: string, skip: boolean = false): void {
   useLayoutEffect(() => {
     const el = container.current;
@@ -119,14 +136,16 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
 
     const animated = new WeakSet<Element>();
     const cleanups: Array<() => void> = [];
-    const play = (list: HTMLElement[]): void => {
+    let queueEndsAt = 0; // when the last queued panel starts (performance.now() time)
+    const play = (list: HTMLElement[], base: number = 0): void => {
       const blocks = list.slice(0, MAX_BLOCKS);
       const step = Math.min(MAX_STEP_MS, MAX_TOTAL_MS / Math.max(blocks.length, 1));
+      if (blocks.length > 0) queueEndsAt = performance.now() + base + (blocks.length - 1) * step;
       blocks.forEach((b, i) => {
         animated.add(b);
         b.classList.remove('animate-fade-up');
         void b.offsetWidth; // restart the animation if it is already running
-        b.style.animationDelay = `${Math.round(i * step)}ms`;
+        b.style.animationDelay = `${Math.round(base + i * step)}ms`;
         b.style.animationFillMode = 'both';
         b.classList.add('animate-fade-up');
         const done = (): void => {
@@ -145,8 +164,7 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
     // 2) Afterwards, panels that still show up (up to a few seconds later) are animated too.
     const hasCard = (n: HTMLElement): boolean => isCard(n) || topCards(n).length > 0;
     let observer: MutationObserver | null = null;
-    let settleTimer: ReturnType<typeof setTimeout> | null = null;
-    let maxTimer: ReturnType<typeof setTimeout> | null = null;
+    let poll: ReturnType<typeof setInterval> | null = null;
     let lateTimer: ReturnType<typeof setTimeout> | null = null;
     let endTimer: ReturnType<typeof setTimeout> | null = null;
     let settled = false;
@@ -165,14 +183,13 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
         });
       });
       added.clear();
-      if (found.length > 0) play(visualOrder(Array.from(new Set(found))));
+      if (found.length > 0) play(visualOrder(Array.from(new Set(found))), lateWaitMs(queueEndsAt, performance.now()));
     };
 
     const settle = (): void => {
       if (settled) return;
       settled = true;
-      if (settleTimer) clearTimeout(settleTimer);
-      if (maxTimer) clearTimeout(maxTimer);
+      if (poll) clearInterval(poll);
       try {
         play(collectBlocks(el));
       } finally {
@@ -181,8 +198,12 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
     };
 
     el.style.opacity = '0';
-    settleTimer = setTimeout(settle, SETTLE_MS);
-    maxTimer = setTimeout(settle, SETTLE_MAX_MS);
+    const openedAt = performance.now();
+    let lastCardAt = openedAt;
+    poll = setInterval(() => {
+      const now = performance.now();
+      if (readyToShow(now - openedAt, now - lastCardAt, el.querySelector(LOADING_SELECTOR) !== null)) settle();
+    }, POLL_MS);
 
     if (typeof MutationObserver !== 'undefined') {
       observer = new MutationObserver((records) => {
@@ -195,10 +216,9 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
         }));
         if (!cardArrived) return;
         if (!settled) {
-          // still loading: wait for it to go quiet again
+          // still loading: the screen is not shown yet; wait for it to go quiet again
           added.clear();
-          if (settleTimer) clearTimeout(settleTimer);
-          settleTimer = setTimeout(settle, SETTLE_MS);
+          lastCardAt = performance.now();
         } else if (!lateTimer) {
           lateTimer = setTimeout(flushLate, SETTLE_MS);
         }
@@ -209,7 +229,8 @@ export function useTabEntrance(container: RefObject<HTMLElement | null>, tab: st
 
     return () => {
       observer?.disconnect();
-      [settleTimer, maxTimer, lateTimer, endTimer].forEach((t) => { if (t) clearTimeout(t); });
+      if (poll) clearInterval(poll);
+      [lateTimer, endTimer].forEach((t) => { if (t) clearTimeout(t); });
       el.style.opacity = '';
       cleanups.forEach((fn) => fn());
     };
