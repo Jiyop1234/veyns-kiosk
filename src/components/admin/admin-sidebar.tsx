@@ -12,7 +12,7 @@ import { ADMIN_NAV_ITEMS } from '@/components/admin/admin-nav-items';
 // showLabels false = square icon buttons (collapsed pill); true = full-width rows with label and count.
 // Step B1a4: the neon highlight is one bar behind the buttons. When the active section changes it first
 // stretches from the old row to the new row, then its tail follows and it settles on the new row.
-function NavButtons({ activeTab, onSelect, counts, showLabels }) {
+function NavButtons({ activeTab, onSelect, counts, showLabels, isAdmin }) {
   const btnRefs = useRef({});
   const lastRect = useRef(null);
   const lastTab = useRef(null);
@@ -49,7 +49,7 @@ function NavButtons({ activeTab, onSelect, counts, showLabels }) {
         className="pointer-events-none absolute inset-x-0 z-0 rounded-xl bg-lime-400 shadow-lg"
         style={{ top: bar.top, height: bar.height, opacity: bar.height ? 1 : 0, transition: bar.ms ? `top ${bar.ms}ms ease-out, height ${bar.ms}ms ease-out` : 'none' }}
       />
-      {ADMIN_NAV_ITEMS.map((item) => {
+      {ADMIN_NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin).map((item) => {
         const Icon = item.icon;
         const isActive = activeTab === item.id;
         const count = item.countKey ? counts?.[item.countKey] : undefined;
@@ -78,7 +78,7 @@ function NavButtons({ activeTab, onSelect, counts, showLabels }) {
   );
 }
 
-export function AdminSidebar({ activeTab, onSelect, counts, title, expanded, onToggleExpanded, mobileOpen, onOpenMobile, onCloseMobile, onExit }) {
+export function AdminSidebar({ activeTab, onSelect, counts, title, expanded, onToggleExpanded, mobileOpen, onOpenMobile, onCloseMobile, onExit, isAdmin = false }) {
   // Escape closes the phone drawer.
   useEffect(() => {
     if (!mobileOpen) return;
@@ -116,7 +116,7 @@ export function AdminSidebar({ activeTab, onSelect, counts, title, expanded, onT
           {expanded ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 pb-2 pt-14">
-          <NavButtons activeTab={activeTab} onSelect={onSelect} counts={counts} showLabels={expanded} />
+          <NavButtons activeTab={activeTab} onSelect={onSelect} counts={counts} showLabels={expanded} isAdmin={isAdmin} />
         </div>
         <div className="px-2 pb-3">
           <button
@@ -143,7 +143,7 @@ export function AdminSidebar({ activeTab, onSelect, counts, title, expanded, onT
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-3">
-              <NavButtons activeTab={activeTab} onSelect={onSelect} counts={counts} showLabels />
+              <NavButtons activeTab={activeTab} onSelect={onSelect} counts={counts} showLabels isAdmin={isAdmin} />
             </div>
             <div className="p-3">
               <button type="button" onClick={onExit} className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#082d22] px-4 py-2.5 text-sm font-extrabold text-lime-400 hover:bg-lime-400 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">

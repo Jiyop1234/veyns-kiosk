@@ -1,6 +1,6 @@
 // @ts-nocheck
-// Sales Analytics (Step B9): the page above the order log. Command bar, KPI deck, Revenue Pulse, fulfillment mix, menu, customers, promos and the Boss briefing.
-// Everything is worked out from the live `orders`, `customers` and `promos` (see admin-sales-math.ts). The filters here change the analytics only; the Order Transactions Log under it still lists every order.
+// Sales Analytics (Step B9): the Sales Analytics page. Command bar, KPI deck, Revenue Pulse, fulfillment mix, menu, customers, promos and the Boss briefing.
+// Everything is worked out from the live `orders`, `customers` and `promos` (see admin-sales-math.ts). The filters here change the analytics only. The order transactions list is on the Logs page (administrators only).
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { ShoppingBag, RotateCcw } from 'lucide-react';
 import { AdminSalesCommandBar } from '@/components/admin/sales-analytics/admin-sales-command-bar';
@@ -27,7 +27,7 @@ class Guard extends React.Component<any, any> {
   }
 }
 
-const SECTIONS = [{ id: 'sales-overview', label: 'Overview' }, { id: 'sales-menu', label: 'Menu' }, { id: 'sales-customers', label: 'Customers' }, { id: 'sales-promos', label: 'Promos' }, { id: 'sales-log', label: 'Transactions' }];
+const SECTIONS = [{ id: 'sales-overview', label: 'Overview' }, { id: 'sales-menu', label: 'Menu' }, { id: 'sales-customers', label: 'Customers' }, { id: 'sales-promos', label: 'Promos' }];
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400';
 const labelOf = (k: string) => (k === 'delivery' ? 'Delivery' : k === 'pickup' ? 'Pickup' : k.charAt(0).toUpperCase() + k.slice(1));
 
@@ -160,7 +160,6 @@ export function AdminSalesAnalytics({ orders, customers, promos, onRefresh, onOp
           </>
         )}
       </Guard>
-      <div id="sales-log" className="scroll-mt-44" />
     </div>
   );
 }
