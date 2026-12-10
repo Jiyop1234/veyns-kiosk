@@ -1,4 +1,4 @@
-/* Step T1 - VEYNS liquid-glass theme (admin dashboard only).
+/* Step T1 - VEYNS dark theme (black sidebar, grey panels) (admin dashboard only).
    Active only while <body> has the class "veyns-glass" (set by admin-dashboard.tsx).
    Palette: charcoal #0B0D0C | glass grey (white 7%) | champagne #F5F5F0 | emerald #2FBF71 | red #FF5A5F (negative only).
    The colour classes used inside the admin files are mapped in admin-glass.generated.css (made by scripts/gen-admin-glass.mjs). */
@@ -7,9 +7,9 @@ body.veyns-glass {
   /* shared shadcn variables -> palette (this also themes pop-up dialogs, which sit outside the page) */
   --background: #0b0d0c;
   --foreground: #f5f5f0;
-  --card: rgba(255, 255, 255, 0.045);
+  --card: #171918;
   --card-foreground: #f5f5f0;
-  --popover: #181b1a;
+  --popover: #171918;
   --popover-foreground: #f5f5f0;
   --primary: #2fbf71;
   --primary-foreground: #0b0d0c;
@@ -28,11 +28,13 @@ body.veyns-glass {
   color: #f5f5f0;
   /* charcoal with a soft light so the glass has something to blur */
   background-color: #0b0d0c;
-  background-image:
-    radial-gradient(900px 620px at 8% -8%, rgba(245, 245, 240, 0.05), transparent 62%),
-    radial-gradient(820px 640px at 100% 105%, rgba(47, 191, 113, 0.06), transparent 62%),
-    radial-gradient(700px 500px at 60% 40%, rgba(255, 255, 255, 0.02), transparent 70%);
-  background-attachment: fixed;
+}
+
+/* sidebar: solid black, panels around it stay grey */
+body.veyns-glass [class*="bg-[#141817]"][class*="rounded-3xl"] {
+  background-color: #080909;
+  outline: 1px solid rgba(255, 255, 255, 0.06);
+  outline-offset: -1px;
 }
 
 /* sidebar: the active item is a quiet grey pill (not a green block), like the reference */
@@ -48,10 +50,8 @@ body.veyns-glass button.relative.z-10.text-black {
 body.veyns-glass [role='dialog'],
 body.veyns-glass [role='menu'],
 body.veyns-glass [role='listbox'] {
-  background-color: rgba(24, 27, 26, 0.82);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
-  border-color: rgba(255, 255, 255, 0.14);
+  background-color: #171918;
+  border-color: rgba(255, 255, 255, 0.1);
   color: #f5f5f0;
 }
 
