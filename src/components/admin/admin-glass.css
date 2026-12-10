@@ -7,7 +7,7 @@ body.veyns-glass {
   /* shared shadcn variables -> palette (this also themes pop-up dialogs, which sit outside the page) */
   --background: #0b0d0c;
   --foreground: #f5f5f0;
-  --card: rgba(255, 255, 255, 0.07);
+  --card: rgba(255, 255, 255, 0.045);
   --card-foreground: #f5f5f0;
   --popover: #181b1a;
   --popover-foreground: #f5f5f0;
@@ -29,10 +29,19 @@ body.veyns-glass {
   /* charcoal with a soft light so the glass has something to blur */
   background-color: #0b0d0c;
   background-image:
-    radial-gradient(900px 620px at 8% -8%, rgba(245, 245, 240, 0.09), transparent 62%),
-    radial-gradient(820px 640px at 100% 105%, rgba(47, 191, 113, 0.11), transparent 62%),
-    radial-gradient(700px 500px at 60% 40%, rgba(255, 255, 255, 0.03), transparent 70%);
+    radial-gradient(900px 620px at 8% -8%, rgba(245, 245, 240, 0.05), transparent 62%),
+    radial-gradient(820px 640px at 100% 105%, rgba(47, 191, 113, 0.06), transparent 62%),
+    radial-gradient(700px 500px at 60% 40%, rgba(255, 255, 255, 0.02), transparent 70%);
   background-attachment: fixed;
+}
+
+/* sidebar: the active item is a quiet grey pill (not a green block), like the reference */
+body.veyns-glass .pointer-events-none.absolute.inset-x-0.z-0.rounded-xl {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+body.veyns-glass button.relative.z-10.text-black {
+  color: #f5f5f0;
 }
 
 /* pop-ups that float above the page */

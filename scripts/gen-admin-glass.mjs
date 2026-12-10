@@ -81,12 +81,12 @@ function resolve(prop, family, shade, alpha) {
 }
 
 // glass panels (blurred) and wells (dark inset) for the old dark-green hex backgrounds
-const GLASS = 'rgba(255,255,255,0.065)';
+const GLASS = 'rgba(255,255,255,0.045)';
 const PANEL_HEX = ['041913', '061d16', '141817', '171c1a', '0d2e26', '071f19', '0b1511', '0d1210', '071610', '061c16', '08291f', '062c21', '04261d'];
 const WELL_HEX = ['03120d', '04140f', '051813', '07130f'];
 const HEX_FULL = {};
 for (const h of PANEL_HEX) HEX_FULL[h] = { bg: GLASS, glass: true };
-for (const h of WELL_HEX) HEX_FULL[h] = { bg: 'rgba(0,0,0,0.30)' };
+for (const h of WELL_HEX) HEX_FULL[h] = { bg: 'rgba(0,0,0,0.28)' };
 HEX_FULL['020b08'] = { bg: 'transparent' };
 HEX_FULL['082d22'] = { bg: rgba(EM, 0.16) }; // old "dark green button" -> emerald tint
 
@@ -94,7 +94,7 @@ function resolveHex(prop, hex, alpha) {
   const h = hex.toLowerCase();
   if (prop === 'text') return h === 'd4af37' ? rgba(EM, 1) : null;
   if (prop !== 'bg') return null;
-  if (h === '020b08' && alpha !== undefined) return { bg: 'rgba(11,13,12,0.72)', glass: true };
+  if (h === '020b08' && alpha !== undefined) return { bg: 'rgba(11,13,12,0.78)', glass: true };
   if (h === '071f19' && alpha !== undefined) return { bg: 'rgba(255,255,255,0.04)' };
   if (HEX_FULL[h]) return HEX_FULL[h];
   // any other very dark hex (old dark-green shades) -> treat like a panel, so nothing green is left behind
@@ -166,7 +166,7 @@ for (const [token, v] of found) {
     const r = resolveHex(v.prop, v.hex, v.alpha);
     if (!r) { skipped.push(token); continue; }
     if (typeof r === 'string') decl = `${PROP_CSS[v.prop]}:${r}`;
-    else decl = `background-color:${r.bg}` + (r.glass ? ';backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);background-image:linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0) 45%)' : '');
+    else decl = `background-color:${r.bg}` + (r.glass ? ';backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);outline:1px solid rgba(255,255,255,0.07);outline-offset:-1px' : '');
   } else {
     const val = resolve(v.prop, v.family, v.shade, v.alpha);
     if (!val) { skipped.push(token); continue; }
