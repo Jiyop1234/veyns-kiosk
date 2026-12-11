@@ -153,7 +153,7 @@ function build(token, v) {
     else { unhandled.add(token); return null; }
   }
   const cls = '.' + esc(token);
-  const sel = `:where(.veyns-glass) ${group}${peer}${cls}${attrs}${pseudo}`;
+  const sel = `body.veyns-glass ${group}${peer}${cls}${attrs}${pseudo}`;
   return { sel, media, weight: parts.length };
 }
 
@@ -169,7 +169,10 @@ for (const [token, v] of found) {
     if (typeof r === 'string') decl = `${PROP_CSS[v.prop]}:${r}`;
     else decl = `background-color:${r.bg}` + (r.glass ? ';outline:1px solid rgba(255,255,255,0.06);outline-offset:-1px' : '');
   } else {
-    const val = resolve(v.prop, v.family, v.shade, v.alpha);
+    let val = resolve(v.prop, v.family, v.shade, v.alpha);
+    // colours we keep as they are (white/black tints) still need a rule when they are a hover/focus/... state,
+    // otherwise the stronger base rules above would hide them
+    if (!val && v.variants && (v.family === 'white' || v.family === 'black')) val = rgba(v.family === 'white' ? WH : [0, 0, 0], v.alpha ?? 1);
     if (!val) { skipped.push(token); continue; }
     decl = `${PROP_CSS[v.prop]}:${val}`;
   }
