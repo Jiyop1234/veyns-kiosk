@@ -46,6 +46,23 @@ body.veyns-glass button.relative.z-10.text-black {
   color: #f5f5f0;
 }
 
+/* Feedback: the Posts list panel is black like the sidebar; the post cards inside stay grey */
+body.veyns-glass section:has(> h3.shrink-0 + div.overflow-y-auto) {
+  background-color: #080909;
+  outline: 1px solid rgba(255, 255, 255, 0.06);
+  outline-offset: -1px;
+}
+
+/* Rating stars stay yellow everywhere in the admin (the one colour outside the palette, on purpose) */
+body.veyns-glass svg.lucide-star {
+  color: #fbbf24 !important;
+  stroke: #fbbf24 !important;
+}
+body.veyns-glass svg.lucide-star[class*="fill-"]:not([class*="fill-none"]):not([class*="fill-transparent"]),
+body.veyns-glass svg.lucide-star[fill]:not([fill="none"]):not([fill="transparent"]) {
+  fill: #fbbf24 !important;
+}
+
 /* pop-ups that float above the page */
 body.veyns-glass [role='dialog'],
 body.veyns-glass [role='menu'],
