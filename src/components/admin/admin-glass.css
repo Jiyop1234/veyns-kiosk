@@ -32,7 +32,7 @@ body.veyns-glass {
 
 /* sidebar: solid black, panels around it stay grey */
 body.veyns-glass [class*="bg-[#141817]"][class*="rounded-3xl"] {
-  background-color: #080909;
+  background-color: #0b0d0c;
   outline: 1px solid rgba(255, 255, 255, 0.06);
   outline-offset: -1px;
 }
@@ -48,7 +48,7 @@ body.veyns-glass button.relative.z-10.text-black {
 
 /* Feedback: the Posts list panel is black like the sidebar; the post cards inside stay grey */
 body.veyns-glass section:has(> h3.shrink-0 + div.overflow-y-auto) {
-  background-color: #080909;
+  background-color: #0b0d0c;
   outline: 1px solid rgba(255, 255, 255, 0.06);
   outline-offset: -1px;
 }
