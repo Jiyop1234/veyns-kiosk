@@ -13,6 +13,7 @@ const OUT = process.env.GLASS_OUT || 'src/components/admin/admin-glass.generated
 const CH = [245, 245, 240]; // champagne white  = text
 const EM = [47, 191, 113];  // emerald          = highlight
 const RD = [255, 90, 95];   // red              = negative / expense / delete
+const PK = [244, 114, 182]; // pink = replaces every purple / violet / fuchsia
 const BG = [11, 13, 12];    // charcoal         = text on emerald buttons
 const WH = [255, 255, 255]; // glass tint
 const f = (n) => String(Math.round(n * 1000) / 1000);
@@ -20,7 +21,8 @@ const rgba = (c, a = 1) => (a >= 1 ? `rgb(${c[0]} ${c[1]} ${c[2]})` : `rgba(${c[
 
 // ---------- helpers ----------
 const NEUTRAL = new Set(['zinc', 'slate', 'gray', 'neutral', 'stone']);
-const WARM = new Set(['amber', 'yellow', 'orange', 'sky', 'blue']); // status colours -> quiet champagne
+const WARM = new Set(['amber', 'yellow', 'orange', 'sky', 'blue', 'cyan']);
+const PINKISH = new Set(['violet', 'purple', 'fuchsia', 'indigo', 'pink']); // status colours -> quiet champagne
 const GREENISH = new Set(['lime', 'teal', 'green']);
 const REDISH = new Set(['red', 'rose']);
 const NEUTRAL_TEXT = { 50: 0.95, 100: 0.92, 200: 0.85, 300: 0.72, 400: 0.6, 500: 0.45, 600: 0.34, 700: 0.3 };
@@ -37,6 +39,7 @@ function resolve(prop, family, shade, alpha) {
     if (family === 'emerald') return s <= 200 ? rgba(CH, 0.9 * A) : s >= 700 ? rgba(EM, 0.65 * A) : rgba(EM, A);
     if (REDISH.has(family)) return rgba(RD, A);
     if (WARM.has(family)) return rgba(CH, 0.85 * A);
+    if (PINKISH.has(family)) return rgba(PK, A);
   }
   if (prop === 'bg') {
     if (family === 'white') return A > 0.3 ? rgba(CH, A) : null;
@@ -44,6 +47,7 @@ function resolve(prop, family, shade, alpha) {
     if (GREENISH.has(family)) return s >= 900 ? rgba(EM, 0.12) : rgba(EM, A);
     if (family === 'emerald') return s >= 300 && s <= 600 ? rgba(EM, A) : rgba(WH, a === undefined ? 0.07 : 0.08);
     if (REDISH.has(family)) return s >= 800 ? rgba(RD, 0.2 * (a ?? 0.8)) : rgba(RD, A);
+    if (PINKISH.has(family)) return s >= 800 ? rgba(PK, 0.14) : rgba(PK, A);
     if (WARM.has(family)) {
       if (s >= 800) return rgba(CH, 0.06);
       return a === undefined ? rgba(CH, 0.8) : rgba(CH, Math.min(a * 0.6, 0.16));
@@ -58,6 +62,7 @@ function resolve(prop, family, shade, alpha) {
     if (GREENISH.has(family)) return rgba(EM, A);
     if (family === 'emerald') return s >= 300 && s <= 600 ? rgba(EM, A) : rgba(WH, 0.12);
     if (REDISH.has(family)) return rgba(RD, a ?? 0.45);
+    if (PINKISH.has(family)) return rgba(PK, a ?? 0.5);
     if (WARM.has(family) || NEUTRAL.has(family)) return rgba(CH, (a ?? 0.5) * 0.6);
   }
   if (prop === 'ring') {
@@ -65,13 +70,17 @@ function resolve(prop, family, shade, alpha) {
     if (GREENISH.has(family) || family === 'emerald') return rgba(EM, A);
     if (REDISH.has(family)) return rgba(RD, A);
     if (WARM.has(family)) return rgba(CH, 0.6);
+    if (PINKISH.has(family)) return rgba(PK, A);
   }
   if (prop === 'outline' || prop === 'accent') {
+    if (PINKISH.has(family)) return rgba(PK, A);
     if (GREENISH.has(family) || family === 'emerald') return rgba(EM, A);
     if (REDISH.has(family)) return rgba(RD, A);
   }
-  if (prop === 'fill') {
+  if (prop === 'fill' || prop === 'stroke') {
     if (family === 'black') return rgba(BG, A);
+    if (PINKISH.has(family)) return rgba(PK, A);
+    if (REDISH.has(family)) return rgba(RD, A);
     if (GREENISH.has(family) || family === 'emerald') return rgba(EM, A);
   }
   if (prop === 'divide') {
@@ -112,8 +121,8 @@ function walk(p, out = []) {
   else if (['.tsx', '.ts', '.jsx', '.js'].includes(extname(p))) out.push(p);
   return out;
 }
-const PROPS = 'bg|text|border|ring|outline|accent|fill|divide';
-const FAMS = 'lime|emerald|green|teal|zinc|gray|slate|neutral|stone|red|rose|amber|yellow|orange|sky|blue|white|black';
+const PROPS = 'bg|text|border|ring|outline|accent|fill|stroke|divide';
+const FAMS = 'lime|emerald|green|teal|zinc|gray|slate|neutral|stone|red|rose|amber|yellow|orange|sky|blue|cyan|violet|purple|fuchsia|indigo|pink|white|black';
 const PREFIX = '(?:(?:[a-z][a-z0-9-]*(?:-\\[[^\\]\\s]+\\])?|\\[[^\\]\\s]+\\]):)*';
 const RE = new RegExp(
   `(?<![\\w\\-:/\\[\\].#])(${PREFIX})(${PROPS})-(?:(${FAMS})(?:-(\\d{2,3}))?|\\[#([0-9a-fA-F]{3,8})\\])(?:/(\\d+|\\[[0-9.]+\\]))?(?![\\w\\-])`, 'g');
@@ -157,8 +166,42 @@ function build(token, v) {
   return { sel, media, weight: parts.length };
 }
 
+// ---------- colours written inside the code (chart lines, sparklines, legend dots) ----------
+const KNOWN = { a3e635: '#2fbf71', '34d399': '#7be3a8', '38bdf8': '#f5f5f0', fbbf24: '#c9c9c2', e879f9: '#f472b6', a78bfa: '#f9a8d4', '60a5fa': '#8e8e88', f87171: '#ff5a5f', '93a89b': '#a5a5a0', d4af37: '#2fbf71', '8ace00': '#2fbf71' };
+function classifyHex(h) {
+  h = h.toLowerCase();
+  if (KNOWN[h]) return KNOWN[h];
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (mx * 255 < 0x50) return mx * 255 < 8 ? null : '#171918'; // very dark -> grey panel
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (sat < 0.18) return null; // greys and whites stay
+  let hue = d === 0 ? 0 : mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  hue = (hue * 60 + 360) % 360;
+  if (hue >= 55 && hue < 105) return '#2fbf71';
+  if (hue >= 105 && hue < 175) return l > 0.55 ? '#7be3a8' : '#2fbf71';
+  if (hue >= 12 && hue < 55) return '#c9c9c2';
+  if (hue >= 175 && hue < 250) return '#8e8e88';
+  if (hue >= 250 && hue < 345) return '#f472b6';
+  return '#ff5a5f';
+}
+const hexFound = new Set();
+const HEXRE = /(?<![\[\w#&])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\w])/g;
+for (const root of ROOTS) for (const file of walk(root)) for (const m of readFileSync(file, 'utf8').matchAll(HEXRE)) hexFound.add(m[1].toLowerCase());
+let codeCss = '';
+for (const h of [...hexFound].sort()) {
+  const to = classifyHex(h); if (!to) continue;
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const rgb = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  const rgbText = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  for (const a of ['stroke', 'fill', 'stop-color', 'flood-color']) codeCss += `body.veyns-glass [${a}="#${h}" i]{${a}:${to}}\n`;
+  for (const a of ['background', 'background-color', 'border-color', 'stroke', 'fill', 'accent-color']) codeCss += `body.veyns-glass [style*="${a}: ${rgbText}"]{${a}:${to} !important}\n`;
+  codeCss += `body.veyns-glass [style^="color: ${rgbText}"],body.veyns-glass [style*="; color: ${rgbText}"]{color:${to} !important}\n`;
+}
+
 // ---------- emit ----------
-const PROP_CSS = { bg: 'background-color', text: 'color', border: 'border-color', outline: 'outline-color', accent: 'accent-color', fill: 'fill', ring: '--tw-ring-color', divide: 'border-color' };
+const PROP_CSS = { bg: 'background-color', text: 'color', border: 'border-color', outline: 'outline-color', accent: 'accent-color', fill: 'fill', stroke: 'stroke', ring: '--tw-ring-color', divide: 'border-color' };
 const rules = []; let kept = 0;
 const skipped = [];
 for (const [token, v] of found) {
@@ -189,7 +232,9 @@ for (const r of rules) {
   css += `${r.sel}{${r.decl}}\n`;
 }
 if (open) css += '}\n';
+css += `/* colours written inside the code (charts, sparklines, legend dots) */\n` + codeCss;
 writeFileSync(OUT, css);
+console.log(`code colours mapped: ${[...hexFound].filter((h) => classifyHex(h)).length} of ${hexFound.size}`);
 console.log(`classes found: ${found.size}  rules written: ${kept}  left as-is: ${skipped.length}`);
 if (unhandled.size) console.log('NOT HANDLED (tell Claude):', [...unhandled].join('  '));
 const hexLeft = skipped.filter((t) => /\[#/.test(t));
