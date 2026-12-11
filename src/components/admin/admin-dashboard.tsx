@@ -1,5 +1,8 @@
 // @ts-nocheck
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+// Step T1: liquid-glass theme (admin dashboard only; switched by the class 'veyns-glass')
+import '@/components/admin/admin-glass.css';
+import '@/components/admin/admin-glass.generated.css';
 import { DollarSign, KeyRound, Eye, EyeOff, CheckCircle2, AlertTriangle, XCircle, Upload, Calendar, ArrowRightLeft } from 'lucide-react';
 import { AdminOrderProcessing } from '@/components/admin/orders-pos/admin-order-processing';
 import { AdminFeedbackManager } from '@/components/admin/feedback/admin-feedback-manager';
@@ -33,6 +36,12 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
   const contentRef = useRef<HTMLDivElement>(null);
   useTabEntrance(contentRef, activeTab, activeTab === 'sales' || activeTab === 'logs');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Step T1: the theme switch. The class goes on <body> (so pop-up dialogs, which sit outside this page, get the theme too)
+  // and is removed when the dashboard closes, so the customer store never sees it. To undo the theme: delete this effect.
+  useEffect(() => {
+    document.body.classList.add('veyns-glass');
+    return () => document.body.classList.remove('veyns-glass');
+  }, []);
   // Step B1a3: the tablet/desktop pill is collapsed (icons only) by default; the choice is remembered in this browser.
   const [navExpanded, setNavExpanded] = useState<boolean>(() => {
     try { return localStorage.getItem('veyns_admin_nav_expanded') === '1'; } catch (e) { return false; }
@@ -93,7 +102,7 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
 
   // --- Dashboard page layout: sidebar, header and the sections ---
   return (
-    <div className={`bg-[#020b08] text-white ${fitPage ? 'h-screen overflow-hidden' : showLogs ? 'min-h-screen lg:h-screen lg:overflow-hidden' : 'min-h-screen'}`}>
+    <div className={`veyns-glass bg-[#020b08] text-white ${fitPage ? 'h-screen overflow-hidden' : showLogs ? 'min-h-screen lg:h-screen lg:overflow-hidden' : 'min-h-screen'}`}>
       <AdminTopBar />
       <AdminSidebar
         activeTab={activeTab}
