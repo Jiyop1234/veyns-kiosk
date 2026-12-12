@@ -516,7 +516,7 @@ export function MenuPage({
         return (
           <section aria-label={selected.name} className="grid gap-8 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
             {/* Left: the photo */}
-            <div className="relative mx-auto aspect-square w-full max-w-xl self-center overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none">
+            <div className="relative mx-auto aspect-square w-full max-w-xl self-start overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none">
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className="h-full w-full object-cover" />
               {hasDiscount && (
                 <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md">
@@ -526,7 +526,7 @@ export function MenuPage({
             </div>
 
             {/* Right: details */}
-            <div className="flex min-w-0 flex-col lg:py-4">
+            <div className="flex min-w-0 flex-col">
               <div className="flex items-start justify-between gap-3">
                 <nav aria-label="Breadcrumb" className="text-sm font-semibold text-emerald-300/80 sm:text-base">
                   <button type="button" onClick={() => setSelected(null)} className="cursor-pointer text-emerald-300 underline-offset-4 hover:text-lime-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400">Menu</button>
@@ -671,7 +671,7 @@ export function MenuPage({
                   onClick={handleAddCustomToCart}
                   className="min-w-[10rem] flex-1 cursor-pointer rounded-2xl bg-lime-400 px-6 py-7 text-base font-extrabold text-black shadow-lg transition-all hover:bg-lime-300"
                 >
-                  Add to cart · {formatPeso(calculateUnitPrice() * qty)}
+                  Add to Cart
                 </Button>
 
                 {/* Favorites: shown but switched off until it has a database step (nothing is saved yet). */}
