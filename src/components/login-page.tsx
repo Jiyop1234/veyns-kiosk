@@ -92,6 +92,18 @@ export function LoginPage({
     };
   }, [isDesktop, authMode]);
 
+  // Phones: let the login page extend under the iPhone's status bar and bottom toolbar (viewport-fit=cover), so those
+  // bars show the login colors instead of Safari filling them with black. The old viewport setting is put back
+  // when the login screen goes away.
+  useEffect(() => {
+    if (isDesktop) return;
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (!vp) return;
+    const before = vp.getAttribute('content') || '';
+    if (!before.includes('viewport-fit')) vp.setAttribute('content', before + (before ? ', ' : '') + 'viewport-fit=cover');
+    return () => { vp.setAttribute('content', before); };
+  }, [isDesktop]);
+
   const handleResendVerification = async () => {
     const email = (registeredEmail || authEmailInput).trim().toLowerCase();
     if (!email) return;
@@ -465,6 +477,7 @@ export function LoginPage({
       return (
         <div
           className="min-h-[100dvh] w-full bg-[#03120d] text-white flex flex-col"
+          style={{ paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}
         >
           {styleTag}
           <form
