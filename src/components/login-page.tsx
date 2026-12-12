@@ -61,6 +61,33 @@ export function LoginPage({
     return () => clearTimeout(t);
   }, [isSignUp]);
 
+  // Browser bars (iPhone status bar at the top, edges at the bottom) take their color from the page behind the
+  // login screen. While the login screen is showing, paint that page the same dark green so no lighter strip
+  // shows; the old colors are put back when the login screen goes away.
+  useEffect(() => {
+    const color = '#03120d';
+    const html = document.documentElement;
+    const body = document.body;
+    const before = { html: html.style.backgroundColor, body: body.style.backgroundColor };
+    html.style.backgroundColor = color;
+    body.style.backgroundColor = color;
+    let meta = document.querySelector('meta[name="theme-color"]');
+    const created = !meta;
+    const metaBefore = meta ? meta.getAttribute('content') : null;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', color);
+    return () => {
+      html.style.backgroundColor = before.html;
+      body.style.backgroundColor = before.body;
+      if (created) meta.remove();
+      else if (metaBefore !== null) meta.setAttribute('content', metaBefore);
+    };
+  }, []);
+
   const handleResendVerification = async () => {
     const email = (registeredEmail || authEmailInput).trim().toLowerCase();
     if (!email) return;
