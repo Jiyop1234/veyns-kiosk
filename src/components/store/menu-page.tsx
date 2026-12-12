@@ -540,12 +540,12 @@ export function MenuPage({
                     onClick={() => setSelected(null)}
                     aria-label="Back to menu"
                     title="Back to menu"
-                    className="-my-2 -ml-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#071F19] transition-colors hover:text-lime-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
+                    className="-my-2 -ml-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#07241c] transition-colors hover:text-lime-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
                   >
                     <ChevronLeft className="h-7 w-7" strokeWidth={3} />
                   </button>
-                  <nav aria-label="Breadcrumb" className="text-sm font-semibold text-[#071F19] sm:text-base">
-                  <button type="button" onClick={() => setSelected(null)} className="cursor-pointer text-[#071F19] underline-offset-4 hover:text-lime-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400">Menu</button>
+                  <nav aria-label="Breadcrumb" className="text-sm font-semibold text-[#07241c] sm:text-base">
+                  <button type="button" onClick={() => setSelected(null)} className="cursor-pointer text-[#07241c] underline-offset-4 hover:text-lime-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400">Menu</button>
                   <span aria-hidden="true"> / </span>
                   <span className="text-white/90">{selected.name}</span>
                 </nav>
