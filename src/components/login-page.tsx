@@ -61,16 +61,20 @@ export function LoginPage({
     return () => clearTimeout(t);
   }, [isSignUp]);
 
-  // Browser bars (iPhone status bar at the top, edges at the bottom) take their color from the page behind the
-  // login screen. While the login screen is showing, paint that page the same dark green so no lighter strip
-  // shows; the old colors are put back when the login screen goes away.
+  // Browser bars (iPhone status bar at the top, toolbar area at the bottom) take their color from the page behind the
+  // login screen. While the login screen is showing, paint that page to match: on a phone it is the title color
+  // down to where the green panel starts (30% of the screen), and the panel color below that; on a computer
+  // (and on the forgot-password screen) it is the plain login color. The old colors are put back when the
+  // login screen goes away.
   useEffect(() => {
-    const color = '#03120d';
+    const top = '#03120d'; // login page color
+    const panel = '#051813'; // phone panel color
+    const phoneLogin = !isDesktop && authMode !== 'forgot';
     const html = document.documentElement;
     const body = document.body;
-    const before = { html: html.style.backgroundColor, body: body.style.backgroundColor };
-    html.style.backgroundColor = color;
-    body.style.backgroundColor = color;
+    const before = { html: html.style.background, body: body.style.background };
+    html.style.background = phoneLogin ? `linear-gradient(to bottom, ${top} 0, ${top} 30dvh, ${panel} 30dvh)` : top;
+    body.style.background = phoneLogin ? 'transparent' : top;
     let meta = document.querySelector('meta[name="theme-color"]');
     const created = !meta;
     const metaBefore = meta ? meta.getAttribute('content') : null;
@@ -79,14 +83,14 @@ export function LoginPage({
       meta.setAttribute('name', 'theme-color');
       document.head.appendChild(meta);
     }
-    meta.setAttribute('content', color);
+    meta.setAttribute('content', top);
     return () => {
-      html.style.backgroundColor = before.html;
-      body.style.backgroundColor = before.body;
+      html.style.background = before.html;
+      body.style.background = before.body;
       if (created) meta.remove();
       else if (metaBefore !== null) meta.setAttribute('content', metaBefore);
     };
-  }, []);
+  }, [isDesktop, authMode]);
 
   const handleResendVerification = async () => {
     const email = (registeredEmail || authEmailInput).trim().toLowerCase();
