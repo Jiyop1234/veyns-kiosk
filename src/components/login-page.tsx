@@ -385,6 +385,11 @@ export function LoginPage({
       );
     };
 
+    // Both pieces slide with the same evenly balanced curve (the same speed going out and coming in),
+    // so exactly half-way through the slide (350 ms) they sit right on top of each other: the logo panel
+    // fully covers the form. That is the moment the form changes (see formIsSignUp above).
+    const slideStyle = { transition: 'transform 700ms cubic-bezier(0.45, 0, 0.55, 1)' };
+
     return (
       <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
         <style>{`
@@ -400,19 +405,20 @@ export function LoginPage({
         <div className="veyns-neu-card relative w-full max-w-4xl overflow-hidden rounded-[2rem] flex flex-col md:block md:h-[640px]">
           {/* Form half: Sign In or Sign Up form. Slides from the left half to the right half, under the logo panel. */}
           <div
-            className={`flex md:absolute md:top-0 md:left-0 md:w-1/2 md:h-full z-10 flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto transition-transform duration-700 ease-in-out ${
+            className={`flex md:absolute md:top-0 md:left-0 md:w-1/2 md:h-full z-10 flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto ${
               isSignUp ? 'md:translate-x-full' : ''
             }`}
+            style={slideStyle}
           >
             {renderForm(formIsSignUp)}
           </div>
 
           {/* Logo panel: sits on top, covers one half, slides to the other half */}
           <div
-            className={`relative md:absolute md:top-0 md:left-1/2 md:w-1/2 md:h-full z-20 overflow-hidden bg-[#051813] flex flex-col items-center justify-center px-6 py-10 sm:px-12 text-center border-t border-emerald-900/60 md:border-t-0 transition-all duration-700 ease-in-out ${
+            className={`relative md:absolute md:top-0 md:left-1/2 md:w-1/2 md:h-full z-20 overflow-hidden bg-[#051813] flex flex-col items-center justify-center px-6 py-10 sm:px-12 text-center border-t border-emerald-900/60 md:border-t-0 ${
               isSignUp ? 'md:-translate-x-full' : ''
             }`}
-            style={{ boxShadow: '0 0 34px rgba(0,0,0,.55)' }}
+            style={{ ...slideStyle, boxShadow: '0 0 34px rgba(0,0,0,.55)' }}
           >
             <div className="veyns-neu-circle hidden md:block absolute -top-32 left-1/4 h-60 w-60" />
             <div className="veyns-neu-circle hidden md:block absolute -bottom-44 -right-10 h-72 w-72" />
