@@ -116,18 +116,18 @@ export function AdminSalesAnalytics({ orders, customers, promos, onRefresh, onOp
     <div className="space-y-4">
       <div className="space-y-3 bg-[#020b08]/95 py-3 backdrop-blur md:sticky md:top-0 md:z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <AdminSalesCommandBar
+          leading={(
+            <nav aria-label="Sections" className="flex flex-wrap items-center gap-1 rounded-full bg-white/[0.04] p-1">
+              {SECTIONS.map((sec) => (
+                <button key={sec.id} type="button" onClick={() => goSection(sec.id)} aria-current={activeSection === sec.id ? 'true' : undefined} className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${FOCUS} ${activeSection === sec.id ? 'bg-white/[0.14] text-white' : 'text-emerald-100/60 hover:text-white'}`}>{sec.label}</button>
+              ))}
+            </nav>
+          )}
           preset={preset} setPreset={setPreset} customFrom={customFrom} setCustomFrom={setCustomFrom} customTo={customTo} setCustomTo={setCustomTo}
           compare={compare} setCompare={setCompare} canCompare={!!prevRange} fulfillment={fulfillment} setFulfillment={setFulfillment} fulfillmentOptions={fulfillmentOptions}
           status={status} setStatus={setStatus} onExport={handleExport} onRefresh={handleRefresh} refreshing={refreshing} exportCount={view.cur.length}
         />
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <nav aria-label="Sections" className="flex flex-wrap gap-1.5">
-            {SECTIONS.map((sec) => (
-              <button key={sec.id} type="button" onClick={() => goSection(sec.id)} aria-current={activeSection === sec.id ? 'true' : undefined} className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${FOCUS} ${activeSection === sec.id ? 'bg-white/15 text-white' : 'text-emerald-100/60 hover:text-white'}`}>{sec.label}</button>
-            ))}
-          </nav>
-          <p className="text-[11px] text-emerald-100/50">{rangeText}{showPrev ? ' · compared with the period before it' : ''} · {view.cur.length} {view.cur.length === 1 ? 'order' : 'orders'} in view</p>
-        </div>
+        <p className="text-[11px] text-emerald-100/50">{rangeText}{showPrev ? ' · compared with the period before it' : ''} · {view.cur.length} {view.cur.length === 1 ? 'order' : 'orders'} in view</p>
       </div>
 
       <Guard>

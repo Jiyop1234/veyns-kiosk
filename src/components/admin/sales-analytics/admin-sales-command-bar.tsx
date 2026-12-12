@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Step B9: the filter bar of Sales Analytics. Everything you change here recalculates every section on the page.
-// Step T3: one wide row (date range | fulfillment + status | compare, refresh, export) using the full width; the groups are quiet pill containers, no box outline.
+// Step T3: one wide row (section chips passed in as `leading` | date range | fulfillment + status | compare, refresh, export) using the full width; the groups are quiet pill containers, no box outline.
 import React from 'react';
 import { RefreshCw, Download } from 'lucide-react';
 
@@ -8,12 +8,13 @@ const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outli
 const PRESETS = [{ id: 'today', label: 'Today' }, { id: '7d', label: '7D' }, { id: '30d', label: '30D' }, { id: '90d', label: '90D' }, { id: 'all', label: 'All' }, { id: 'custom', label: 'Custom' }];
 const STATUS_OPTIONS = [{ id: 'all', label: 'All statuses' }, { id: 'completed', label: 'Completed' }, { id: 'pending', label: 'Pending' }, { id: 'rescheduled', label: 'Rescheduled' }, { id: 'cancelled', label: 'Cancelled' }];
 
-export function AdminSalesCommandBar({ preset, setPreset, customFrom, setCustomFrom, customTo, setCustomTo, compare, setCompare, canCompare, fulfillment, setFulfillment, fulfillmentOptions, status, setStatus, onExport, onRefresh, refreshing, exportCount }: any) {
+export function AdminSalesCommandBar({ preset, setPreset, customFrom, setCustomFrom, customTo, setCustomTo, compare, setCompare, canCompare, fulfillment, setFulfillment, fulfillmentOptions, status, setStatus, onExport, onRefresh, refreshing, exportCount, leading }: any) {
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${FOCUS} ${on ? 'bg-lime-400 text-black' : 'bg-white/[0.06] text-emerald-100/80 hover:bg-white/[0.12]'}`;
   const field = `rounded-xl bg-white/[0.06] px-3 py-2 text-xs font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 [color-scheme:dark]`;
   const group = 'flex flex-wrap items-center gap-1 rounded-full bg-white/[0.04] p-1';
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {leading}
       <div role="tablist" aria-label="Date range" className={group}>
         {PRESETS.map((p) => <button key={p.id} role="tab" aria-selected={preset === p.id} type="button" onClick={() => setPreset(p.id)} className={chip(preset === p.id)}>{p.label}</button>)}
       </div>
