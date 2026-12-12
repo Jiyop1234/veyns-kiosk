@@ -98,6 +98,7 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
   const fitInventory = useAdminFitScreen(navExpanded, 'inventory') && activeTab === 'inventory';
   // Step B11a: the Delivery Fee screen also fills the window on a large screen (same widths as Orders & POS, more height).
   const fitFees = useAdminFitScreen(navExpanded, 'fees') && activeTab === 'fees';
+  // Step T2: Sales Analytics uses the full width of the window like the other screens (it was a centered box, max 1280 px).
   const fitPage = fitLedger || fitOrdersTall || fitUsers || fitSlots || fitFeedback || fitVouchers || fitMenu || fitInventory || fitFees;
 
   // --- Dashboard page layout: sidebar, header and the sections ---
@@ -119,7 +120,7 @@ export function EmployeeDashboard({ onBackToStore, isAdmin = false }: { onBackTo
       />
 
       <div className={`pt-14 transition-[padding] duration-200 md:pl-24 md:pt-0 ${navExpanded ? 'lg:pl-72' : ''} ${fitPage ? 'h-[calc(100vh-4rem)]' : showLogs ? 'lg:h-[calc(100vh-4rem)]' : ''}`}>
-        <div ref={contentRef} className={fitLedger ? 'h-full px-8 pb-6' : fitUsers || fitSlots || fitFeedback || fitVouchers || fitMenu || fitInventory || fitFees ? 'flex h-full flex-col gap-3 px-8 pb-6' : fitOrders ? `flex flex-col gap-3 px-8 pb-6 ${fitOrdersTall ? 'h-full' : ''}` : showLogs ? 'mx-auto flex w-full max-w-[1800px] flex-col gap-4 p-4 sm:p-6 lg:h-full lg:gap-3 lg:px-8 lg:pb-6 lg:pt-4' : `mx-auto ${activeTab === 'process' || activeTab === 'logs' ? 'max-w-[1800px]' : 'max-w-7xl'} space-y-6 p-4 sm:p-6 lg:p-8`}>
+        <div ref={contentRef} className={fitLedger ? 'h-full px-8 pb-6' : fitUsers || fitSlots || fitFeedback || fitVouchers || fitMenu || fitInventory || fitFees ? 'flex h-full flex-col gap-3 px-8 pb-6' : fitOrders ? `flex flex-col gap-3 px-8 pb-6 ${fitOrdersTall ? 'h-full' : ''}` : showLogs ? 'mx-auto flex w-full max-w-[1800px] flex-col gap-4 p-4 sm:p-6 lg:h-full lg:gap-3 lg:px-8 lg:pb-6 lg:pt-4' : `mx-auto ${activeTab === 'sales' ? 'max-w-none' : activeTab === 'process' || activeTab === 'logs' ? 'max-w-[1800px]' : 'max-w-7xl'} space-y-6 p-4 sm:p-6 lg:p-8`}>
           {/* The Ledger, the Menu Manager, Inventory and Delivery Fees show their own heading, so the shared title row is skipped for them */}
           {activeTab !== 'ledger' && activeTab !== 'menu' && activeTab !== 'inventory' && activeTab !== 'fees' && !fitFeedback && (
             <div className={`hidden items-center justify-between gap-4 md:flex ${fitOrders || fitUsers || fitSlots || fitVouchers || showLogs ? 'shrink-0' : ''}`}>
