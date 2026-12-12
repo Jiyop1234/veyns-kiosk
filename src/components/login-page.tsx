@@ -443,19 +443,19 @@ export function LoginPage({
             onSubmit={handleRegularAuth}
             className="flex-1 flex flex-col"
           >
-            {/* Title (top ~30% of the screen) */}
-            <div className="text-center px-5 pt-14 pb-8">
-              <h1 className="font-display text-3xl font-extrabold leading-tight">
-                {su ? <>Welcome to <span className="text-lime-400">VEYNS.</span></> : <>Hello,<br />Welcome Back!</>}
+            {/* Title (top ~30% of the screen). Same size in both modes, so it never moves when you switch. */}
+            <div className="flex-1 text-center px-5 pt-14 pb-6">
+              <h1 className="font-display text-3xl font-extrabold leading-tight min-h-[4.75rem]">
+                {su ? <>Hello,<br />Welcome to <span className="text-lime-400">VEYNS.</span></> : <>Hello,<br />Welcome Back!</>}
               </h1>
-              <p className="mt-3 text-sm text-emerald-100/90 leading-relaxed">
+              <p className="mt-3 text-sm text-emerald-100/90 leading-relaxed min-h-[3rem]">
                 {su ? 'Create your account to collect loyalty stamps and order faster.' : 'Please enter your email and password details to access your account.'}
               </p>
             </div>
 
             {/* Green panel (bottom ~70% of the screen): Sign Up | Login switch, fields, and the main button */}
             <div
-              className="flex-1 min-h-[70dvh] flex flex-col gap-4 rounded-t-[2rem] bg-gradient-to-b from-[#0e5a43] to-[#06281f] border-t border-emerald-400/20 px-5 pt-5"
+              className="h-[70dvh] shrink-0 flex flex-col gap-4 rounded-t-[2rem] bg-gradient-to-b from-[#0e5a43] to-[#06281f] border-t border-emerald-400/20 px-5 pt-5"
               style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
             >
               <div className="relative flex rounded-full bg-[#082f24]/80 p-1">
@@ -479,7 +479,7 @@ export function LoginPage({
                 </button>
               </div>
 
-              <div key={String(su)} className="veyns-mobile-fade space-y-4">
+              <div key={String(su)} className="veyns-mobile-fade flex-1 min-h-0 overflow-y-auto space-y-4">
                 {renderFeedback(su)}
                 {su && (
                   <div className="space-y-1">
@@ -562,12 +562,10 @@ export function LoginPage({
                 )}
               </div>
 
-            {/* Pushes the main button to the bottom of the panel */}
-            <div className="flex-1 min-h-6" />
             <button
               type="submit"
               disabled={isSubmitting || cooldown > 0}
-              className="w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="shrink-0 w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create Account' : 'Log Me In')}
             </button>
