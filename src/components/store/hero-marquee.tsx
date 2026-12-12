@@ -7,6 +7,7 @@
 // Step 9B: the button is small, rectangular, all capitals, and almost fully see-through; the dark pool behind it is gone so the photos show through.
 // Step 9C: the section fills exactly one screen (minus the header) and snaps into place; tile size follows the screen height (see home-page.css).
 // Step 9D/9E: the heading block (title, divider, paragraph) fades in and rises each time it scrolls into view (no blur).
+// Step 14B2: "Explore menu" now opens the Menu page (onExploreMenu from HomePage); the old scroll to #menu is only a fallback when no handler is passed.
 // Photos come from menu_items.image_url, falling back to the bundled images in lib/menu-images.ts.
 import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -62,7 +63,7 @@ function Row({ tiles, direction, seconds, running }: { tiles: (string | null)[];
   );
 }
 
-export function HeroMarquee() {
+export function HeroMarquee({ onExploreMenu }: { onExploreMenu?: () => void }) {
   // null = still loading (dark placeholder tiles); an array = ready (possibly the bundled fallback).
   const [photos, setPhotos] = useState<string[] | null>(null);
   // false until the hero scrolls into view; then the rows fade in and start moving.
@@ -196,7 +197,7 @@ export function HeroMarquee() {
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <button
             type="button"
-            onClick={scrollToMenu}
+            onClick={onExploreMenu || scrollToMenu}
             className="veyns-glass-btn pointer-events-auto relative rounded-sm px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.25em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-8 sm:py-3 sm:text-sm"
           >
             Explore menu
