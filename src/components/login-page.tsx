@@ -5,7 +5,7 @@
 // because App.tsx had it; remove it later once the code is typed.
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, KeyRound, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { User, Mail, Lock, CheckCircle2, KeyRound, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import veynsSymbol from '@/assets/VEYNS SYMBOL.png';
 import { supabase } from '@/lib/supabase';
 
@@ -43,6 +43,15 @@ export function LoginPage({
   useEffect(() => {
     if (authMode === 'select' || authMode === 'employee') setIsSignUp(false);
   }, [authMode]);
+
+  // Computer-size screen (768px and wider) = the sliding two-half card. Phone-size screen = a stacked layout.
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Which form is drawn in the sliding half. It follows isSignUp half a slide later (when the logo panel
   // fully covers the form), so the form never visibly changes while it is moving.
@@ -220,8 +229,10 @@ export function LoginPage({
     setForgotSuccess(true);
   };
 
-  // Login & sign-up: one card split in two halves. The form half and the logo panel swap sides when the
+  // Login & sign-up.
+  // Computers/laptops (768px+): one card split in two halves. The form half and the logo panel swap sides when the
   // SIGN UP / SIGN IN button is pressed. The logo panel is on top, so the form slides across underneath it.
+  // Phones: a different, stacked layout (logo on top, form, then a button to switch) with no sliding.
   if (authMode === 'select' || authMode === 'employee' || authMode === 'regular') {
     const switchMode = (toSignUp: boolean) => {
       setIsSignUp(toSignUp);
@@ -235,20 +246,9 @@ export function LoginPage({
       setLoginError('');
     };
 
-    // The form content for one half. su = true -> the Sign Up form, su = false -> the Sign In form.
-    const renderForm = (su: boolean) => {
-      const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
-      const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
-      return (
-        <div className="w-full max-w-xs space-y-5">
-          <div className="text-center space-y-1">
-            <h2 className="font-display text-2xl font-extrabold text-white">
-              {su ? 'Be part of us!' : "Look who's back."}
-            </h2>
-            <p className="text-xs text-emerald-300/80">
-              {su ? 'Sign up with email to unlock Loyalty Stamps' : 'Access your order history and loyalty rewards'}
-            </p>
-          </div>
+    // The 'account created' box and the red login error box (same for both layouts).
+    const renderFeedback = (su: boolean) => (
+      <>
           {!su && signUpSuccessMsg && (
             <div className="bg-[#061d16] border border-lime-400/60 rounded-2xl p-4 text-center space-y-3">
               <CheckCircle2 className="h-6 w-6 text-lime-400 mx-auto" />
@@ -296,6 +296,24 @@ export function LoginPage({
               )}
             </div>
           )}
+      </>
+    );
+
+    // The form content for one half. su = true -> the Sign Up form, su = false -> the Sign In form.
+    const renderForm = (su: boolean) => {
+      const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      return (
+        <div className="w-full max-w-xs space-y-5">
+          <div className="text-center space-y-1">
+            <h2 className="font-display text-2xl font-extrabold text-white">
+              {su ? 'Be part of us!' : "Look who's back."}
+            </h2>
+            <p className="text-xs text-emerald-300/80">
+              {su ? 'Sign up with email to unlock Loyalty Stamps' : 'Access your order history and loyalty rewards'}
+            </p>
+          </div>
+          {renderFeedback(su)}
           <form onSubmit={handleRegularAuth} className="space-y-3.5">
             {su && (
               <div className="space-y-1">
@@ -390,9 +408,9 @@ export function LoginPage({
     // fully covers the form. That is the moment the form changes (see formIsSignUp above).
     const slideStyle = { transition: 'transform 700ms cubic-bezier(0.45, 0, 0.55, 1)' };
 
-    return (
-      <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
-        <style>{`
+    // Shared styles for both layouts.
+    const styleTag = (
+      <style>{`
           .veyns-neu-card { background:#051813; border:1px solid rgba(6,95,70,.35); box-shadow: 18px 18px 40px rgba(0,0,0,.65), -12px -12px 32px rgba(18,90,66,.14); }
           .veyns-neu-input { background:#051813; border:1px solid transparent; color:#fff; box-shadow: inset 4px 4px 9px rgba(0,0,0,.6), inset -4px -4px 9px rgba(20,100,72,.16); transition: border-color .2s; }
           .veyns-neu-input::placeholder { color:#34a07a; }
@@ -400,13 +418,171 @@ export function LoginPage({
           .veyns-neu-input.is-error, .veyns-neu-input.is-error:focus { border-color:#ef4444; }
           .veyns-neu-btn { box-shadow: 6px 6px 14px rgba(0,0,0,.6), -4px -4px 10px rgba(20,100,72,.18); }
           .veyns-neu-btn:active:not(:disabled) { box-shadow: inset 3px 3px 8px rgba(0,0,0,.35); }
+          @keyframes veynsMobileFade { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform:none; } }
+          .veyns-mobile-fade { animation: veynsMobileFade .35s ease-out; }
           .veyns-neu-circle { background:#051813; border-radius:9999px; box-shadow: 12px 12px 26px rgba(0,0,0,.55), -10px -10px 24px rgba(20,100,72,.14); }
         `}</style>
-        <div className="veyns-neu-card relative w-full max-w-4xl overflow-hidden rounded-[2rem] flex flex-col md:block md:h-[640px]">
+    );
+
+    // ---- Phone layout (screens narrower than 768px): full-screen, no card ----
+    const renderMobile = () => {
+      const su = isSignUp;
+      const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      const fieldClass = (hasError: boolean) =>
+        `w-full rounded-full bg-[#0b3b2d]/80 border py-4 pl-12 pr-12 text-base text-white placeholder:text-emerald-300/70 outline-none transition-colors ${
+          hasError ? 'border-red-500' : 'border-transparent focus:border-lime-400'
+        }`;
+      return (
+        <div
+          className="min-h-[100dvh] w-full text-white flex flex-col"
+          style={{ background: 'radial-gradient(120% 55% at 0% 0%, #0d6a4e 0%, #052a20 40%, #03120d 75%)' }}
+        >
+          {styleTag}
+          <form
+            onSubmit={handleRegularAuth}
+            className="flex-1 flex flex-col px-5 pt-14"
+            style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
+          >
+            {/* Title */}
+            <div className="text-center">
+              <h1 className="font-display text-3xl font-extrabold leading-tight">
+                {su ? <>Welcome to <span className="text-lime-400">VEYNS.</span></> : <>Hello,<br />Welcome Back!</>}
+              </h1>
+              <p className="mt-3 text-sm text-emerald-100/90 leading-relaxed">
+                {su ? 'Create your account to collect loyalty stamps and order faster.' : 'Please enter your email and password details to access your account.'}
+              </p>
+            </div>
+
+            {/* Panel: Sign Up | Login switch + fields */}
+            <div className="mt-8 rounded-3xl bg-emerald-900/30 border border-emerald-700/30 p-4 space-y-4">
+              <div className="relative flex rounded-full bg-[#0b3b2d] p-1">
+                <div
+                  className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-lime-400"
+                  style={{ transform: su ? 'translateX(0)' : 'translateX(100%)', transition: 'transform 300ms ease-in-out' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => { if (!su) switchMode(true); }}
+                  className={`relative z-10 flex-1 py-3 text-sm font-bold rounded-full transition-colors cursor-pointer ${su ? 'text-black' : 'text-emerald-100'}`}
+                >
+                  Sign Up
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { if (su) switchMode(false); }}
+                  className={`relative z-10 flex-1 py-3 text-sm font-bold rounded-full transition-colors cursor-pointer ${su ? 'text-emerald-100' : 'text-black'}`}
+                >
+                  Login
+                </button>
+              </div>
+
+              <div key={String(su)} className="veyns-mobile-fade space-y-4">
+                {renderFeedback(su)}
+                {su && (
+                  <div className="space-y-1">
+                    <div className="relative">
+                      <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-300" />
+                      <input
+                        type="text"
+                        required
+                        aria-label="Nickname"
+                        placeholder="Choose your unique nickname"
+                        value={authName}
+                        onChange={(e) => {
+                          setAuthName(e.target.value);
+                          if (nicknameError) setNicknameError('');
+                        }}
+                        className={fieldClass(!!nicknameError)}
+                      />
+                    </div>
+                    {nicknameError && <p className="text-[11px] text-red-400 pl-4 font-semibold">{nicknameError}</p>}
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-300" />
+                    <input
+                      type="email"
+                      required
+                      aria-label="Email Address"
+                      autoComplete="email"
+                      placeholder="Email Address"
+                      value={authEmailInput}
+                      onChange={(e) => {
+                        setAuthEmailInput(e.target.value);
+                        if (identifierError) setIdentifierError('');
+                        clearLoginFeedback('email');
+                      }}
+                      className={fieldClass(emailHasError)}
+                    />
+                  </div>
+                  {identifierError && <p className="text-[11px] text-red-400 pl-4 font-semibold">{identifierError}</p>}
+                </div>
+                <div className="space-y-1">
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-300" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      aria-label="Password"
+                      autoComplete={su ? 'new-password' : 'current-password'}
+                      placeholder={su ? 'Create a strong password' : 'Password'}
+                      value={authPassword}
+                      onChange={(e) => {
+                        setAuthPassword(e.target.value);
+                        if (passwordError) setPasswordError('');
+                        clearLoginFeedback('password');
+                      }}
+                      className={fieldClass(passwordHasError)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald-300 hover:text-lime-400 transition-colors cursor-pointer focus:outline-none"
+                    >
+                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
+                  {passwordError && <p className="text-[11px] text-red-400 pl-4 font-semibold">{passwordError}</p>}
+                  {su && <p className="text-[11px] text-emerald-300/80 pl-4">Minimum 8 characters, including numbers and symbols.</p>}
+                </div>
+                {!su && (
+                  <div className="flex justify-end pr-1">
+                    <button
+                      type="button"
+                      onClick={() => { setAuthMode('forgot'); }}
+                      className="text-xs font-bold text-white hover:text-lime-400 cursor-pointer"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Pushes the main button to the bottom of the screen */}
+            <div className="flex-1 min-h-6" />
+            <button
+              type="submit"
+              disabled={isSubmitting || cooldown > 0}
+              className="w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create Account' : 'Log Me In')}
+            </button>
+          </form>
+        </div>
+      );
+    };
+
+    const desktopScreen = (
+      <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
+        {styleTag}
+        <div className="veyns-neu-card relative w-full max-w-4xl h-[640px] overflow-hidden rounded-[2rem]">
           {/* Form half: Sign In or Sign Up form. Slides from the left half to the right half, under the logo panel. */}
           <div
-            className={`flex md:absolute md:top-0 md:left-0 md:w-1/2 md:h-full z-10 flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto ${
-              isSignUp ? 'md:translate-x-full' : ''
+            className={`absolute top-0 left-0 w-1/2 h-full z-10 flex flex-col items-center justify-center px-12 py-10 overflow-y-auto ${
+              isSignUp ? 'translate-x-full' : ''
             }`}
             style={slideStyle}
           >
@@ -415,15 +591,15 @@ export function LoginPage({
 
           {/* Logo panel: sits on top, covers one half, slides to the other half */}
           <div
-            className={`relative md:absolute md:top-0 md:left-1/2 md:w-1/2 md:h-full z-20 overflow-hidden bg-[#051813] flex flex-col items-center justify-center px-6 py-10 sm:px-12 text-center border-t border-emerald-900/60 md:border-t-0 ${
-              isSignUp ? 'md:-translate-x-full' : ''
+            className={`absolute top-0 left-1/2 w-1/2 h-full z-20 overflow-hidden bg-[#051813] flex flex-col items-center justify-center px-12 py-10 text-center ${
+              isSignUp ? '-translate-x-full' : ''
             }`}
             style={{ ...slideStyle, boxShadow: '0 0 34px rgba(0,0,0,.55)' }}
           >
-            <div className="veyns-neu-circle hidden md:block absolute -top-32 left-1/4 h-60 w-60" />
-            <div className="veyns-neu-circle hidden md:block absolute -bottom-44 -right-10 h-72 w-72" />
+            <div className="veyns-neu-circle absolute -top-32 left-1/4 h-60 w-60" />
+            <div className="veyns-neu-circle absolute -bottom-44 -right-10 h-72 w-72" />
             <div className="relative z-10 flex flex-col items-center space-y-4">
-              <img src={veynsSymbol} alt="VEYNS. Symbol" className="h-44 w-44 sm:h-60 sm:w-60 object-contain" />
+              <img src={veynsSymbol} alt="VEYNS. Symbol" className="h-60 w-60 object-contain" />
               <h3 className="font-display text-2xl font-extrabold tracking-tight text-white">
                 {isSignUp ? 'WELCOME BACK' : <>WELCOME TO <span className="text-lime-400">VEYNS.</span></>}
               </h3>
@@ -442,6 +618,8 @@ export function LoginPage({
         </div>
       </div>
     );
+
+    return isDesktop ? desktopScreen : renderMobile();
   }
 
   // Forgot password
