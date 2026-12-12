@@ -212,8 +212,9 @@ export function LoginPage({
     setForgotSuccess(true);
   };
 
-  // Login & sign-up: one split card. The form sits on one side; the VEYNS logo and the switch button
-  // (SIGN UP / SIGN IN) sit on the other. Clicking the switch button slides the two sides past each other.
+  // Login & sign-up: one card split in two halves. Sign In lives in the left half, Sign Up in the right half.
+  // The logo panel sits on top of one half; pressing its button slides it over to the other half, so the
+  // form that was there goes under it and the other form fades in on the opposite side.
   if (authMode === 'select' || authMode === 'employee' || authMode === 'regular') {
     const switchMode = (toSignUp: boolean) => {
       setIsSignUp(toSignUp);
@@ -226,8 +227,164 @@ export function LoginPage({
       setPasswordError('');
       setLoginError('');
     };
-    const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !isSignUp && !loginFieldError.email && !loginFieldError.password));
-    const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !isSignUp && !loginFieldError.email && !loginFieldError.password));
+
+    // The form content for one half. su = true -> the Sign Up form, su = false -> the Sign In form.
+    const renderForm = (su: boolean) => {
+      const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      return (
+        <div className="w-full max-w-xs space-y-5">
+          <div className="text-center space-y-1">
+            <h2 className="font-display text-2xl font-extrabold text-white">
+              {su ? 'Be part of us!' : "Look who's back."}
+            </h2>
+            <p className="text-xs text-emerald-300/80">
+              {su ? 'Sign up with email to unlock Loyalty Stamps' : 'Access your order history and loyalty rewards'}
+            </p>
+          </div>
+          {!su && signUpSuccessMsg && (
+            <div className="bg-[#061d16] border border-lime-400/60 rounded-2xl p-4 text-center space-y-3">
+              <CheckCircle2 className="h-6 w-6 text-lime-400 mx-auto" />
+              <p className="font-bold text-lime-400 text-xs">Account successfully created!</p>
+              <p className="text-xs text-emerald-200 leading-relaxed">
+                We sent a confirmation email to <span className="font-bold text-white">{registeredEmail || authEmailInput.trim()}</span>. Please check your inbox and verify your email before logging in.
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignUpSuccessMsg(false);
+                    setIsSignUp(false);
+                    setAuthPassword('');
+                  }}
+                  className="w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold py-2.5 rounded-xl text-xs transition-all shadow cursor-pointer uppercase tracking-wider"
+                >
+                  Proceed to Login
+                </button>
+              </div>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={isResending}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-lime-400 hover:underline cursor-pointer disabled:opacity-50 mx-auto"
+                >
+                  <RefreshCw className={`size-3.5 ${isResending ? 'animate-spin' : ''}`} />
+                  {isResending ? 'Sending email...' : "Didn't receive verification link? Resend"}
+                </button>
+              </div>
+            </div>
+          )}
+          {loginError && !su && (
+            <div className="bg-red-950/80 border border-red-500 rounded-xl p-3 text-center space-y-2">
+              <p className="text-xs font-bold text-red-400">{loginError}</p>
+              {loginError.toLowerCase().includes('verified') && (
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  className="text-[11px] text-lime-400 hover:underline font-extrabold cursor-pointer block mx-auto"
+                >
+                  Click here to resend verification email
+                </button>
+              )}
+            </div>
+          )}
+          <form onSubmit={handleRegularAuth} className="space-y-3.5">
+            {su && (
+              <div className="space-y-1">
+                <input
+                  type="text"
+                  required
+                  aria-label="Nickname"
+                  placeholder="Choose your unique nickname"
+                  value={authName}
+                  onChange={(e) => {
+                    setAuthName(e.target.value);
+                    if (nicknameError) setNicknameError('');
+                  }}
+                  className={`veyns-neu-input w-full rounded-xl px-4 py-3 text-xs ${nicknameError ? 'is-error' : ''}`}
+                />
+                {nicknameError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{nicknameError}</p>}
+              </div>
+            )}
+            <div className="space-y-1">
+              <input
+                type="email"
+                required
+                aria-label="Email"
+                autoComplete="email"
+                placeholder="Email"
+                value={authEmailInput}
+                onChange={(e) => {
+                  setAuthEmailInput(e.target.value);
+                  if (identifierError) setIdentifierError('');
+                  clearLoginFeedback('email');
+                }}
+                className={`veyns-neu-input w-full rounded-xl px-4 py-3 text-xs ${emailHasError ? 'is-error' : ''}`}
+              />
+              {identifierError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{identifierError}</p>}
+            </div>
+            <div className="space-y-1">
+              {su && (
+                <p className="text-[10px] text-emerald-300/80 mb-1">Minimum 8 characters, including numbers and symbols.</p>
+              )}
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  aria-label="Password"
+                  autoComplete={su ? 'new-password' : 'current-password'}
+                  placeholder={su ? 'Create a strong password' : 'Password'}
+                  value={authPassword}
+                  onChange={(e) => {
+                    setAuthPassword(e.target.value);
+                    if (passwordError) setPasswordError('');
+                    clearLoginFeedback('password');
+                  }}
+                  className={`veyns-neu-input w-full rounded-xl px-4 py-3 pr-11 text-xs ${passwordHasError ? 'is-error' : ''}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-lime-400 transition-colors cursor-pointer focus:outline-none"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {passwordError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{passwordError}</p>}
+            </div>
+            {!su && (
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('forgot'); }}
+                  className="text-[11px] font-semibold text-emerald-300 hover:text-lime-400 underline underline-offset-4 cursor-pointer"
+                >
+                  Forgot your password?
+                </button>
+              </div>
+            )}
+            <div className="flex justify-center pt-2">
+              <button
+                type="submit"
+                disabled={isSubmitting || cooldown > 0}
+                className="veyns-neu-btn bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-xs px-12 py-3.5 rounded-full uppercase tracking-widest transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create an Account' : 'Sign In')}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    };
+
+    // Shared look of the two form halves. The half that is not active fades out (and is hidden after the fade).
+    const halfClass = (active: boolean) =>
+      `${active ? 'flex opacity-100' : 'hidden md:flex opacity-0 invisible'} md:absolute md:top-0 md:w-1/2 md:h-full flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto`;
+    const halfStyle = (active: boolean) => ({
+      transition: 'opacity .5s ease-in-out, visibility .5s',
+      transitionDelay: active ? '.3s' : '0s', // the new form waits a moment, so the logo panel has moved out of the way first
+    });
 
     return (
       <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
@@ -242,159 +399,22 @@ export function LoginPage({
           .veyns-neu-circle { background:#051813; border-radius:9999px; box-shadow: 12px 12px 26px rgba(0,0,0,.55), -10px -10px 24px rgba(20,100,72,.14); }
         `}</style>
         <div className="veyns-neu-card relative w-full max-w-4xl overflow-hidden rounded-[2rem] flex flex-col md:block md:h-[640px]">
-          {/* Form side */}
-          <div
-            className={`md:absolute md:top-0 md:left-0 md:w-1/2 md:h-full flex flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto transition-transform duration-700 ease-in-out ${
-              isSignUp ? 'md:translate-x-full' : ''
-            }`}
-          >
-            <div className="w-full max-w-xs space-y-5">
-              <div className="text-center space-y-1">
-                <h2 className="font-display text-2xl font-extrabold text-white">
-                  {isSignUp ? 'Be part of us!' : "Look who's back."}
-                </h2>
-                <p className="text-xs text-emerald-300/80">
-                  {isSignUp ? 'Sign up with email to unlock Loyalty Stamps' : 'Access your order history and loyalty rewards'}
-                </p>
-              </div>
-              {signUpSuccessMsg && (
-                <div className="bg-[#061d16] border border-lime-400/60 rounded-2xl p-4 text-center space-y-3">
-                  <CheckCircle2 className="h-6 w-6 text-lime-400 mx-auto" />
-                  <p className="font-bold text-lime-400 text-xs">Account successfully created!</p>
-                  <p className="text-xs text-emerald-200 leading-relaxed">
-                    We sent a confirmation email to <span className="font-bold text-white">{registeredEmail || authEmailInput.trim()}</span>. Please check your inbox and verify your email before logging in.
-                  </p>
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSignUpSuccessMsg(false);
-                        setIsSignUp(false);
-                        setAuthPassword('');
-                      }}
-                      className="w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold py-2.5 rounded-xl text-xs transition-all shadow cursor-pointer uppercase tracking-wider"
-                    >
-                      Proceed to Login
-                    </button>
-                  </div>
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={handleResendVerification}
-                      disabled={isResending}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-lime-400 hover:underline cursor-pointer disabled:opacity-50 mx-auto"
-                    >
-                      <RefreshCw className={`size-3.5 ${isResending ? 'animate-spin' : ''}`} />
-                      {isResending ? 'Sending email...' : "Didn't receive verification link? Resend"}
-                    </button>
-                  </div>
-                </div>
-              )}
-              {loginError && !isSignUp && (
-                <div className="bg-red-950/80 border border-red-500 rounded-xl p-3 text-center space-y-2">
-                  <p className="text-xs font-bold text-red-400">{loginError}</p>
-                  {loginError.toLowerCase().includes('verified') && (
-                    <button
-                      type="button"
-                      onClick={handleResendVerification}
-                      className="text-[11px] text-lime-400 hover:underline font-extrabold cursor-pointer block mx-auto"
-                    >
-                      Click here to resend verification email
-                    </button>
-                  )}
-                </div>
-              )}
-              <form onSubmit={handleRegularAuth} className="space-y-3.5">
-                {isSignUp && (
-                  <div className="space-y-1">
-                    <input
-                      type="text"
-                      required
-                      aria-label="Nickname"
-                      placeholder="Choose your unique nickname"
-                      value={authName}
-                      onChange={(e) => {
-                        setAuthName(e.target.value);
-                        if (nicknameError) setNicknameError('');
-                      }}
-                      className={`veyns-neu-input w-full rounded-xl px-4 py-3 text-xs ${nicknameError ? 'is-error' : ''}`}
-                    />
-                    {nicknameError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{nicknameError}</p>}
-                  </div>
-                )}
-                <div className="space-y-1">
-                  <input
-                    type="email"
-                    required
-                    aria-label="Email"
-                    placeholder="Email"
-                    value={authEmailInput}
-                    onChange={(e) => {
-                      setAuthEmailInput(e.target.value);
-                      if (identifierError) setIdentifierError('');
-                      clearLoginFeedback('email');
-                    }}
-                    className={`veyns-neu-input w-full rounded-xl px-4 py-3 text-xs ${emailHasError ? 'is-error' : ''}`}
-                  />
-                  {identifierError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{identifierError}</p>}
-                </div>
-                <div className="space-y-1">
-                  {isSignUp && (
-                    <p className="text-[10px] text-emerald-300/80 mb-1">Minimum 8 characters, including numbers and symbols.</p>
-                  )}
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      aria-label="Password"
-                      placeholder={isSignUp ? 'Create a strong password' : 'Password'}
-                      value={authPassword}
-                      onChange={(e) => {
-                        setAuthPassword(e.target.value);
-                        if (passwordError) setPasswordError('');
-                        clearLoginFeedback('password');
-                      }}
-                      className={`veyns-neu-input w-full rounded-xl px-4 py-3 pr-11 text-xs ${passwordHasError ? 'is-error' : ''}`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-lime-400 transition-colors cursor-pointer focus:outline-none"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                  {passwordError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{passwordError}</p>}
-                </div>
-                {!isSignUp && (
-                  <div className="text-center pt-1">
-                    <button
-                      type="button"
-                      onClick={() => { setAuthMode('forgot'); }}
-                      className="text-[11px] font-semibold text-emerald-300 hover:text-lime-400 underline underline-offset-4 cursor-pointer"
-                    >
-                      Forgot your password?
-                    </button>
-                  </div>
-                )}
-                <div className="flex justify-center pt-2">
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || cooldown > 0}
-                    className="veyns-neu-btn bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-xs px-12 py-3.5 rounded-full uppercase tracking-widest transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (isSignUp ? 'Create an Account' : 'Sign In')}
-                  </button>
-                </div>
-              </form>
-            </div>
+          {/* Left half: Sign In form */}
+          <div className={`${halfClass(!isSignUp)} md:left-0`} style={halfStyle(!isSignUp)} aria-hidden={isSignUp}>
+            {renderForm(false)}
           </div>
 
-          {/* Logo side */}
+          {/* Right half: Sign Up form */}
+          <div className={`${halfClass(isSignUp)} md:right-0`} style={halfStyle(isSignUp)} aria-hidden={!isSignUp}>
+            {renderForm(true)}
+          </div>
+
+          {/* Logo panel: sits on top, covers one half, slides to the other half */}
           <div
-            className={`relative md:absolute md:top-0 md:right-0 md:w-1/2 md:h-full overflow-hidden flex flex-col items-center justify-center px-6 py-10 sm:px-12 text-center border-t border-emerald-900/60 md:border-t-0 transition-transform duration-700 ease-in-out ${
+            className={`relative md:absolute md:top-0 md:left-1/2 md:w-1/2 md:h-full z-20 overflow-hidden bg-[#051813] flex flex-col items-center justify-center px-6 py-10 sm:px-12 text-center border-t border-emerald-900/60 md:border-t-0 transition-all duration-700 ease-in-out ${
               isSignUp ? 'md:-translate-x-full' : ''
             }`}
+            style={{ boxShadow: isSignUp ? '14px 0 34px rgba(0,0,0,.55)' : '-14px 0 34px rgba(0,0,0,.55)' }}
           >
             <div className="veyns-neu-circle hidden md:block absolute -top-32 left-1/4 h-60 w-60" />
             <div className="veyns-neu-circle hidden md:block absolute -bottom-44 -right-10 h-72 w-72" />
