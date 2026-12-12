@@ -68,6 +68,16 @@ export function MenuPage({
     return () => { alive = false; };
   }, []);
 
+  // Item customization and upsell state
+  const [selected, setSelected] = useState(null);
+  const [qty, setQty] = useState(1);
+  // Dynamic Option Selections State for Customers
+  const [selectedOptions, setSelectedOptions] = useState<{ [groupId: string]: string[] }>({});
+  const [validationError, setValidationError] = useState('');
+  const [showUpsell, setShowUpsell] = useState(false);
+  const [addedItemName, setAddedItemName] = useState('');
+
+  // Step 15C: these effects used to sit ABOVE the state they read (selected, showUpsell), which crashed the page. They now sit below it.
   // Step 15B: the details page replaces the list on screen. Remember where the list was scrolled, show the page from its top, and go back to the same spot.
   const savedScroll = useRef(0);
   useEffect(() => {
@@ -86,14 +96,20 @@ export function MenuPage({
     if (closeDetailTick > 0) setSelected(null);
   }, [closeDetailTick]);
 
-  // Item customization and upsell state
-  const [selected, setSelected] = useState(null);
-  const [qty, setQty] = useState(1);
-  // Dynamic Option Selections State for Customers
-  const [selectedOptions, setSelectedOptions] = useState<{ [groupId: string]: string[] }>({});
-  const [validationError, setValidationError] = useState('');
-  const [showUpsell, setShowUpsell] = useState(false);
-  const [addedItemName, setAddedItemName] = useState('');
+  // Step 15C: the phone's / browser's Back button closes the dish page and returns to the menu (instead of leaving the site).
+  // Opening a dish adds one history entry; closing it any other way (breadcrumb, Escape, header, Add to cart) removes that entry again.
+  useEffect(() => {
+    if (selected) {
+      window.history.pushState({ veynsDish: true }, '');
+    } else if (window.history.state && window.history.state.veynsDish) {
+      window.history.back();
+    }
+  }, [!!selected]);
+  useEffect(() => {
+    const onPop = () => setSelected(null);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // Step 13: the card reveal replays whenever the category changes, and starts once the menu has scrolled into view.
   const [revealTick, setRevealTick] = useState(0);
