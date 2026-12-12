@@ -1,4 +1,5 @@
 // VEYNS Admin, Inventory: the Inventory screen (Steps B12, B12b, 6C-3).
+// Step T4: the heading is only the title (no icon or subtitle), same size and place as the Orders & POS title.
 // Two layouts share the same panels:
 // - fit (large screen, set by the dashboard): the page does not scroll. Heading and stat cards on top; below them
 //   Ingredient Stock (with a short list of recent stock movements under it) | Recipe costing. Tables scroll inside their panels.
@@ -6,7 +7,7 @@
 // Data comes from useAdminInventoryData: read from the database, written through the gateway.
 
 import { useMemo, useState } from 'react';
-import { Package, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { inventoryStats } from './admin-inventory-calc';
 import { useAdminInventoryData } from './admin-inventory-data';
 import { AdminInventoryCategories } from './admin-inventory-categories';
@@ -49,11 +50,7 @@ export function AdminInventoryTab({ active = true, fit = false }: Props) {
     <div className={!active ? 'hidden' : fit ? 'flex h-full min-h-0 flex-col gap-3' : 'space-y-4'}>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <div className="hidden md:block">
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold leading-tight text-white">
-            <Package className="h-6 w-6 text-lime-400" aria-hidden="true" />
-            Inventory
-          </h1>
-          <p className="text-xs text-zinc-400">Ingredient stock and recipe costing by batch, like your Excel sheet.</p>
+          <h1 className="font-display text-2xl font-extrabold text-white">Inventory</h1>
         </div>
 
         <div className="min-w-0 flex-1">

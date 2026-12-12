@@ -1,5 +1,6 @@
 // @ts-nocheck
 // Sales Analytics (Step B9): the Sales Analytics page. Command bar, KPI deck, Revenue Pulse, fulfillment mix, menu, customers, promos and the Boss briefing.
+// Step T3: the filter header is one wide row without a box outline; the section chips sit in the same row as the filters, and the date range text line was removed.
 // Everything is worked out from the live `orders`, `customers` and `promos` (see admin-sales-math.ts). The filters here change the analytics only. The order transactions list is on the Logs page (administrators only).
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { ShoppingBag, RotateCcw } from 'lucide-react';
@@ -113,21 +114,22 @@ export function AdminSalesAnalytics({ orders, customers, promos, onRefresh, onOp
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 border-b border-white/5 bg-[#020b08]/95 py-3 backdrop-blur md:sticky md:top-0 md:z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="animate-fade-up space-y-3 bg-[#020b08]/95 pb-2 backdrop-blur md:sticky md:top-0 md:z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" style={{ animationDelay: '80ms' }}>
         <AdminSalesCommandBar
+          leading={(
+            <nav aria-label="Sections" className="flex flex-wrap items-center gap-1 rounded-full bg-white/[0.04] p-1">
+              {SECTIONS.map((sec) => (
+                <button key={sec.id} type="button" onClick={() => goSection(sec.id)} aria-current={activeSection === sec.id ? 'true' : undefined} className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${FOCUS} ${activeSection === sec.id ? 'bg-white/[0.14] text-white' : 'text-emerald-100/60 hover:text-white'}`}>{sec.label}</button>
+              ))}
+            </nav>
+          )}
           preset={preset} setPreset={setPreset} customFrom={customFrom} setCustomFrom={setCustomFrom} customTo={customTo} setCustomTo={setCustomTo}
           compare={compare} setCompare={setCompare} canCompare={!!prevRange} fulfillment={fulfillment} setFulfillment={setFulfillment} fulfillmentOptions={fulfillmentOptions}
           status={status} setStatus={setStatus} onExport={handleExport} onRefresh={handleRefresh} refreshing={refreshing} exportCount={view.cur.length}
         />
-        <nav aria-label="Sections" className="flex flex-wrap gap-1.5">
-          {SECTIONS.map((sec) => (
-            <button key={sec.id} type="button" onClick={() => goSection(sec.id)} aria-current={activeSection === sec.id ? 'true' : undefined} className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${FOCUS} ${activeSection === sec.id ? 'bg-white/15 text-white' : 'text-emerald-100/60 hover:text-white'}`}>{sec.label}</button>
-          ))}
-        </nav>
       </div>
 
       <Guard>
-        <p className="text-[11px] text-emerald-100/50">{rangeText}{showPrev ? ' · compared with the period before it' : ''} · {view.cur.length} {view.cur.length === 1 ? 'order' : 'orders'} in view</p>
 
         {orders.length === 0 || view.cur.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 py-16 text-center">

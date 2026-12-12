@@ -24,7 +24,7 @@ export function AdminLogsPanel({ title, hint, icon, index, badge, filters, pager
     <section
       aria-label={title}
       className="animate-fade-up motion-reduce:animate-none flex h-[34rem] min-h-0 flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4 lg:h-auto"
-      style={{ animationDelay: `${index * PANEL_DELAY_MS}ms`, animationFillMode: 'both' }}
+      style={{ animationDelay: `${150 + index * PANEL_DELAY_MS}ms`, animationFillMode: 'both' }}
     >
       <header className="mb-2 flex shrink-0 items-start gap-2">
         <span className="mt-0.5 text-lime-400" aria-hidden="true">{icon}</span>

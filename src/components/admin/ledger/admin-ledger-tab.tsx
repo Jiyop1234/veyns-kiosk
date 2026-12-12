@@ -1,4 +1,5 @@
 // VEYNS Admin, Ledger: the Ledger screen (Steps B10a and B10b).
+// Step T4: the heading is only the title (no breadcrumb, icon or subtitle), same size and place as the Orders & POS title.
 // Two layouts share the same panels:
 // - fit (large screen, set by the dashboard): the page does not scroll. Heading and summary cards on top; below them three
 //   columns: Transaction History | Add Transaction form | Cash Flow, Top Categories and Quick Actions.
@@ -6,7 +7,7 @@
 // Data comes from useAdminLedgerData (real entries from the database; changes go through the gateway, Step 6B-4).
 
 import { useMemo, useRef, useState } from 'react';
-import { ChevronRight, RefreshCw, Wallet } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { AdminLedgerCashFlowChart, AdminLedgerCategoryDonut } from './admin-ledger-charts';
 import { categoryBreakdown, dailySeries, totalsFor } from './admin-ledger-calc';
 import { useAdminLedgerData } from './admin-ledger-data';
@@ -146,17 +147,9 @@ export function AdminLedgerTab({ active = true, fit = false }: Props) {
   return (
     <div className={!active ? 'hidden' : fit ? 'flex h-full min-h-0 flex-col gap-3' : 'space-y-4'}>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-        {/* Heading: breadcrumb, title and subtitle (tablet and desktop; on phones the top bar already shows the title) */}
+        {/* Heading: just the title, same size and place as Orders & POS (tablet and desktop; on phones the top bar already shows the title) */}
         <div className="hidden md:block">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-            <span className="flex h-4 w-4 items-center justify-center rounded bg-lime-400 text-black">
-              <Wallet className="h-3 w-3" aria-hidden="true" />
-            </span>
-            <ChevronRight className="h-3 w-3 text-zinc-400" aria-hidden="true" />
-            Ledger
-          </p>
-          <h1 className="font-display text-3xl font-extrabold leading-tight text-white">Ledger</h1>
-          <p className="text-xs text-zinc-400">Track all your business transactions in one place.</p>
+          <h1 className="font-display text-2xl font-extrabold text-white">Ledger</h1>
         </div>
 
         <div className="min-w-0 flex-1">

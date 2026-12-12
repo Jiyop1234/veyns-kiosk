@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step T4: the heading is only the title "Menu Manager" (no "Database", no "Live Sync", no subtitle), same size and place as the Orders & POS title.
 // Step A6: Menu Manager tab (item list, Hide/Show, Delete) and all Add / Edit item state and handlers,
 // moved unchanged from employee-dashboard.tsx. Only the imports, the props, the 'active' guard and the dialog call are new.
 // The component stays mounted (like the Slot Capacity tab), so the form state survives tab switches exactly as before.
@@ -434,10 +435,7 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
     {active && (
       <div className={fit ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-4'}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl font-extrabold text-white">Database Menu Manager <span className="text-lime-400">(Live Sync)</span></h2>
-            <p className="text-xs text-zinc-400">Manage your menu items, categories and pricing.</p>
-          </div>
+          <h1 className="font-display text-2xl font-extrabold text-white">Menu Manager</h1>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-zinc-300 md:flex"><span className="h-2 w-2 rounded-full bg-lime-400" /> Live sync on</span>
             <button type="button" onClick={() => openAddItem(menuSection === 'extras')} className="flex cursor-pointer items-center gap-2 rounded-xl bg-lime-400 px-4 py-2 text-xs font-extrabold text-black shadow-lg hover:bg-lime-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">

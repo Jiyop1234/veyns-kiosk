@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, Info, TrendingDown, Crown, ArrowRight } fr
 import { Sparkline, Donut, peso, PALETTE } from '@/components/admin/sales-analytics/admin-sales-charts';
 
 export const Card = ({ title, hint, right, children, className = '' }: any) => (
-  <section className={`animate-fade-up rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 ${className}`}>
+  <section className={`animate-fade-up rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 ${className}`} style={{ animationDelay: '320ms' }}>
     {(title || right) && (
       <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
