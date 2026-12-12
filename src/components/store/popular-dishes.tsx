@@ -5,6 +5,7 @@
 // matched by name to menu_items (photo, price). Extras (sauces, add-ons) are left out, and so are dishes that are switched off in the menu.
 // Same read as the testimonials section (public read of published posts); nothing new in the database.
 // The section is hidden completely when no dish qualifies yet or the request fails.
+// Step 14C-2: it now writes what it found to the browser console (lines starting with [PopularDishes]) so an empty section can be explained.
 import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -36,7 +37,13 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
             .from('menu_items')
             .select('id, name, category, price, discount_percent, is_available, is_extra, image_url'),
         ]);
-        if (postsRes.error || menuRes.error || !postsRes.data || !menuRes.data) return;
+        if (postsRes.error || menuRes.error || !postsRes.data || !menuRes.data) {
+          console.warn('[PopularDishes] request failed', { posts: postsRes.error, menu: menuRes.error });
+          return;
+        }
+        const taggedPosts = postsRes.data.filter((p: any) => (p.feedback_post_items || []).length > 0);
+        console.info('[PopularDishes] published posts:', postsRes.data.length, '| with dish tags:', taggedPosts.length, '| menu items:', menuRes.data.length);
+        console.info('[PopularDishes] sample tag row:', taggedPosts[0]?.feedback_post_items?.[0]);
 
         // Only real dishes: not extras, not switched off.
         const byName: Record<string, any> = {};
@@ -66,6 +73,7 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
           .filter((d) => d.average >= MIN_AVERAGE && d.reviews >= MIN_REVIEWS)
           .sort((a, b) => b.average - a.average || b.reviews - a.reviews || String(a.name).localeCompare(String(b.name)))
           .slice(0, MAX_DISHES);
+        console.info('[PopularDishes] dishes counted:', Object.values(stats).map((x: any) => `${x.item.name} ${ (x.sum / x.count).toFixed(1)} (${x.count})`), '| shown:', list.length);
         if (alive) setDishes(list);
       } catch (e) {
         console.error('Popular dishes load failed:', e);
