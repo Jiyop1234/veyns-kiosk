@@ -3,6 +3,7 @@
 // Loads the posts page by page and filters them as before (server: rating and status; here: Needs reply, search, menu item).
 // Layout: stat cards, filters, then the post list | the selected post and its reply | Moderation Actions and Post Details.
 // On a large screen (fit) the page does not scroll: the list and the selected post scroll inside their own panels.
+// Step T4: the heading is only the title (no icon or subtitle), same size and place as the Orders & POS title.
 // Step 6J: "Clean up unused uploads" now goes through the gateway (src/lib/admin-feedback-api.ts) instead of removing files from the bucket from the browser.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, AlertTriangle, MessageSquare, RefreshCw, Search, Trash2, Download } from 'lucide-react';
@@ -120,13 +121,7 @@ export function AdminFeedbackManager({ fit = false }: { fit?: boolean }) {
   return (
     <div className={fit ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-4'}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-lime-400 text-black"><MessageSquare width={22} height={22} aria-hidden="true" /></span>
-          <div>
-            <h2 className="font-display text-2xl font-extrabold leading-tight text-white">Customer Feedback</h2>
-            <p className="text-xs text-zinc-400">Newest first. Hidden posts stay here for reference and never show publicly.</p>
-          </div>
-        </div>
+        <h1 className="font-display text-2xl font-extrabold text-white">Customer Feedback</h1>
         <button type="button" onClick={() => { load(); reloadStats(); }} aria-label="Refresh feedback" title="Refresh" className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-200 hover:bg-white/[0.12] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
         </button>

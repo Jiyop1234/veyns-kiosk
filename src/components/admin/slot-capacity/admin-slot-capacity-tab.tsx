@@ -204,9 +204,8 @@ export function AdminSlotCapacityTab({ active, timeSlotsList, slotCapacities, fe
     <>
       {active && (
         <div className={fit ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-4'}>
-          {/* Subtitle and the date picker */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-white/60">Manage bowl capacity and time slot bookings. Set the maximum bowls per window, inspect who reserved a slot, or transfer a reservation.</p>
+          {/* The date picker (Step T4: the subtitle text under the title was removed) */}
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
             <label className="flex items-center gap-2 rounded-2xl bg-white/[0.06] px-3.5 py-2 text-sm text-white focus-within:ring-1 focus-within:ring-lime-400/70">
               <CalendarDays className="size-4 shrink-0 text-lime-400" />
               <span className="font-semibold text-white/60">Date</span>

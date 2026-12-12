@@ -1,11 +1,12 @@
 // @ts-nocheck
+// Step T4: the heading is only the title (no icon or subtitle), same size and place as the Orders & POS title.
 // Admin Delivery Fee tab: the Fare Lab (map, estimate, simulator, fee curve, rate ladder, impact preview, fare rules, test scenarios).
 // Step B11a: new file. This screen is a simulator: the rules you change are a draft that only exists here (and in scenarios saved in this browser).
 // Nothing is published: checkout and the database keep using the live rule (free under 1 km, 40 up to 2 km, then 40 + 5 per started km).
 // The only database call is a read-only fee preview (admin_preview_delivery_fee) used by "Check live fee with the database".
 // The tab body shows only when `active` is true, but this component stays mounted, so the draft rule, the pin and the scenarios are kept when you switch tabs.
 import { useState, useMemo } from 'react';
-import { Truck, RotateCcw, Download, FileSpreadsheet } from 'lucide-react';
+import { RotateCcw, Download, FileSpreadsheet } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
   LIVE_RULE, normalizeRule, rulesDiffer, computeFee, analyzeOrders, distanceFromStoreKm, bearingFromStore, pointFromStore, formatPeso,
@@ -146,13 +147,7 @@ export function AdminDeliveryFeesTab({ active, orders, fit = false }: { active: 
         <div className={fit ? 'flex min-h-0 flex-1 flex-col gap-3' : 'space-y-4'}>
           {/* Heading and downloads */}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lime-400/15 text-lime-400"><Truck className="size-6" /></div>
-              <div>
-                <h1 className="font-display text-2xl font-extrabold leading-tight text-white">Delivery fee</h1>
-                <p className="text-sm text-white/60">Set your delivery pricing by geography. This is a draft: checkout still uses the live rule.</p>
-              </div>
-            </div>
+            <h1 className="font-display text-2xl font-extrabold text-white">Delivery fee</h1>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={resetRule} disabled={!differs} className={HEADER_BTN}><RotateCcw className="size-4" /> Reset to live rule</button>
               <button type="button" onClick={exportRules} className={HEADER_BTN}><Download className="size-4" /> Export rules</button>
