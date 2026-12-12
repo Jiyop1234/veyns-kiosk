@@ -1,21 +1,39 @@
 // @ts-nocheck
 // PopularDishes — Step 14C. The "Popular dishes" section of the Home page (between the loyalty card and the testimonials).
 // A dish shows here when the average star rating of the published reviews that tag it is 4.0 or higher.
-// Data: published posts from feedback_posts (rating) with their dish tags from feedback_post_items (the tag's name text, as on the Feedback page),
+// Data: published reviews with their dish tags (the tag's name text), read with fetchFeedbackPage from '@/lib/feedback', the same way the Feedback page reads them,
 // matched by name to menu_items (photo, price). Extras (sauces, add-ons) are left out, and so are dishes that are switched off in the menu.
-// Same read as the testimonials section (public read of published posts); nothing new in the database.
+// Step 14C-3: the first version read feedback_post_items straight from the browser; the server answered 403 (not allowed), so it now uses the Feedback page's own reader. Nothing new in the database.
 // The section is hidden completely when no dish qualifies yet or the request fails.
 // Step 14C-2: it now writes what it found to the browser console (lines starting with [PopularDishes]) so an empty section can be explained.
 import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { fetchFeedbackPage } from '@/lib/feedback';
 import { formatPeso } from '@/lib/menu-data';
 import { menuImages } from '@/lib/menu-images';
 
 const MIN_AVERAGE = 4;     // a dish needs this average rating or higher
 const MIN_REVIEWS = 1;     // ...from at least this many reviews (raise to 3 so one lucky review cannot decide)
 const MAX_DISHES = 4;      // how many dishes the section shows
-const MAX_POSTS = 1000;    // newest published posts used for the averages
+const MAX_PAGES = 10;      // how many pages of reviews are read for the averages (newest first)
+
+// Reads published reviews page by page, exactly like the Feedback page's "Load more".
+async function loadPublishedPosts() {
+  const all: any[] = [];
+  let cursor: any = null;
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const args: any = { rating: null, status: 'published' };
+    if (cursor) args.cursor = cursor;
+    const { rows, hasMore } = await fetchFeedbackPage(args);
+    const page = rows || [];
+    all.push(...page);
+    if (!hasMore || page.length === 0) break;
+    const last = page[page.length - 1];
+    cursor = { created_at: last.created_at, id: last.id };
+  }
+  return all;
+}
 
 const norm = (s: any) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
@@ -26,23 +44,18 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
     let alive = true;
     (async () => {
       try {
-        const [postsRes, menuRes] = await Promise.all([
-          supabase
-            .from('feedback_posts')
-            .select('id, rating, feedback_post_items(*)')
-            .eq('status', 'published')
-            .order('created_at', { ascending: false })
-            .limit(MAX_POSTS),
+        const [posts, menuRes] = await Promise.all([
+          loadPublishedPosts(),
           supabase
             .from('menu_items')
             .select('id, name, category, price, discount_percent, is_available, is_extra, image_url'),
         ]);
-        if (postsRes.error || menuRes.error || !postsRes.data || !menuRes.data) {
-          console.warn('[PopularDishes] request failed', { posts: postsRes.error, menu: menuRes.error });
+        if (menuRes.error || !menuRes.data) {
+          console.warn('[PopularDishes] menu request failed', menuRes.error);
           return;
         }
-        const taggedPosts = postsRes.data.filter((p: any) => (p.feedback_post_items || []).length > 0);
-        console.info('[PopularDishes] published posts:', postsRes.data.length, '| with dish tags:', taggedPosts.length, '| menu items:', menuRes.data.length);
+        const taggedPosts = posts.filter((p: any) => (p.feedback_post_items || []).length > 0);
+        console.info('[PopularDishes] published posts:', posts.length, '| with dish tags:', taggedPosts.length, '| menu items:', menuRes.data.length);
         console.info('[PopularDishes] sample tag row:', taggedPosts[0]?.feedback_post_items?.[0]);
 
         // Only real dishes: not extras, not switched off.
@@ -54,7 +67,7 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
 
         // Add up the stars for each dish (a post counts once per dish, even if the dish is tagged twice).
         const stats: Record<string, { item: any; sum: number; count: number }> = {};
-        postsRes.data.forEach((post: any) => {
+        posts.forEach((post: any) => {
           const rating = Number(post.rating);
           if (!rating) return;
           const seen = new Set<string>();
