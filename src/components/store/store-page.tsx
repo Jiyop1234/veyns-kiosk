@@ -6,11 +6,12 @@
 // Step B8: the header's cart icon now opens a cart drawer (cart-drawer.tsx); its Checkout button opens the same checkout as before.
 // Step 13B: the separate Extras page is gone. Extras is a category inside the menu now (menu-page.tsx).
 // Step 5E-4: the order list is only kept in memory. The old copies in the browser's local and session storage are gone.
+// Step 14: two pages, Home and Menu ('page' below). Home = HomePage (welcome, hero, loyalty card, ..., thank-you); Menu = the menu on its own.
+// The thank-you screen moved into HomePage. StoreData stays mounted on both pages (checkout, loyalty and promos live there).
 import React, { useState, useEffect } from 'react';
 import { SiteHeader } from '@/components/store/site-header';
 import { StoreData } from '@/components/store/store-data';
 import { HomePage } from '@/components/store/home-page';
-import { ThankYouSection } from '@/components/store/thank-you-section';
 import { SiteFooter } from '@/components/store/site-footer';
 import { CartProvider } from '@/lib/cart';
 import { AccountSettingsDialog } from '@/components/store/account-settings-dialog';
@@ -37,6 +38,8 @@ export function StorePage({
   passwordRecoveryTick?: number;
   onPasswordRecoveryHandled?: () => void;
 }) {
+  // Step 14B: which page is shown.
+  const [page, setPage] = useState<'home' | 'menu'>('home');
   const [showMyOrders, setShowMyOrders] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   // The header's cart icon bumps this; StoreData opens checkout when it changes.
@@ -96,12 +99,19 @@ export function StorePage({
     setShowFeedback(false);
   };
 
-  // Step 13B: if the header still offers an Extras link, it now just takes the customer to the menu (where Extras is a category).
+  // Step 14B: opens the Menu page (used by the header, the cart drawer's "Browse menu" and the hero's Explore menu button).
   const goToMenu = () => {
     closeOverlays();
-    const el = document.getElementById('menu');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    setPage('menu');
   };
+  const goToHome = () => {
+    closeOverlays();
+    setPage('home');
+  };
+  // Every page change starts at the top of the new page.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [page]);
 
   const recordOrderForLoyalty = async () => {
     if (currentUser && currentUser.type !== 'guest') await loadUserStampsAndPenalties(currentUser);
@@ -130,27 +140,26 @@ export function StorePage({
           onOpenExtras={goToMenu}
           onOpenCart={() => setShowCart(true)}
           onCloseOverlays={closeOverlays}
+          onOpenHome={goToHome}
+          onOpenMenu={goToMenu}
         />
         <main className="flex-1">
-          <HomePage currentUser={currentUser} orderHistory={orderHistory} onReviewOrder={() => setOpenCheckoutTick((t) => t + 1)} onOpenSignUp={onOpenSignUp} />
-          {/* Scroll target for the hero's "Explore menu" button. Zero height, no layout change. */}
-          <div id="menu" className="scroll-mt-20" />
-          {/* Step 9C: the whole menu is one snap section (it is taller than a screen, so it scrolls freely inside). */}
-          <div className="veyns-snap">
-            <StoreData
-              orderHistory={orderHistory}
-              setOrderHistory={updateOrderHistory}
-              resetKey={resetTrigger}
-              currentUser={currentUser}
-              onOrderPlacedSuccess={recordOrderForLoyalty}
-              onOpenRegister={onOpenSignUp}
-              openCheckoutTick={openCheckoutTick}
-            />
-          </div>
-          {/* Step 11: last screen after the menu. */}
-          <ThankYouSection />
+          {page === 'home' && (
+            <HomePage currentUser={currentUser} orderHistory={orderHistory} onReviewOrder={() => setOpenCheckoutTick((t) => t + 1)} onOpenSignUp={onOpenSignUp} onOpenMenu={goToMenu} />
+          )}
+          {/* The menu is drawn only on the Menu page; StoreData itself stays mounted so checkout, loyalty and promos work from both pages. */}
+          <StoreData
+            showMenu={page === 'menu'}
+            orderHistory={orderHistory}
+            setOrderHistory={updateOrderHistory}
+            resetKey={resetTrigger}
+            currentUser={currentUser}
+            onOrderPlacedSuccess={recordOrderForLoyalty}
+            onOpenRegister={onOpenSignUp}
+            openCheckoutTick={openCheckoutTick}
+          />
         </main>
-        {/* Step 11: the site footer (rights text, contact, hours) under the thank-you screen; it is its own snap stop so it can be reached. */}
+        {/* Step 11: the site footer (rights text, contact, hours); on Home it is the last snap stop after the thank-you screen. */}
         <div className="veyns-snap-end">
           <SiteFooter />
         </div>

@@ -6,6 +6,7 @@
 // Step 8G: after the page scrolls, a soft fade (no hard line) blends the header into the content under it.
 // Step B8: the cart icon always opens the cart drawer (even when empty); the small "cart is empty" note is gone.
 // Step 8H: that fade is only added to the page while scrolled (no permanent invisible layer under the header at the top).
+// Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
 import React, { useState, useRef, useEffect } from 'react';
 import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Menu as MenuIcon, X } from 'lucide-react';
 import { useCart } from '@/lib/cart';
@@ -28,7 +29,9 @@ export function SiteHeader({
   onExitGuest,
   onOpenFeedback,
   onOpenCart,
-  onCloseOverlays
+  onCloseOverlays,
+  onOpenHome,
+  onOpenMenu
 }: {
   onOpenOrders?: () => void;
   onResetMenu?: () => void;
@@ -40,6 +43,8 @@ export function SiteHeader({
   onOpenFeedback?: () => void;
   onOpenCart?: () => void;
   onCloseOverlays?: () => void;
+  onOpenHome?: () => void;
+  onOpenMenu?: () => void;
   // Still passed by store-page but no longer used by the header (the old header did not use them either).
   onOpenLoyalty?: () => void;
   onOpenExtras?: () => void;
@@ -96,19 +101,20 @@ export function SiteHeader({
     setAccountSubmenuOpen(false);
   };
 
-  // Home: close overlays and dialogs, reset the menu (what the old logo did), then scroll to the top.
+  // Home: close overlays and dialogs, reset the menu (what the old logo did), show the Home page, then scroll to the top.
   const goHome = () => {
     closeAll();
     if (onCloseOverlays) onCloseOverlays();
     if (onResetMenu) onResetMenu();
+    if (onOpenHome) onOpenHome();
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
-  // Menu: same target as the hero's "Explore menu" button.
+  // Menu: show the Menu page (StorePage scrolls it to the top).
   const goMenu = () => {
     closeAll();
     if (onCloseOverlays) onCloseOverlays();
-    document.getElementById('menu')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    if (onOpenMenu) onOpenMenu();
   };
 
   const openFeedback = () => {

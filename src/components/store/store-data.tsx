@@ -19,7 +19,7 @@ import { requestCustomerGeocode } from '@/lib/order-geocode';
 import { useTimeSlots, slotHasEnded, slotOrderBlock, isStoreOpenNow, todayKeyManila, useMinuteTick, STORE_OPEN_LABEL } from '@/lib/time-slots';
 
 // SECTION 3: Main ordering experience, including menu browsing, checkout, order history, and loyalty UI.
-export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser, onOrderPlacedSuccess, onOpenRegister, onOpenExtras, openCheckoutTick = 0 }: any) {
+export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser, onOrderPlacedSuccess, onOpenRegister, onOpenExtras, openCheckoutTick = 0, showMenu = true }: any) {
   // SECTION 4: Cart access and local state for menu browsing, promotions, loyalty, and slot availability.
   const [availablePromos, setAvailablePromos] = useState<any[]>([]);
   const [showLoyaltyModal, setShowLoyaltyModal] = useState(false);
@@ -173,18 +173,22 @@ export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser
     if (openCheckoutTick > 0) setShowCheckout(true);
   }, [openCheckoutTick]);
 
+  // Step 14B: the Menu is its own page. This component stays mounted on every page (checkout, loyalty and promos live here),
+  // but the menu itself is only drawn when showMenu is true (the Menu page); on Home it adds no space.
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className={showMenu ? 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8' : ''}>
       {/* SECTIONS 23, 24, 27, 28: menu search, categories, item cards, customization modal and upsells — moved to store/menu-page.tsx */}
-      <MenuPage
-        resetKey={resetKey}
-        isGuest={isGuest}
-        loyaltyStatus={loyaltyStatus}
-        onOpenRegister={onOpenRegister}
-        onOpenLoyalty={() => { loadUserStampsAndPenalties(); setShowLoyaltyModal(true); }}
-        onOpenExtras={onOpenExtras}
-        onReviewOrder={handleReviewOrder}
-      />
+      {showMenu && (
+        <MenuPage
+          resetKey={resetKey}
+          isGuest={isGuest}
+          loyaltyStatus={loyaltyStatus}
+          onOpenRegister={onOpenRegister}
+          onOpenLoyalty={() => { loadUserStampsAndPenalties(); setShowLoyaltyModal(true); }}
+          onOpenExtras={onOpenExtras}
+          onReviewOrder={handleReviewOrder}
+        />
+      )}
 
       {/* SECTION 25: Milestone Loyalty Card — moved to store/loyalty-card.tsx */}
       <LoyaltyCard
