@@ -560,15 +560,14 @@ export function LoginPage({
                     </button>
                   </div>
                 )}
+                <button
+                  type="submit"
+                  disabled={isSubmitting || cooldown > 0}
+                  className="veyns-neu-btn w-full mt-2 bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-base py-4 rounded-full transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create an Account' : 'Log In')}
+                </button>
               </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting || cooldown > 0}
-              className="veyns-neu-btn shrink-0 w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-base py-4 rounded-full transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create Account' : 'Log Me In')}
-            </button>
             </div>
           </form>
         </div>
