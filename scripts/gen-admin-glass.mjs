@@ -104,7 +104,7 @@ function resolveHex(prop, hex, alpha) {
   const h = hex.toLowerCase();
   if (prop === 'text') return h === 'd4af37' ? rgba(EM, 1) : null;
   if (prop !== 'bg') return null;
-  if (h === '020b08' && alpha !== undefined) return { bg: 'rgba(11,13,12,0.92)', glass: true };
+  if (h === '020b08' && alpha !== undefined) return { bg: 'rgba(11,13,12,0.92)' };
   if (h === '071f19' && alpha !== undefined) return { bg: 'rgba(255,255,255,0.04)' };
   if (HEX_FULL[h]) return HEX_FULL[h];
   // any other very dark hex (old dark-green shades) -> treat like a panel, so nothing green is left behind
