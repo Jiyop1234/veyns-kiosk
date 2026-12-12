@@ -66,6 +66,9 @@ export function LoginPage({
   // down to where the green panel starts (30% of the screen), and the panel color below that; on a computer
   // (and on the forgot-password screen) it is the plain login color. The old colors are put back when the
   // login screen goes away.
+  // Safari only reads a plain background-COLOR (not a gradient picture) when it tints its bars, so the page gets
+  // the title color as its real color, and the gradient is painted on top of it. The bottom bar is tinted by the
+  // two thin edge strips drawn inside renderMobile (see 'Safari bar tint strips' below).
   useEffect(() => {
     const top = '#03120d'; // login page color
     const panel = '#051813'; // phone panel color
@@ -73,7 +76,7 @@ export function LoginPage({
     const html = document.documentElement;
     const body = document.body;
     const before = { html: html.style.background, body: body.style.background };
-    html.style.background = phoneLogin ? `linear-gradient(to bottom, ${top} 0, ${top} 30dvh, ${panel} 30dvh)` : top;
+    html.style.background = phoneLogin ? `${top} linear-gradient(to bottom, ${top} 0, ${top} 30dvh, ${panel} 30dvh)` : top;
     body.style.background = phoneLogin ? 'transparent' : top;
     let meta = document.querySelector('meta[name="theme-color"]');
     const created = !meta;
@@ -100,7 +103,8 @@ export function LoginPage({
     const vp = document.querySelector('meta[name="viewport"]');
     if (!vp) return;
     const before = vp.getAttribute('content') || '';
-    if (!before.includes('viewport-fit')) vp.setAttribute('content', before + (before ? ', ' : '') + 'viewport-fit=cover');
+    const withoutFit = before.replace(/,?\s*viewport-fit\s*=\s*[^,]*/i, '').trim();
+    vp.setAttribute('content', withoutFit + (withoutFit ? ', ' : '') + 'viewport-fit=cover');
     return () => { vp.setAttribute('content', before); };
   }, [isDesktop]);
 
@@ -480,6 +484,19 @@ export function LoginPage({
           style={{ paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}
         >
           {styleTag}
+          {/* Safari bar tint strips: Safari colors its top and bottom bars from fixed pieces touching the screen
+              edges. Top strip = page title color, bottom strip = green panel color (same as what is under them,
+              so nothing looks different on the page itself). They are never clickable. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 top-0"
+            style={{ height: 'max(env(safe-area-inset-top), 12px)', background: '#03120d' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 bottom-0"
+            style={{ height: 'max(env(safe-area-inset-bottom), 12px)', background: '#051813' }}
+          />
           <form
             onSubmit={handleRegularAuth}
             className="flex-1 flex flex-col"
