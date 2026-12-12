@@ -5,7 +5,7 @@
 // because App.tsx had it; remove it later once the code is typed.
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { User, CheckCircle2, KeyRound, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { CheckCircle2, KeyRound, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import veynsSymbol from '@/assets/VEYNS SYMBOL.png';
 import { supabase } from '@/lib/supabase';
 
@@ -38,6 +38,19 @@ export function LoginPage({
   useEffect(() => {
     if (!loginError) setLoginFieldError({ email: false, password: false }); // any reset of the message also resets the borders
   }, [loginError]);
+
+  // Opening on the front screen (or coming back from the staff door) always shows the Sign In side first.
+  useEffect(() => {
+    if (authMode === 'select' || authMode === 'employee') setIsSignUp(false);
+  }, [authMode]);
+
+  // Which form is drawn in the sliding half. It follows isSignUp half a slide later (when the logo panel
+  // fully covers the form), so the form never visibly changes while it is moving.
+  const [formIsSignUp, setFormIsSignUp] = useState(isSignUp);
+  useEffect(() => {
+    const t = setTimeout(() => setFormIsSignUp(isSignUp), 350);
+    return () => clearTimeout(t);
+  }, [isSignUp]);
 
   const handleResendVerification = async () => {
     const email = (registeredEmail || authEmailInput).trim().toLowerCase();
@@ -207,60 +220,36 @@ export function LoginPage({
     setForgotSuccess(true);
   };
 
-  // Entry screen
-  if (authMode === 'select' || authMode === 'employee') {
-    return (
-      <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#051813] border border-emerald-800/80 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
-          <div className="space-y-3 relative">
-            <div className="flex justify-center -mb-4 -mt-6">
-              <img src={veynsSymbol} alt="VEYNS. Symbol" className="h-64 w-64 object-contain scale-125 transform" />
-            </div>
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white pt-2">
-              WELCOME TO <span className="text-lime-400">VEYNS.</span>
-            </h1>
-            <p className="text-xs text-emerald-300/80">Please log in to enter our store:</p>
-          </div>
-          <div className="space-y-3 pt-2">
-            <Button
-              onClick={() => { 
-                setAuthEmailInput(''); 
-                setAuthPassword(''); 
-                setAuthName(''); 
-                setNicknameError(''); 
-                setIdentifierError(''); 
-                setPasswordError(''); 
-                setLoginError(''); 
-                setAuthMode('regular'); 
-                setIsSignUp(false); 
-              }}
-              className="relative w-full bg-[#082d22] hover:bg-lime-400 hover:text-black text-white border border-emerald-700/80 py-4 px-10 h-auto rounded-2xl font-extrabold text-xs flex items-center justify-center gap-2.5 transition-all shadow-lg cursor-pointer text-center"
-            >
-              <span className="relative leading-tight">
-                <User className="size-4 text-lime-400 shrink-0 absolute right-full mr-2 top-1/2 -translate-y-1/2" />
-                Login
-              </span>
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Login & sign-up: one card split in two halves. The form half and the logo panel swap sides when the
+  // SIGN UP / SIGN IN button is pressed. The logo panel is on top, so the form slides across underneath it.
+  if (authMode === 'select' || authMode === 'employee' || authMode === 'regular') {
+    const switchMode = (toSignUp: boolean) => {
+      setIsSignUp(toSignUp);
+      setAuthEmailInput('');
+      setAuthPassword('');
+      setAuthName('');
+      setSignUpSuccessMsg(false);
+      setNicknameError('');
+      setIdentifierError('');
+      setPasswordError('');
+      setLoginError('');
+    };
 
-  // Customer login & sign-up
-  if (authMode === 'regular') {
-    return (
-      <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#051813] border border-emerald-800/80 rounded-3xl p-8 shadow-2xl space-y-6">
+    // The form content for one half. su = true -> the Sign Up form, su = false -> the Sign In form.
+    const renderForm = (su: boolean) => {
+      const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
+      return (
+        <div className="w-full max-w-xs space-y-5">
           <div className="text-center space-y-1">
             <h2 className="font-display text-2xl font-extrabold text-white">
-              {isSignUp ? 'Be part of us!' : "Look who's back."}
+              {su ? 'Be part of us!' : "Look who's back."}
             </h2>
             <p className="text-xs text-emerald-300/80">
-              {isSignUp ? 'Sign up with email to unlock Loyalty Stamps' : 'Access your order history and loyalty rewards'}
+              {su ? 'Sign up with email to unlock Loyalty Stamps' : 'Access your order history and loyalty rewards'}
             </p>
           </div>
-          {signUpSuccessMsg && (
+          {!su && signUpSuccessMsg && (
             <div className="bg-[#061d16] border border-lime-400/60 rounded-2xl p-4 text-center space-y-3">
               <CheckCircle2 className="h-6 w-6 text-lime-400 mx-auto" />
               <p className="font-bold text-lime-400 text-xs">Account successfully created!</p>
@@ -293,7 +282,7 @@ export function LoginPage({
               </div>
             </div>
           )}
-          {loginError && !isSignUp && (
+          {loginError && !su && (
             <div className="bg-red-950/80 border border-red-500 rounded-xl p-3 text-center space-y-2">
               <p className="text-xs font-bold text-red-400">{loginError}</p>
               {loginError.toLowerCase().includes('verified') && (
@@ -307,74 +296,59 @@ export function LoginPage({
               )}
             </div>
           )}
-          <form onSubmit={handleRegularAuth} className="space-y-4">
-            {isSignUp && (
+          <form onSubmit={handleRegularAuth} className="space-y-3.5">
+            {su && (
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-lime-400 uppercase tracking-wider">Nickname</label>
                 <input
                   type="text"
                   required
+                  aria-label="Nickname"
                   placeholder="Choose your unique nickname"
                   value={authName}
                   onChange={(e) => {
                     setAuthName(e.target.value);
                     if (nicknameError) setNicknameError('');
                   }}
-                  className={`w-full rounded-xl border bg-[#041913] px-3.5 py-2.5 text-xs text-white placeholder:text-emerald-600 focus:outline-none ${
-                    nicknameError ? 'border-red-500 focus:border-red-500' : 'border-emerald-800/80 focus:border-lime-400'
-                  }`}
+                  className={`veyns-neu-input w-full rounded-xl px-4 py-3 text-xs ${nicknameError ? 'is-error' : ''}`}
                 />
                 {nicknameError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{nicknameError}</p>}
               </div>
             )}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-lime-400 uppercase tracking-wider">Email Address</label>
               <input
                 type="email"
                 required
-                placeholder="Enter your email address"
+                aria-label="Email"
+                autoComplete="email"
+                placeholder="Email"
                 value={authEmailInput}
                 onChange={(e) => {
                   setAuthEmailInput(e.target.value);
                   if (identifierError) setIdentifierError('');
                   clearLoginFeedback('email');
                 }}
-                className={`w-full rounded-xl border bg-[#041913] px-3.5 py-2.5 text-xs text-white placeholder:text-emerald-600 focus:outline-none ${
-                  identifierError || loginFieldError.email || (loginError && !isSignUp && !loginFieldError.email && !loginFieldError.password) ? 'border-red-500 focus:border-red-500' : 'border-emerald-800/80 focus:border-lime-400'
-                }`}
+                className={`veyns-neu-input w-full rounded-xl px-4 py-3 text-xs ${emailHasError ? 'is-error' : ''}`}
               />
               {identifierError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{identifierError}</p>}
             </div>
             <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-lime-400 uppercase tracking-wider">Password</label>
-                {!isSignUp && (
-                  <button
-                    type="button"
-                    onClick={() => { setAuthMode('forgot'); }}
-                    className="text-[10px] font-semibold text-emerald-400 hover:text-lime-400 underline cursor-pointer"
-                  >
-                    Forgot Password?
-                  </button>
-                )}
-              </div>
-              {isSignUp && (
+              {su && (
                 <p className="text-[10px] text-emerald-300/80 mb-1">Minimum 8 characters, including numbers and symbols.</p>
               )}
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder={isSignUp ? "Create a strong password" : "Enter your password"}
+                  aria-label="Password"
+                  autoComplete={su ? 'new-password' : 'current-password'}
+                  placeholder={su ? 'Create a strong password' : 'Password'}
                   value={authPassword}
                   onChange={(e) => {
                     setAuthPassword(e.target.value);
                     if (passwordError) setPasswordError('');
                     clearLoginFeedback('password');
                   }}
-                  className={`w-full rounded-xl border bg-[#041913] px-3.5 py-2.5 pr-10 text-xs text-white placeholder:text-emerald-600 focus:outline-none ${
-                    passwordError || loginFieldError.password || (loginError && !isSignUp && !loginFieldError.email && !loginFieldError.password) ? 'border-red-500 focus:border-red-500' : 'border-emerald-800/80 focus:border-lime-400'
-                  }`}
+                  className={`veyns-neu-input w-full rounded-xl px-4 py-3 pr-11 text-xs ${passwordHasError ? 'is-error' : ''}`}
                 />
                 <button
                   type="button"
@@ -386,46 +360,82 @@ export function LoginPage({
               </div>
               {passwordError && <p className="text-[10px] text-red-400 mt-1 font-semibold">{passwordError}</p>}
             </div>
-            <button
-              type="submit"
-              disabled={isSubmitting || cooldown > 0}
-              className="w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-xs py-3 rounded-xl uppercase tracking-wider transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (isSignUp ? 'Create an Account' : 'Login to My Account')}
-            </button>
-          </form>
-          <div className="text-center pt-2 border-t border-emerald-900/60 space-y-2">
-            <button
-              onClick={() => {
-                setIsSignUp(!isSignUp);
-                setAuthEmailInput('');
-                setAuthPassword('');
-                setAuthName('');
-                setSignUpSuccessMsg(false);
-                setNicknameError('');
-                setIdentifierError('');
-                setPasswordError('');
-                setLoginError('');
-              }}
-              className="text-xs font-bold text-lime-400 hover:underline cursor-pointer"
-            >
-              {isSignUp ? 'Already have an account? Login here' : "Don't have an account? Be part of us"}
-            </button>
-            <div>
+            {!su && (
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('forgot'); }}
+                  className="text-[11px] font-semibold text-emerald-300 hover:text-lime-400 underline underline-offset-4 cursor-pointer"
+                >
+                  Forgot your password?
+                </button>
+              </div>
+            )}
+            <div className="flex justify-center pt-2">
               <button
-                onClick={() => { 
-                  setAuthEmailInput(''); 
-                  setAuthPassword(''); 
-                  setAuthName(''); 
-                  setAuthMode('select'); 
-                  setSignUpSuccessMsg(false); 
-                  setNicknameError(''); 
-                  setPasswordError(''); 
-                  setLoginError(''); 
-                }}
-                className="text-[11px] text-emerald-400/60 hover:text-white cursor-pointer"
+                type="submit"
+                disabled={isSubmitting || cooldown > 0}
+                className="veyns-neu-btn bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-xs px-12 py-3.5 rounded-full uppercase tracking-widest transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                ← Back
+                {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create an Account' : 'Sign In')}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    };
+
+    // Both pieces slide with the same evenly balanced curve (the same speed going out and coming in),
+    // so exactly half-way through the slide (350 ms) they sit right on top of each other: the logo panel
+    // fully covers the form. That is the moment the form changes (see formIsSignUp above).
+    const slideStyle = { transition: 'transform 700ms cubic-bezier(0.45, 0, 0.55, 1)' };
+
+    return (
+      <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
+        <style>{`
+          .veyns-neu-card { background:#051813; border:1px solid rgba(6,95,70,.35); box-shadow: 18px 18px 40px rgba(0,0,0,.65), -12px -12px 32px rgba(18,90,66,.14); }
+          .veyns-neu-input { background:#051813; border:1px solid transparent; color:#fff; box-shadow: inset 4px 4px 9px rgba(0,0,0,.6), inset -4px -4px 9px rgba(20,100,72,.16); transition: border-color .2s; }
+          .veyns-neu-input::placeholder { color:#34a07a; }
+          .veyns-neu-input:focus { outline:none; border-color:#a3e635; }
+          .veyns-neu-input.is-error, .veyns-neu-input.is-error:focus { border-color:#ef4444; }
+          .veyns-neu-btn { box-shadow: 6px 6px 14px rgba(0,0,0,.6), -4px -4px 10px rgba(20,100,72,.18); }
+          .veyns-neu-btn:active:not(:disabled) { box-shadow: inset 3px 3px 8px rgba(0,0,0,.35); }
+          .veyns-neu-circle { background:#051813; border-radius:9999px; box-shadow: 12px 12px 26px rgba(0,0,0,.55), -10px -10px 24px rgba(20,100,72,.14); }
+        `}</style>
+        <div className="veyns-neu-card relative w-full max-w-4xl overflow-hidden rounded-[2rem] flex flex-col md:block md:h-[640px]">
+          {/* Form half: Sign In or Sign Up form. Slides from the left half to the right half, under the logo panel. */}
+          <div
+            className={`flex md:absolute md:top-0 md:left-0 md:w-1/2 md:h-full z-10 flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto ${
+              isSignUp ? 'md:translate-x-full' : ''
+            }`}
+            style={slideStyle}
+          >
+            {renderForm(formIsSignUp)}
+          </div>
+
+          {/* Logo panel: sits on top, covers one half, slides to the other half */}
+          <div
+            className={`relative md:absolute md:top-0 md:left-1/2 md:w-1/2 md:h-full z-20 overflow-hidden bg-[#051813] flex flex-col items-center justify-center px-6 py-10 sm:px-12 text-center border-t border-emerald-900/60 md:border-t-0 ${
+              isSignUp ? 'md:-translate-x-full' : ''
+            }`}
+            style={{ ...slideStyle, boxShadow: '0 0 34px rgba(0,0,0,.55)' }}
+          >
+            <div className="veyns-neu-circle hidden md:block absolute -top-32 left-1/4 h-60 w-60" />
+            <div className="veyns-neu-circle hidden md:block absolute -bottom-44 -right-10 h-72 w-72" />
+            <div className="relative z-10 flex flex-col items-center space-y-4">
+              <img src={veynsSymbol} alt="VEYNS. Symbol" className="h-44 w-44 sm:h-60 sm:w-60 object-contain" />
+              <h3 className="font-display text-2xl font-extrabold tracking-tight text-white">
+                {isSignUp ? 'WELCOME BACK' : <>WELCOME TO <span className="text-lime-400">VEYNS.</span></>}
+              </h3>
+              <p className="text-xs text-emerald-300/80 max-w-[14rem] leading-relaxed">
+                {isSignUp ? 'Already have an account? Sign in and keep your stamps growing.' : 'New here? Create an account and start collecting loyalty stamps.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => switchMode(!isSignUp)}
+                className="veyns-neu-btn bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-xs px-12 py-3.5 rounded-full uppercase tracking-widest transition cursor-pointer"
+              >
+                {isSignUp ? 'Sign In' : 'Sign Up'}
               </button>
             </div>
           </div>
