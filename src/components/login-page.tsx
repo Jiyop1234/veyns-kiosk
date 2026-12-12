@@ -430,13 +430,10 @@ export function LoginPage({
       const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
       const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
       const fieldClass = (hasError: boolean) =>
-        `w-full rounded-full bg-[#082f24]/70 border py-4 pl-12 pr-12 text-base text-white placeholder:text-emerald-300/70 outline-none transition-colors ${
-          hasError ? 'border-red-500' : 'border-transparent focus:border-lime-400'
-        }`;
+        `veyns-neu-input w-full rounded-full py-4 pl-12 pr-12 text-base ${hasError ? 'is-error' : ''}`;
       return (
         <div
-          className="min-h-[100dvh] w-full text-white flex flex-col"
-          style={{ background: 'radial-gradient(120% 55% at 0% 0%, #0d6a4e 0%, #052a20 40%, #03120d 75%)' }}
+          className="min-h-[100dvh] w-full bg-[#03120d] text-white flex flex-col"
         >
           {styleTag}
           <form
@@ -448,17 +445,20 @@ export function LoginPage({
               <h1 className="font-display text-3xl font-extrabold leading-tight min-h-[4.75rem]">
                 {su ? <>Hello,<br />Welcome to <span className="text-lime-400">VEYNS.</span></> : <>Hello,<br />Welcome Back!</>}
               </h1>
-              <p className="mt-3 text-sm text-emerald-100/90 leading-relaxed min-h-[3rem]">
+              <p className="mt-3 text-sm text-emerald-300/80 leading-relaxed min-h-[3rem]">
                 {su ? 'Create your account to collect loyalty stamps and order faster.' : 'Please enter your email and password details to access your account.'}
               </p>
             </div>
 
             {/* Green panel (bottom ~70% of the screen): Sign Up | Login switch, fields, and the main button */}
             <div
-              className="h-[70dvh] shrink-0 flex flex-col gap-4 rounded-t-[2rem] bg-gradient-to-b from-[#0e5a43] to-[#06281f] border-t border-emerald-400/20 px-5 pt-5"
+              className="h-[70dvh] shrink-0 flex flex-col gap-4 rounded-t-[2rem] bg-[#051813] border-t border-[rgba(6,95,70,0.35)] shadow-[0_-10px_30px_rgba(0,0,0,0.5)] px-5 pt-5"
               style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
             >
-              <div className="relative flex rounded-full bg-[#082f24]/80 p-1">
+              <div
+                className="relative flex rounded-full bg-[#051813] p-1"
+                style={{ boxShadow: 'inset 4px 4px 9px rgba(0,0,0,.6), inset -4px -4px 9px rgba(20,100,72,.16)' }}
+              >
                 <div
                   className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-lime-400"
                   style={{ transform: su ? 'translateX(0)' : 'translateX(100%)', transition: 'transform 300ms ease-in-out' }}
@@ -466,14 +466,14 @@ export function LoginPage({
                 <button
                   type="button"
                   onClick={() => { if (!su) switchMode(true); }}
-                  className={`relative z-10 flex-1 py-3 text-sm font-bold rounded-full transition-colors cursor-pointer ${su ? 'text-black' : 'text-emerald-100'}`}
+                  className={`relative z-10 flex-1 py-3 text-sm font-bold rounded-full transition-colors cursor-pointer ${su ? 'text-black' : 'text-emerald-300'}`}
                 >
                   Sign Up
                 </button>
                 <button
                   type="button"
                   onClick={() => { if (su) switchMode(false); }}
-                  className={`relative z-10 flex-1 py-3 text-sm font-bold rounded-full transition-colors cursor-pointer ${su ? 'text-emerald-100' : 'text-black'}`}
+                  className={`relative z-10 flex-1 py-3 text-sm font-bold rounded-full transition-colors cursor-pointer ${su ? 'text-emerald-300' : 'text-black'}`}
                 >
                   Login
                 </button>
@@ -484,7 +484,7 @@ export function LoginPage({
                 {su && (
                   <div className="space-y-1">
                     <div className="relative">
-                      <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-300" />
+                      <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#34a07a]" />
                       <input
                         type="text"
                         required
@@ -503,7 +503,7 @@ export function LoginPage({
                 )}
                 <div className="space-y-1">
                   <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-300" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#34a07a]" />
                     <input
                       type="email"
                       required
@@ -523,7 +523,7 @@ export function LoginPage({
                 </div>
                 <div className="space-y-1">
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-300" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#34a07a]" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
@@ -541,7 +541,7 @@ export function LoginPage({
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald-300 hover:text-lime-400 transition-colors cursor-pointer focus:outline-none"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-lime-400 transition-colors cursor-pointer focus:outline-none"
                     >
                       {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                     </button>
@@ -554,7 +554,7 @@ export function LoginPage({
                     <button
                       type="button"
                       onClick={() => { setAuthMode('forgot'); }}
-                      className="text-xs font-bold text-white hover:text-lime-400 cursor-pointer"
+                      className="text-xs font-semibold text-emerald-300 hover:text-lime-400 underline underline-offset-4 cursor-pointer"
                     >
                       Forgot Password?
                     </button>
@@ -565,7 +565,7 @@ export function LoginPage({
             <button
               type="submit"
               disabled={isSubmitting || cooldown > 0}
-              className="shrink-0 w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-base py-4 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="veyns-neu-btn shrink-0 w-full bg-lime-400 hover:bg-lime-500 text-black font-extrabold text-base py-4 rounded-full transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create Account' : 'Log Me In')}
             </button>
