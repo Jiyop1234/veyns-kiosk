@@ -5,7 +5,9 @@
 // OrderingCounter only passes the account/loyalty/checkout hooks listed in the props below.
 // Step 13: new layout. Heading, a pill category bar with a sliding neon highlight (category-tabs.tsx) next to the search,
 // and a 4-column grid whose cards are revealed with a mask wipe (menu-page.css). Cart, customization and upsell logic are unchanged.
-// Step 15: clicking a dish opens a wide pop-out (photo on the left; name, stars, description, price, options, quantity, Add to cart and a favorites button on the right).
+// Step 15: clicking a dish opens its details (photo on the left; name, stars, description, price, options, quantity, Add to cart and a favorites button on the right).
+// Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
+// so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
 // an empty category (Apparel, Accessories) shows a shining "Coming Soon" instead of a blank gap.
@@ -41,7 +43,8 @@ export function MenuPage({
   onOpenRegister,
   onOpenLoyalty,
   onOpenExtras,
-  onReviewOrder
+  onReviewOrder,
+  closeDetailTick = 0
 }: {
   resetKey?: number;
   isGuest: boolean;
@@ -50,6 +53,7 @@ export function MenuPage({
   onOpenLoyalty: () => void;
   onOpenExtras?: () => void;
   onReviewOrder: () => void;
+  closeDetailTick?: number;
 }) {
   const { add, lines, setLineQty, remove } = useCart();
   const [category, setCategory] = useState('All items');
@@ -63,6 +67,24 @@ export function MenuPage({
     loadDishRatings().then((r) => { if (alive) setRatings(r || {}); });
     return () => { alive = false; };
   }, []);
+
+  // Step 15B: the details page replaces the list on screen. Remember where the list was scrolled, show the page from its top, and go back to the same spot.
+  const savedScroll = useRef(0);
+  useEffect(() => {
+    if (selected) window.scrollTo({ top: 0, behavior: 'auto' });
+    else window.scrollTo({ top: savedScroll.current, behavior: 'auto' });
+  }, [!!selected]);
+  // Escape goes back to the menu (not while the "A little something extra?" popup is open).
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !showUpsell) setSelected(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [!!selected, showUpsell]);
+  // The header's Menu link (StorePage bumps this) also goes back from a dish to the list.
+  useEffect(() => {
+    if (closeDetailTick > 0) setSelected(null);
+  }, [closeDetailTick]);
 
   // Item customization and upsell state
   const [selected, setSelected] = useState(null);
@@ -203,6 +225,7 @@ export function MenuPage({
 
   // SECTION 17: Menu customization logic, conditional option groups, pricing, and cart insertion.
   const handleOpenModal = (item) => {
+    savedScroll.current = window.scrollY;
     setSelected(item);
     setQty(1);
     setValidationError('');
@@ -367,6 +390,8 @@ export function MenuPage({
 
   return (
     <>
+      {/* Step 15B: the menu list stays mounted but hidden while a dish page is open, so nothing reloads or replays when going back. */}
+      <div className={selected ? 'hidden' : undefined}>
       {/* SECTION 23: Menu search and category navigation (the account / loyalty buttons that used to sit here are now the Loyalty Card section on the landing page). */}
       {/* Step 14D: the "Exceptional flavors" heading is gone. headRef moved here: it is what starts the card reveal once this bar is on screen. */}
       <div ref={headRef} className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -464,57 +489,58 @@ export function MenuPage({
         </div>
       )}
       {noMatches && <p className="py-16 text-center text-sm text-emerald-300/70">No items match your search.</p>}
+      </div>
 
-      {/* SECTION 27: Dynamic menu customization modal with option validation and price preview. */}
-      {/* DYNAMIC MENU ITEM CUSTOMIZATION MODAL */}
-      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
-        {selected && (() => {
-          // Step 15: rating line, price and discount for the pop-out.
-          const rating = ratings[dishKey(selected.name)];
-          const avg = rating ? rating.average : 0;
-          const reviewCount = rating ? rating.count : 0;
-          const hasDiscount = (selected.discountPercent || 0) > 0;
-          return (
-          <DialogContent className="max-w-4xl sm:max-w-4xl w-full bg-[#04140f] text-white border border-emerald-900/80 shadow-2xl p-5 sm:p-8 rounded-3xl max-h-[92vh] overflow-y-auto overflow-x-hidden">
-            <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-8">
-              {/* Left: the photo */}
-              <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-2xl border border-emerald-800/40 bg-[#061e17] md:mx-0 md:max-w-none">
-                <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className="h-full w-full object-cover" />
-                {hasDiscount && (
-                  <span className="absolute top-3 left-3 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-black shadow-md">
-                    {selected.discountPercent}% OFF
+      {/* Step 15B: the dish page (whole screen; the site header stays on top). */}
+      {selected && (() => {
+        const rating = ratings[dishKey(selected.name)];
+        const avg = rating ? rating.average : 0;
+        const reviewCount = rating ? rating.count : 0;
+        const hasDiscount = (selected.discountPercent || 0) > 0;
+        return (
+          <section aria-label={selected.name} className="grid gap-8 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
+            {/* Left: the photo */}
+            <div className="relative mx-auto aspect-square w-full max-w-xl self-center overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none">
+              <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className="h-full w-full object-cover" />
+              {hasDiscount && (
+                <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md">
+                  {selected.discountPercent}% OFF
+                </span>
+              )}
+            </div>
+
+            {/* Right: details */}
+            <div className="flex min-w-0 flex-col lg:py-4">
+              <div className="flex items-start justify-between gap-3">
+                <nav aria-label="Breadcrumb" className="text-sm font-semibold text-emerald-300/80 sm:text-base">
+                  <button type="button" onClick={() => setSelected(null)} className="cursor-pointer text-emerald-300 underline-offset-4 hover:text-lime-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400">Menu</button>
+                  <span aria-hidden="true"> / </span>
+                  <span className="text-white/90">{selected.name}</span>
+                </nav>
+                {selected.bestSeller && (
+                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-lime-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
+                    <Star className="h-3 w-3 fill-black" /> Best seller
                   </span>
                 )}
               </div>
 
-              {/* Right: details */}
-              <div className="flex min-w-0 flex-col">
-                <div className="flex items-start justify-between gap-3 pr-8">
-                  <p className="text-xs font-semibold text-emerald-300/80 sm:text-sm">Menu / <span className="text-white/90">{selected.name}</span></p>
-                  {selected.bestSeller && (
-                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-lime-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black">
-                      <Star className="h-2.5 w-2.5 fill-black" /> Best seller
-                    </span>
-                  )}
-                </div>
+              <div className="mt-4 flex items-center gap-2 text-sm text-emerald-100/80" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
+                <span className="flex gap-0.5" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star key={n} className={`h-5 w-5 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
+                  ))}
+                </span>
+                <span className="font-bold text-white">{avg.toFixed(1)}</span>
+                <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
+              </div>
 
-                <div className="mt-3 flex items-center gap-2 text-xs text-emerald-100/80 sm:text-sm" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
-                  <span className="flex gap-0.5" aria-hidden="true">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <Star key={n} className={`h-4 w-4 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
-                    ))}
-                  </span>
-                  <span className="font-bold text-white">{avg.toFixed(1)}</span>
-                  <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
-                </div>
+              <h1 className="mt-3 font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">{selected.name}</h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-emerald-100/80">{selected.description}</p>
 
-                <DialogTitle className="mt-2 font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">{selected.name}</DialogTitle>
-                <DialogDescription className="mt-3 text-sm leading-relaxed text-emerald-100/80">{selected.description}</DialogDescription>
-
-                <div className="mt-4 flex items-baseline gap-3">
-                  <span className="font-display text-4xl font-extrabold text-white sm:text-5xl">{formatPeso(getEffectiveItemPrice(selected))}</span>
-                  {hasDiscount && <span className="text-sm text-emerald-400/60 line-through">{formatPeso(selected.price)}</span>}
-                </div>
+              <div className="mt-5 flex items-baseline gap-3">
+                <span className="font-display text-5xl font-extrabold text-white sm:text-6xl">{formatPeso(getEffectiveItemPrice(selected))}</span>
+                {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{formatPeso(selected.price)}</span>}
+              </div>
 
               {/* Dynamic Option Groups Rendering */}
               {selected.optionGroups && selected.optionGroups.length > 0 && (
@@ -602,14 +628,14 @@ export function MenuPage({
               )}
 
               {validationError && (
-                <p className="my-2 rounded-xl border border-red-800 bg-red-950/60 p-2 text-center text-[11px] font-bold text-red-400">
+                <p className="my-3 rounded-xl border border-red-800 bg-red-950/60 p-2 text-center text-xs font-bold text-red-400">
                   ⚠️ {validationError}
                 </p>
               )}
 
               {/* Quantity, Add to cart, favorites */}
-              <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
-                <div className="flex items-center gap-4 rounded-2xl border border-emerald-800/60 bg-[#07241c] px-4 py-3">
+              <div className="mt-auto flex flex-wrap items-center gap-3 pt-8">
+                <div className="flex items-center gap-5 rounded-2xl border border-emerald-800/60 bg-[#07241c] px-5 py-3.5">
                   <button
                     type="button"
                     onClick={() => setQty(Math.max(1, qty - 1))}
@@ -617,17 +643,17 @@ export function MenuPage({
                     aria-label="Less"
                     className="cursor-pointer text-emerald-300 hover:text-white disabled:cursor-default disabled:opacity-40"
                   >
-                    <Minus className="h-4 w-4" />
+                    <Minus className="h-5 w-5" />
                   </button>
-                  <span className="w-5 text-center text-sm font-bold text-white" aria-live="polite">{qty}</span>
+                  <span className="w-6 text-center text-base font-bold text-white" aria-live="polite">{qty}</span>
                   <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="cursor-pointer text-emerald-300 hover:text-white">
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-5 w-5" />
                   </button>
                 </div>
 
                 <Button
                   onClick={handleAddCustomToCart}
-                  className="min-w-[10rem] flex-1 cursor-pointer rounded-2xl bg-lime-400 px-5 py-6 text-sm font-extrabold text-black shadow-lg transition-all hover:bg-lime-300"
+                  className="min-w-[10rem] flex-1 cursor-pointer rounded-2xl bg-lime-400 px-6 py-7 text-base font-extrabold text-black shadow-lg transition-all hover:bg-lime-300"
                 >
                   Add to cart · {formatPeso(calculateUnitPrice() * qty)}
                 </Button>
@@ -639,17 +665,15 @@ export function MenuPage({
                   aria-disabled="true"
                   title="Favorites: coming soon"
                   aria-label="Add to favorites (coming soon)"
-                  className="flex size-12 items-center justify-center rounded-2xl border border-emerald-800/60 bg-[#07241c] text-emerald-300/60"
+                  className="flex size-14 items-center justify-center rounded-2xl border border-emerald-800/60 bg-[#07241c] text-emerald-300/60"
                 >
-                  <Heart className="h-5 w-5" />
+                  <Heart className="h-6 w-6" />
                 </button>
               </div>
-              </div>
             </div>
-          </DialogContent>
-          );
-        })()}
-      </Dialog>
+          </section>
+        );
+      })()}
 
       {/* SECTION 28: Post-add-to-cart upsell suggestions. */}
       <Dialog open={showUpsell} onOpenChange={setShowUpsell}>

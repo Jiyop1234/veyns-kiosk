@@ -40,6 +40,8 @@ export function StorePage({
 }) {
   // Step 14B: which page is shown.
   const [page, setPage] = useState<'home' | 'menu'>('home');
+  // Step 15B: bumped whenever the Menu is asked for, so an open dish page goes back to the menu list.
+  const [menuTick, setMenuTick] = useState(0);
   const [showMyOrders, setShowMyOrders] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   // The header's cart icon bumps this; StoreData opens checkout when it changes.
@@ -102,6 +104,7 @@ export function StorePage({
   // Step 14B: opens the Menu page (used by the header, the cart drawer's "Browse menu" and the hero's Explore menu button).
   const goToMenu = () => {
     closeOverlays();
+    setMenuTick((t) => t + 1);
     setPage('menu');
   };
   const goToHome = () => {
@@ -150,6 +153,7 @@ export function StorePage({
           {/* The menu is drawn only on the Menu page; StoreData itself stays mounted so checkout, loyalty and promos work from both pages. */}
           <StoreData
             showMenu={page === 'menu'}
+            closeDetailTick={menuTick}
             orderHistory={orderHistory}
             setOrderHistory={updateOrderHistory}
             resetKey={resetTrigger}
