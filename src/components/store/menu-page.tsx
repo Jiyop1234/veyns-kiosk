@@ -12,7 +12,7 @@
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
 // an empty category (Apparel, Accessories) shows a shining "Coming Soon" instead of a blank gap.
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, ArrowRight, Check, Heart, Minus, Plus, Search, Star } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Check, Heart, Minus, Plus, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CATEGORIES, formatPeso } from '@/lib/menu-data';
@@ -540,9 +540,9 @@ export function MenuPage({
                     onClick={() => setSelected(null)}
                     aria-label="Back to menu"
                     title="Back to menu"
-                    className="-my-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-emerald-800/60 bg-[#07241c] text-emerald-300 transition-colors hover:border-lime-400 hover:text-lime-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
+                    className="-my-2 -ml-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-lime-400 transition-colors hover:text-lime-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
                   >
-                    <ArrowLeft className="h-5 w-5" />
+                    <ChevronLeft className="h-7 w-7" strokeWidth={3} />
                   </button>
                   <nav aria-label="Breadcrumb" className="text-sm font-semibold text-emerald-300/80 sm:text-base">
                   <button type="button" onClick={() => setSelected(null)} className="cursor-pointer text-emerald-300 underline-offset-4 hover:text-lime-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400">Menu</button>
