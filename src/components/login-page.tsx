@@ -44,6 +44,14 @@ export function LoginPage({
     if (authMode === 'select' || authMode === 'employee') setIsSignUp(false);
   }, [authMode]);
 
+  // Which form is drawn in the sliding half. It follows isSignUp half a slide later (when the logo panel
+  // fully covers the form), so the form never visibly changes while it is moving.
+  const [formIsSignUp, setFormIsSignUp] = useState(isSignUp);
+  useEffect(() => {
+    const t = setTimeout(() => setFormIsSignUp(isSignUp), 350);
+    return () => clearTimeout(t);
+  }, [isSignUp]);
+
   const handleResendVerification = async () => {
     const email = (registeredEmail || authEmailInput).trim().toLowerCase();
     if (!email) return;
@@ -212,9 +220,8 @@ export function LoginPage({
     setForgotSuccess(true);
   };
 
-  // Login & sign-up: one card split in two halves. Sign In lives in the left half, Sign Up in the right half.
-  // The logo panel sits on top of one half; pressing its button slides it over to the other half, so the
-  // form that was there goes under it and the other form fades in on the opposite side.
+  // Login & sign-up: one card split in two halves. The form half and the logo panel swap sides when the
+  // SIGN UP / SIGN IN button is pressed. The logo panel is on top, so the form slides across underneath it.
   if (authMode === 'select' || authMode === 'employee' || authMode === 'regular') {
     const switchMode = (toSignUp: boolean) => {
       setIsSignUp(toSignUp);
@@ -378,14 +385,6 @@ export function LoginPage({
       );
     };
 
-    // Shared look of the two form halves. The half that is not active fades out (and is hidden after the fade).
-    const halfClass = (active: boolean) =>
-      `${active ? 'flex opacity-100' : 'hidden md:flex opacity-0 invisible'} md:absolute md:top-0 md:w-1/2 md:h-full flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto`;
-    const halfStyle = (active: boolean) => ({
-      transition: 'opacity .5s ease-in-out, visibility .5s',
-      transitionDelay: active ? '.3s' : '0s', // the new form waits a moment, so the logo panel has moved out of the way first
-    });
-
     return (
       <div className="min-h-screen bg-[#03120d] text-white flex flex-col items-center justify-center p-4">
         <style>{`
@@ -399,14 +398,13 @@ export function LoginPage({
           .veyns-neu-circle { background:#051813; border-radius:9999px; box-shadow: 12px 12px 26px rgba(0,0,0,.55), -10px -10px 24px rgba(20,100,72,.14); }
         `}</style>
         <div className="veyns-neu-card relative w-full max-w-4xl overflow-hidden rounded-[2rem] flex flex-col md:block md:h-[640px]">
-          {/* Left half: Sign In form */}
-          <div className={`${halfClass(!isSignUp)} md:left-0`} style={halfStyle(!isSignUp)} aria-hidden={isSignUp}>
-            {renderForm(false)}
-          </div>
-
-          {/* Right half: Sign Up form */}
-          <div className={`${halfClass(isSignUp)} md:right-0`} style={halfStyle(isSignUp)} aria-hidden={!isSignUp}>
-            {renderForm(true)}
+          {/* Form half: Sign In or Sign Up form. Slides from the left half to the right half, under the logo panel. */}
+          <div
+            className={`flex md:absolute md:top-0 md:left-0 md:w-1/2 md:h-full z-10 flex-col items-center justify-center px-6 py-10 sm:px-12 overflow-y-auto transition-transform duration-700 ease-in-out ${
+              isSignUp ? 'md:translate-x-full' : ''
+            }`}
+          >
+            {renderForm(formIsSignUp)}
           </div>
 
           {/* Logo panel: sits on top, covers one half, slides to the other half */}
@@ -414,7 +412,7 @@ export function LoginPage({
             className={`relative md:absolute md:top-0 md:left-1/2 md:w-1/2 md:h-full z-20 overflow-hidden bg-[#051813] flex flex-col items-center justify-center px-6 py-10 sm:px-12 text-center border-t border-emerald-900/60 md:border-t-0 transition-all duration-700 ease-in-out ${
               isSignUp ? 'md:-translate-x-full' : ''
             }`}
-            style={{ boxShadow: isSignUp ? '14px 0 34px rgba(0,0,0,.55)' : '-14px 0 34px rgba(0,0,0,.55)' }}
+            style={{ boxShadow: '0 0 34px rgba(0,0,0,.55)' }}
           >
             <div className="veyns-neu-circle hidden md:block absolute -top-32 left-1/4 h-60 w-60" />
             <div className="veyns-neu-circle hidden md:block absolute -bottom-44 -right-10 h-72 w-72" />
