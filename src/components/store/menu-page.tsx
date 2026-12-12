@@ -12,7 +12,7 @@
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
 // an empty category (Apparel, Accessories) shows a shining "Coming Soon" instead of a blank gap.
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Check, Heart, Minus, Plus, Search, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Heart, Minus, Plus, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CATEGORIES, formatPeso } from '@/lib/menu-data';
@@ -35,6 +35,12 @@ function Photo({ id, dbImage, alt, className }: { id: string; dbImage?: string; 
   }
   return <img src={src} alt={alt} width={512} height={512} className={className} />;
 }
+
+// Step 15C: price shown as a plain number (no peso sign): 99, or 99.50 when it has cents.
+const plainPrice = (n: any) => {
+  const v = Number(n) || 0;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+};
 
 export function MenuPage({
   resetKey,
@@ -528,11 +534,22 @@ export function MenuPage({
             {/* Right: details */}
             <div className="flex min-w-0 flex-col">
               <div className="flex items-start justify-between gap-3">
-                <nav aria-label="Breadcrumb" className="text-sm font-semibold text-emerald-300/80 sm:text-base">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    aria-label="Back to menu"
+                    title="Back to menu"
+                    className="-my-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-emerald-800/60 bg-[#07241c] text-emerald-300 transition-colors hover:border-lime-400 hover:text-lime-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
+                  >
+                    <ArrowLeft className="h-5 w-5" />
+                  </button>
+                  <nav aria-label="Breadcrumb" className="text-sm font-semibold text-emerald-300/80 sm:text-base">
                   <button type="button" onClick={() => setSelected(null)} className="cursor-pointer text-emerald-300 underline-offset-4 hover:text-lime-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400">Menu</button>
                   <span aria-hidden="true"> / </span>
                   <span className="text-white/90">{selected.name}</span>
                 </nav>
+                </div>
                 {selected.bestSeller && (
                   <span className="flex shrink-0 items-center gap-1 rounded-full bg-lime-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
                     <Star className="h-3 w-3 fill-black" /> Best seller
@@ -554,8 +571,8 @@ export function MenuPage({
               <p className="mt-4 max-w-xl text-base leading-relaxed text-emerald-100/80">{selected.description}</p>
 
               <div className="mt-5 flex items-baseline gap-3">
-                <span className="font-display text-5xl font-extrabold text-white sm:text-6xl">{formatPeso(getEffectiveItemPrice(selected))}</span>
-                {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{formatPeso(selected.price)}</span>}
+                <span className="font-display text-5xl font-extrabold text-lime-400 sm:text-6xl" style={{ textShadow: '0 0 14px rgba(163, 230, 53, 0.6), 0 0 36px rgba(163, 230, 53, 0.3)' }}>{plainPrice(getEffectiveItemPrice(selected))}</span>
+                {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
               </div>
 
               {/* Dynamic Option Groups Rendering */}
