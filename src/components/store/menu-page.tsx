@@ -5,6 +5,7 @@
 // OrderingCounter only passes the account/loyalty/checkout hooks listed in the props below.
 // Step 13: new layout. Heading, a pill category bar with a sliding neon highlight (category-tabs.tsx) next to the search,
 // and a 4-column grid whose cards are revealed with a mask wipe (menu-page.css). Cart, customization and upsell logic are unchanged.
+// Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
 // an empty category (Apparel, Accessories) shows a shining "Coming Soon" instead of a blank gap.
 import React, { useState, useEffect, useRef } from 'react';
@@ -357,25 +358,9 @@ export function MenuPage({
 
   return (
     <>
-      {/* Step 13: heading, revealed with a mask wipe when the menu scrolls into view. */}
-      <div ref={headRef} data-inview={seen ? 'true' : 'false'} className="mb-8 text-center sm:mb-10">
-        <h2
-          className="veyns-reveal-x font-display text-3xl font-medium uppercase tracking-tight text-white sm:text-5xl"
-          onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
-        >
-          Exceptional flavors
-        </h2>
-        <p
-          className="veyns-reveal-x mt-3 text-sm text-emerald-100/70"
-          style={{ animationDelay: '150ms' }}
-          onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
-        >
-          Rice and noodle bowls made fresh for every order.
-        </p>
-      </div>
-
       {/* SECTION 23: Menu search and category navigation (the account / loyalty buttons that used to sit here are now the Loyalty Card section on the landing page). */}
-      <div className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* Step 14D: the "Exceptional flavors" heading is gone. headRef moved here: it is what starts the card reveal once this bar is on screen. */}
+      <div ref={headRef} className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <CategoryTabs
           tabs={tabs}
           active={category}
