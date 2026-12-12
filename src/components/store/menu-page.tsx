@@ -5,17 +5,19 @@
 // OrderingCounter only passes the account/loyalty/checkout hooks listed in the props below.
 // Step 13: new layout. Heading, a pill category bar with a sliding neon highlight (category-tabs.tsx) next to the search,
 // and a 4-column grid whose cards are revealed with a mask wipe (menu-page.css). Cart, customization and upsell logic are unchanged.
+// Step 15: clicking a dish opens a wide pop-out (photo on the left; name, stars, description, price, options, quantity, Add to cart and a favorites button on the right).
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
 // an empty category (Apparel, Accessories) shows a shining "Coming Soon" instead of a blank gap.
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Check, Minus, Plus, Search, Star } from 'lucide-react';
+import { ArrowRight, Check, Heart, Minus, Plus, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CATEGORIES, formatPeso } from '@/lib/menu-data';
 import { menuImages } from '@/lib/menu-images';
 import { useCart } from '@/lib/cart';
 import { supabase } from '@/lib/supabase';
+import { loadDishRatings, dishKey } from '@/lib/dish-ratings';
 import { CategoryTabs } from '@/components/store/category-tabs';
 import './menu-page.css';
 
@@ -54,6 +56,13 @@ export function MenuPage({
   const [search, setSearch] = useState('');
   const [currentMenuGrid, setCurrentMenuGrid] = useState<any[]>([]);
   const [menuLoadFailed, setMenuLoadFailed] = useState(false);
+  // Step 15: star average and review count per dish (by name), shown in the pop-out.
+  const [ratings, setRatings] = useState<any>({});
+  useEffect(() => {
+    let alive = true;
+    loadDishRatings().then((r) => { if (alive) setRatings(r || {}); });
+    return () => { alive = false; };
+  }, []);
 
   // Item customization and upsell state
   const [selected, setSelected] = useState(null);
@@ -459,150 +468,187 @@ export function MenuPage({
       {/* SECTION 27: Dynamic menu customization modal with option validation and price preview. */}
       {/* DYNAMIC MENU ITEM CUSTOMIZATION MODAL */}
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
-        {selected && (
-          <DialogContent className="max-w-md w-full bg-[#04140f] text-white border border-emerald-900/80 shadow-2xl p-6 rounded-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
-            <div className="text-left space-y-2">
-              <div className="flex items-center gap-2">
-                <DialogTitle className="font-display text-2xl font-extrabold text-white">{selected.name}</DialogTitle>
-                {selected.bestSeller && (
-                  <span className="rounded-full bg-lime-400 text-black px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
-                    <Star className="h-2.5 w-2.5 fill-black" /> BEST SELLER
+        {selected && (() => {
+          // Step 15: rating line, price and discount for the pop-out.
+          const rating = ratings[dishKey(selected.name)];
+          const avg = rating ? rating.average : 0;
+          const reviewCount = rating ? rating.count : 0;
+          const hasDiscount = (selected.discountPercent || 0) > 0;
+          return (
+          <DialogContent className="max-w-4xl sm:max-w-4xl w-full bg-[#04140f] text-white border border-emerald-900/80 shadow-2xl p-5 sm:p-8 rounded-3xl max-h-[92vh] overflow-y-auto overflow-x-hidden">
+            <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-8">
+              {/* Left: the photo */}
+              <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-2xl border border-emerald-800/40 bg-[#061e17] md:mx-0 md:max-w-none">
+                <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className="h-full w-full object-cover" />
+                {hasDiscount && (
+                  <span className="absolute top-3 left-3 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-black shadow-md">
+                    {selected.discountPercent}% OFF
                   </span>
                 )}
               </div>
-              <DialogDescription className="text-xs text-emerald-200/95 leading-relaxed">{selected.description}</DialogDescription>
-            </div>
 
-            <div className="my-4 flex justify-center">
-              <div className="relative aspect-square w-48 h-48 overflow-hidden rounded-2xl bg-[#061e17] border border-emerald-800/40 flex items-center justify-center">
-                <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className="h-full w-full object-cover" />
-              </div>
-            </div>
+              {/* Right: details */}
+              <div className="flex min-w-0 flex-col">
+                <div className="flex items-start justify-between gap-3 pr-8">
+                  <p className="text-xs font-semibold text-emerald-300/80 sm:text-sm">Menu / <span className="text-white/90">{selected.name}</span></p>
+                  {selected.bestSeller && (
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-lime-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black">
+                      <Star className="h-2.5 w-2.5 fill-black" /> Best seller
+                    </span>
+                  )}
+                </div>
 
-            {/* Dynamic Option Groups Rendering */}
-            {selected.optionGroups && selected.optionGroups.length > 0 && (
-              <div className="space-y-4 my-2 border-t border-emerald-900/60 pt-3">
-                {selected.optionGroups.map((group: any) => {
-                  // Evaluate conditional dependency trigger rules
-                  if (group.parentOptionIds && group.parentOptionIds.length > 0) {
-                    const isTriggered = group.parentOptionIds.some((parentId: string) =>
-                      Object.values(selectedOptions).some((selectedList) => selectedList.includes(parentId))
-                    );
-                    if (!isTriggered) return null; // Conditionally hide dependent group
-                  }
+                <div className="mt-3 flex items-center gap-2 text-xs text-emerald-100/80 sm:text-sm" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
+                  <span className="flex gap-0.5" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} className={`h-4 w-4 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
+                    ))}
+                  </span>
+                  <span className="font-bold text-white">{avg.toFixed(1)}</span>
+                  <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
+                </div>
 
-                  const currentSelections = selectedOptions[group.id] || [];
+                <DialogTitle className="mt-2 font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">{selected.name}</DialogTitle>
+                <DialogDescription className="mt-3 text-sm leading-relaxed text-emerald-100/80">{selected.description}</DialogDescription>
 
-                  return (
-                    <div key={group.id} className="space-y-2 bg-[#061c16] border border-emerald-800/60 rounded-2xl p-3.5">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-[11px] font-bold text-lime-400 uppercase tracking-wider flex items-center gap-1">
-                          {group.name} {group.required && <span className="text-red-400">*</span>}
-                        </h4>
-                        <span className="text-[9px] text-emerald-300 font-semibold">
-                          {group.type === 'single' ? 'Pick 1' : group.maxSelections ? `Up to ${group.maxSelections}` : 'Multi-select'}
-                        </span>
-                      </div>
+                <div className="mt-4 flex items-baseline gap-3">
+                  <span className="font-display text-4xl font-extrabold text-white sm:text-5xl">{formatPeso(getEffectiveItemPrice(selected))}</span>
+                  {hasDiscount && <span className="text-sm text-emerald-400/60 line-through">{formatPeso(selected.price)}</span>}
+                </div>
 
-                      {group.description && (
-                        <p className="text-[10px] text-emerald-300/80 mb-1">{group.description}</p>
-                      )}
+              {/* Dynamic Option Groups Rendering */}
+              {selected.optionGroups && selected.optionGroups.length > 0 && (
+                <div className="space-y-4 my-2 border-t border-emerald-900/60 pt-3">
+                  {selected.optionGroups.map((group: any) => {
+                    // Evaluate conditional dependency trigger rules
+                    if (group.parentOptionIds && group.parentOptionIds.length > 0) {
+                      const isTriggered = group.parentOptionIds.some((parentId: string) =>
+                        Object.values(selectedOptions).some((selectedList) => selectedList.includes(parentId))
+                      );
+                      if (!isTriggered) return null; // Conditionally hide dependent group
+                    }
 
-                      <div className="space-y-1.5">
-                        {(group.options || []).map((opt: any) => {
-                          const isSelected = currentSelections.includes(opt.id);
-                          const addPrice = Number(opt.price || 0);
+                    const currentSelections = selectedOptions[group.id] || [];
 
-                          return (
-                            <button
-                              type="button"
-                              key={opt.id}
-                              onClick={() => {
-                                if (group.type === 'single') {
-                                  setSelectedOptions((prev) => ({ ...prev, [group.id]: [opt.id] }));
-                                } else {
-                                  const existing = selectedOptions[group.id] || [];
-                                  if (isSelected) {
-                                    setSelectedOptions((prev) => ({
-                                      ...prev,
-                                      [group.id]: existing.filter((id) => id !== opt.id)
-                                    }));
+                    return (
+                      <div key={group.id} className="space-y-2 bg-[#061c16] border border-emerald-800/60 rounded-2xl p-3.5">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-[11px] font-bold text-lime-400 uppercase tracking-wider flex items-center gap-1">
+                            {group.name} {group.required && <span className="text-red-400">*</span>}
+                          </h4>
+                          <span className="text-[9px] text-emerald-300 font-semibold">
+                            {group.type === 'single' ? 'Pick 1' : group.maxSelections ? `Up to ${group.maxSelections}` : 'Multi-select'}
+                          </span>
+                        </div>
+
+                        {group.description && (
+                          <p className="text-[10px] text-emerald-300/80 mb-1">{group.description}</p>
+                        )}
+
+                        <div className="space-y-1.5">
+                          {(group.options || []).map((opt: any) => {
+                            const isSelected = currentSelections.includes(opt.id);
+                            const addPrice = Number(opt.price || 0);
+
+                            return (
+                              <button
+                                type="button"
+                                key={opt.id}
+                                onClick={() => {
+                                  if (group.type === 'single') {
+                                    setSelectedOptions((prev) => ({ ...prev, [group.id]: [opt.id] }));
                                   } else {
-                                    if (group.maxSelections && existing.length >= group.maxSelections) {
-                                      alert(`Maximum ${group.maxSelections} options allowed for ${group.name}.`);
-                                      return;
+                                    const existing = selectedOptions[group.id] || [];
+                                    if (isSelected) {
+                                      setSelectedOptions((prev) => ({
+                                        ...prev,
+                                        [group.id]: existing.filter((id) => id !== opt.id)
+                                      }));
+                                    } else {
+                                      if (group.maxSelections && existing.length >= group.maxSelections) {
+                                        alert(`Maximum ${group.maxSelections} options allowed for ${group.name}.`);
+                                        return;
+                                      }
+                                      setSelectedOptions((prev) => ({
+                                        ...prev,
+                                        [group.id]: [...existing, opt.id]
+                                      }));
                                     }
-                                    setSelectedOptions((prev) => ({
-                                      ...prev,
-                                      [group.id]: [...existing, opt.id]
-                                    }));
                                   }
-                                }
-                              }}
-                              className={`w-full p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
-                                isSelected
-                                  ? 'bg-[#082d22] border-lime-400 text-lime-400 shadow-md'
-                                  : 'bg-[#041913] border-emerald-800/60 text-emerald-200 hover:border-emerald-600'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <div className={`h-4 w-4 rounded-${group.type === 'single' ? 'full' : 'md'} border flex items-center justify-center ${isSelected ? 'border-lime-400 bg-lime-400 text-black' : 'border-emerald-700 bg-black/40'}`}>
-                                  {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                                }}
+                                className={`w-full p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-[#082d22] border-lime-400 text-lime-400 shadow-md'
+                                    : 'bg-[#041913] border-emerald-800/60 text-emerald-200 hover:border-emerald-600'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <div className={`h-4 w-4 rounded-${group.type === 'single' ? 'full' : 'md'} border flex items-center justify-center ${isSelected ? 'border-lime-400 bg-lime-400 text-black' : 'border-emerald-700 bg-black/40'}`}>
+                                    {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                                  </div>
+                                  <span>{opt.name}</span>
                                 </div>
-                                <span>{opt.name}</span>
-                              </div>
-                              <span className="font-extrabold text-[11px] text-lime-400">
-                                {addPrice > 0 ? `+${formatPeso(addPrice)}` : '₱0'}
-                              </span>
-                            </button>
-                          );
-                        })}
+                                <span className="font-extrabold text-[11px] text-lime-400">
+                                  {addPrice > 0 ? `+${formatPeso(addPrice)}` : '₱0'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
 
-            {validationError && (
-              <p className="text-[11px] text-red-400 font-bold text-center bg-red-950/60 border border-red-800 rounded-xl p-2 my-2">
-                ⚠️ {validationError}
-              </p>
-            )}
+              {validationError && (
+                <p className="my-2 rounded-xl border border-red-800 bg-red-950/60 p-2 text-center text-[11px] font-bold text-red-400">
+                  ⚠️ {validationError}
+                </p>
+              )}
 
-            <div className="flex items-center justify-between mt-4 border-t border-emerald-900/60 pt-3">
-              <div className="flex flex-col">
-                <span className="text-[10px] text-emerald-300 uppercase font-bold tracking-wider">Total Price</span>
-                <span className="text-xl font-extrabold text-white">
-                  {formatPeso(calculateUnitPrice() * qty)}
-                </span>
-              </div>
+              {/* Quantity, Add to cart, favorites */}
+              <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+                <div className="flex items-center gap-4 rounded-2xl border border-emerald-800/60 bg-[#07241c] px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => setQty(Math.max(1, qty - 1))}
+                    disabled={qty <= 1}
+                    aria-label="Less"
+                    className="cursor-pointer text-emerald-300 hover:text-white disabled:cursor-default disabled:opacity-40"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="w-5 text-center text-sm font-bold text-white" aria-live="polite">{qty}</span>
+                  <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="cursor-pointer text-emerald-300 hover:text-white">
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
 
-              <div className="flex items-center gap-4 bg-[#07241c] border border-emerald-800/60 rounded-xl px-3 py-1.5">
-                <button
-                  onClick={() => {
-                    if (qty <= 1) setSelected(null);
-                    else setQty(qty - 1);
-                  }}
-                  className="text-emerald-300 hover:text-white cursor-pointer"
+                <Button
+                  onClick={handleAddCustomToCart}
+                  className="min-w-[10rem] flex-1 cursor-pointer rounded-2xl bg-lime-400 px-5 py-6 text-sm font-extrabold text-black shadow-lg transition-all hover:bg-lime-300"
                 >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <span className="text-sm font-bold text-white w-4 text-center">{qty}</span>
-                <button onClick={() => setQty(qty + 1)} className="text-emerald-300 hover:text-white cursor-pointer">
-                  <Plus className="h-4 w-4" />
+                  Add to cart · {formatPeso(calculateUnitPrice() * qty)}
+                </Button>
+
+                {/* Favorites: shown but switched off until it has a database step (nothing is saved yet). */}
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  title="Favorites: coming soon"
+                  aria-label="Add to favorites (coming soon)"
+                  className="flex size-12 items-center justify-center rounded-2xl border border-emerald-800/60 bg-[#07241c] text-emerald-300/60"
+                >
+                  <Heart className="h-5 w-5" />
                 </button>
               </div>
-
-              <Button
-                onClick={handleAddCustomToCart}
-                className="bg-lime-400 hover:bg-lime-500 text-black font-extrabold px-5 py-2.5 text-xs rounded-xl transition-all shadow-lg cursor-pointer"
-              >
-                Add · {formatPeso(calculateUnitPrice() * qty)}
-              </Button>
+              </div>
             </div>
           </DialogContent>
-        )}
+          );
+        })()}
       </Dialog>
 
       {/* SECTION 28: Post-add-to-cart upsell suggestions. */}
