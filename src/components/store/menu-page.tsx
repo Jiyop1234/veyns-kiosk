@@ -571,7 +571,7 @@ export function MenuPage({
               <p className="mt-4 max-w-xl text-base leading-relaxed text-emerald-100/80">{selected.description}</p>
 
               <div className="mt-5 flex items-baseline gap-3">
-                <span className="font-display text-5xl font-extrabold text-lime-400 sm:text-6xl" style={{ textShadow: '0 0 14px rgba(163, 230, 53, 0.6), 0 0 36px rgba(163, 230, 53, 0.3)' }}>{plainPrice(getEffectiveItemPrice(selected))}</span>
+                <span className="font-display text-5xl font-extrabold text-lime-400 sm:text-6xl">{plainPrice(getEffectiveItemPrice(selected))}</span>
                 {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
               </div>
 
