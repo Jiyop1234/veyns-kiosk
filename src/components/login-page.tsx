@@ -430,7 +430,7 @@ export function LoginPage({
       const emailHasError = !!(identifierError || loginFieldError.email || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
       const passwordHasError = !!(passwordError || loginFieldError.password || (loginError && !su && !loginFieldError.email && !loginFieldError.password));
       const fieldClass = (hasError: boolean) =>
-        `w-full rounded-full bg-[#0b3b2d]/80 border py-4 pl-12 pr-12 text-base text-white placeholder:text-emerald-300/70 outline-none transition-colors ${
+        `w-full rounded-full bg-[#082f24]/70 border py-4 pl-12 pr-12 text-base text-white placeholder:text-emerald-300/70 outline-none transition-colors ${
           hasError ? 'border-red-500' : 'border-transparent focus:border-lime-400'
         }`;
       return (
@@ -441,11 +441,10 @@ export function LoginPage({
           {styleTag}
           <form
             onSubmit={handleRegularAuth}
-            className="flex-1 flex flex-col px-5 pt-14"
-            style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
+            className="flex-1 flex flex-col"
           >
-            {/* Title */}
-            <div className="text-center">
+            {/* Title (top ~30% of the screen) */}
+            <div className="text-center px-5 pt-14 pb-8">
               <h1 className="font-display text-3xl font-extrabold leading-tight">
                 {su ? <>Welcome to <span className="text-lime-400">VEYNS.</span></> : <>Hello,<br />Welcome Back!</>}
               </h1>
@@ -454,9 +453,12 @@ export function LoginPage({
               </p>
             </div>
 
-            {/* Panel: Sign Up | Login switch + fields */}
-            <div className="mt-8 rounded-3xl bg-emerald-900/30 border border-emerald-700/30 p-4 space-y-4">
-              <div className="relative flex rounded-full bg-[#0b3b2d] p-1">
+            {/* Green panel (bottom ~70% of the screen): Sign Up | Login switch, fields, and the main button */}
+            <div
+              className="flex-1 min-h-[70dvh] flex flex-col gap-4 rounded-t-[2rem] bg-gradient-to-b from-[#0e5a43] to-[#06281f] border-t border-emerald-400/20 px-5 pt-5"
+              style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+            >
+              <div className="relative flex rounded-full bg-[#082f24]/80 p-1">
                 <div
                   className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-lime-400"
                   style={{ transform: su ? 'translateX(0)' : 'translateX(100%)', transition: 'transform 300ms ease-in-out' }}
@@ -559,9 +561,8 @@ export function LoginPage({
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Pushes the main button to the bottom of the screen */}
+            {/* Pushes the main button to the bottom of the panel */}
             <div className="flex-1 min-h-6" />
             <button
               type="submit"
@@ -570,6 +571,7 @@ export function LoginPage({
             >
               {isSubmitting ? 'Please wait...' : cooldown > 0 ? `Try again in ${cooldown}s` : (su ? 'Create Account' : 'Log Me In')}
             </button>
+            </div>
           </form>
         </div>
       );
