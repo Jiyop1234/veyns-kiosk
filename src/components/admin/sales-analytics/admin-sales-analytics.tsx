@@ -114,7 +114,7 @@ export function AdminSalesAnalytics({ orders, customers, promos, onRefresh, onOp
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 bg-[#020b08]/95 py-3 backdrop-blur md:sticky md:top-0 md:z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="animate-fade-up space-y-3 bg-[#020b08]/95 pb-2 backdrop-blur md:sticky md:top-0 md:z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" style={{ animationDelay: '80ms' }}>
         <AdminSalesCommandBar
           leading={(
             <nav aria-label="Sections" className="flex flex-wrap items-center gap-1 rounded-full bg-white/[0.04] p-1">

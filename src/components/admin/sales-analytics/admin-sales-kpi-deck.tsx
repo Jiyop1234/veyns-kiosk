@@ -33,7 +33,7 @@ export function AdminSalesKpiDeck({ cur, prev, series }: any) {
       {cards.map((c, i) => {
         const Icon = c.icon;
         return (
-          <div key={c.id} className="animate-fade-up flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4" style={{ animationDelay: `${i * 40}ms` }}>
+          <div key={c.id} className="animate-fade-up flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4" style={{ animationDelay: `${160 + i * 40}ms` }}>
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-100/70"><span className={`flex size-7 items-center justify-center rounded-lg ${c.tint}`}><Icon className="size-4" /></span>{c.label}</span>
               <Delta cur={c.delta[0]} prev={c.delta[1]} goodWhenUp={c.goodWhenUp !== false} />
