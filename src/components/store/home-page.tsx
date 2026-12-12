@@ -12,6 +12,7 @@ import { TestimonialsMarquee } from '@/components/store/testimonials-marquee';
 import { LoyaltyCardSection } from '@/components/store/loyalty-card-section';
 import { TheUsual } from '@/components/store/the-usual';
 import { ThankYouSection } from '@/components/store/thank-you-section';
+import { PopularDishes } from '@/components/store/popular-dishes';
 
 export function HomePage({ currentUser, orderHistory, onReviewOrder, onOpenSignUp, onOpenMenu }: { currentUser?: any; orderHistory?: any[]; onReviewOrder?: () => void; onOpenSignUp?: () => void; onOpenMenu?: () => void }) {
   useEffect(() => {
@@ -29,7 +30,8 @@ export function HomePage({ currentUser, orderHistory, onReviewOrder, onOpenSignU
       <LoyaltyCardSection currentUser={currentUser} orderHistory={orderHistory || []} onOpenSignUp={onOpenSignUp} />
       {/* Step 10: shows only for a signed-in customer with 3+ orders and an item in 2+ of them. */}
       <TheUsual orderHistory={orderHistory || []} currentUser={currentUser} onReviewOrder={onReviewOrder} />
-      {/* Step 14C will add the Popular dishes section here (dishes rated 4 stars and above). */}
+      {/* Step 14C: dishes whose reviews average 4 stars or more (hidden when none qualify). */}
+      <PopularDishes onOpenMenu={onOpenMenu} />
       <TestimonialsMarquee />
       <ThankYouSection />
     </>
