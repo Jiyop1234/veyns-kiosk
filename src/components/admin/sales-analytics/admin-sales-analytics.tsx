@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Sales Analytics (Step B9): the Sales Analytics page. Command bar, KPI deck, Revenue Pulse, fulfillment mix, menu, customers, promos and the Boss briefing.
-// Step T3: the filter header is one wide row without a box outline; the date range text moved up beside the section chips.
+// Step T3: the filter header is one wide row without a box outline; the section chips sit in the same row as the filters, and the date range text line was removed.
 // Everything is worked out from the live `orders`, `customers` and `promos` (see admin-sales-math.ts). The filters here change the analytics only. The order transactions list is on the Logs page (administrators only).
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { ShoppingBag, RotateCcw } from 'lucide-react';
@@ -127,7 +127,6 @@ export function AdminSalesAnalytics({ orders, customers, promos, onRefresh, onOp
           compare={compare} setCompare={setCompare} canCompare={!!prevRange} fulfillment={fulfillment} setFulfillment={setFulfillment} fulfillmentOptions={fulfillmentOptions}
           status={status} setStatus={setStatus} onExport={handleExport} onRefresh={handleRefresh} refreshing={refreshing} exportCount={view.cur.length}
         />
-        <p className="text-[11px] text-emerald-100/50">{rangeText}{showPrev ? ' · compared with the period before it' : ''} · {view.cur.length} {view.cur.length === 1 ? 'order' : 'orders'} in view</p>
       </div>
 
       <Guard>
