@@ -440,8 +440,8 @@ export function LoginPage({
             onSubmit={handleRegularAuth}
             className="flex-1 flex flex-col"
           >
-            {/* Title (top ~30% of the screen). Same size in both modes, so it never moves when you switch. */}
-            <div className="flex-1 text-center px-5 pt-14 pb-6">
+            {/* Title: sits 16px above the panel. Same size in both modes, so it never moves when you switch. */}
+            <div className="flex-1 flex flex-col justify-end text-center px-5 pt-14 pb-4">
               <h1 className="font-display text-3xl font-extrabold leading-tight min-h-[4.75rem]">
                 {su ? <>Hello,<br />Welcome to <span className="text-lime-400">VEYNS.</span></> : <>Hello,<br />Welcome Back!</>}
               </h1>
