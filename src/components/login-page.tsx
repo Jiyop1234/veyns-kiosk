@@ -423,7 +423,7 @@ export function LoginPage({
             <div className="veyns-neu-circle hidden md:block absolute -top-32 left-1/4 h-60 w-60" />
             <div className="veyns-neu-circle hidden md:block absolute -bottom-44 -right-10 h-72 w-72" />
             <div className="relative z-10 flex flex-col items-center space-y-4">
-              <img src={veynsSymbol} alt="VEYNS. Symbol" className="h-40 w-40 sm:h-48 sm:w-48 object-contain" />
+              <img src={veynsSymbol} alt="VEYNS. Symbol" className="h-44 w-44 sm:h-60 sm:w-60 object-contain" />
               <h3 className="font-display text-2xl font-extrabold tracking-tight text-white">
                 {isSignUp ? 'WELCOME BACK' : <>WELCOME TO <span className="text-lime-400">VEYNS.</span></>}
               </h3>
