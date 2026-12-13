@@ -189,8 +189,8 @@ export function FeedbackPage({ onBack, currentUser }: { onBack: () => void; curr
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-[#03120d] text-white" style={{ backgroundImage: 'radial-gradient(60rem 28rem at 85% -5%, rgba(163,230,53,0.07), transparent 60%)' }}>
-      {/* top bar: same color and height as the store header */}
-      <div className="sticky top-0 z-10 bg-[#03120d]/95 backdrop-blur">
+      {/* top bar: same color and height as the store header. Step 16G: hidden on phones (the bottom navigation bar is there instead). */}
+      <div className="sticky top-0 z-10 hidden bg-[#03120d]/95 backdrop-blur md:block">
         <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:h-20 sm:px-8">
           <button type="button" onClick={onBack} className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer ${FOCUS}`}>
             <ArrowLeft width={16} height={16} /> Back to menu
@@ -200,7 +200,7 @@ export function FeedbackPage({ onBack, currentUser }: { onBack: () => void; curr
         </div>
       </div>
 
-      <main className="mx-auto max-w-4xl px-4 pb-32 pt-4 sm:px-6 md:pb-16">
+      <main className="mx-auto max-w-4xl px-4 pb-32 pt-6 sm:px-6 md:pb-16 md:pt-4">
         {/* summary row */}
         <section className="animate-fade-up grid items-center gap-6 md:grid-cols-[1.15fr_auto_1.25fr] md:gap-8">
           <div>
