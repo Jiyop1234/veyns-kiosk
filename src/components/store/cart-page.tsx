@@ -16,7 +16,8 @@ export function CartPage({ onCheckout, onBrowseMenu }: { onCheckout: () => void;
   };
 
   return (
-    <section aria-label="Your cart" className="mx-auto w-full max-w-2xl px-4 pb-72 pt-4 sm:px-6 md:pb-12">
+    // Step 16K: the big bottom space (room for the fixed Checkout bar) is only added when there are items, so an empty cart does not scroll.
+    <section aria-label="Your cart" className={`mx-auto w-full max-w-2xl px-4 pt-4 sm:px-6 ${lines.length > 0 ? 'pb-72 md:pb-12' : 'pb-4'}`}>
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-white">Your cart</h1>
