@@ -40,11 +40,8 @@ export function FloatingSupportButton() {
   return (
     <div
       ref={rootRef}
-      className="fixed z-[45] flex flex-col items-end gap-2"
-      style={{
-        right: 'calc(1rem + env(safe-area-inset-right, 0px))',
-        bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
-      }}
+      // Step 16B: on phones the button sits above the bottom navigation bar; from tablet width up it stays in the corner.
+      className="fixed z-[45] flex flex-col items-end gap-2 bottom-[calc(6.25rem+env(safe-area-inset-bottom,0px))] right-[calc(1rem+env(safe-area-inset-right,0px))] md:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
     >
       <ul
         id="support-social-menu"

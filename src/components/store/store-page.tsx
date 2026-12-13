@@ -147,7 +147,7 @@ export function StorePage({
           onOpenHome={goToHome}
           onOpenMenu={goToMenu}
           activeTab={showFeedback ? 'feedback' : page}
-          ordersOpen={showMyOrders}
+          cartOpen={showCart}
         />
         <main className="flex-1">
           {page === 'home' && (

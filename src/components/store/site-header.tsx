@@ -6,11 +6,11 @@
 // Step 8G: after the page scrolls, a soft fade (no hard line) blends the header into the content under it.
 // Step B8: the cart icon always opens the cart drawer (even when empty); the small "cart is empty" note is gone.
 // Step 8H: that fade is only added to the page while scrolled (no permanent invisible layer under the header at the top).
-// Step 16A: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Favorites, Profile) replaces it;
-// the top bar keeps only the cart icon there. Feedback moved into the phone Profile menu. Favorites is a placeholder ("coming soon").
+// Step 16A/16B: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Feedback, Profile) replaces it;
+// the top bar keeps only the cart icon there. On the bar, Orders opens the cart; Order history moved into the phone Profile menu.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
 import React, { useState, useRef, useEffect } from 'react';
-import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, Heart, MessageSquare } from 'lucide-react';
+import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare } from 'lucide-react';
 import { useCart } from '@/lib/cart';
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,7 +36,7 @@ export function SiteHeader({
   onOpenHome,
   onOpenMenu,
   activeTab,
-  ordersOpen
+  cartOpen
 }: {
   onOpenOrders?: () => void;
   onResetMenu?: () => void;
@@ -50,9 +50,9 @@ export function SiteHeader({
   onCloseOverlays?: () => void;
   onOpenHome?: () => void;
   onOpenMenu?: () => void;
-  // Step 16A: which page is showing (highlights the phone bottom bar) and whether the order history is open.
+  // Step 16A: which page is showing (highlights the phone bottom bar) and whether the cart drawer is open.
   activeTab?: 'home' | 'menu' | 'feedback';
-  ordersOpen?: boolean;
+  cartOpen?: boolean;
   // Still passed by store-page but no longer used by the header (the old header did not use them either).
   onOpenLoyalty?: () => void;
   onOpenExtras?: () => void;
@@ -62,7 +62,6 @@ export function SiteHeader({
   const isGuest = !currentUser || currentUser?.type === 'guest';
 
   const [scrolled, setScrolled] = useState(false);
-  const [favNote, setFavNote] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [accountSubmenuOpen, setAccountSubmenuOpen] = useState(false);
 
@@ -103,13 +102,6 @@ export function SiteHeader({
       document.removeEventListener('keydown', onKey);
     };
   }, []);
-
-  // Step 16A: the "Favorites are coming soon" note on the phone bar hides itself after a moment.
-  useEffect(() => {
-    if (!favNote) return;
-    const timer = setTimeout(() => setFavNote(false), 2200);
-    return () => clearTimeout(timer);
-  }, [favNote]);
 
   const closeAll = () => {
     setProfileOpen(false);
@@ -313,11 +305,6 @@ export function SiteHeader({
     </header>
     {/* Step 16A: phone bottom bar (hidden from tablet width up). */}
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-      {favNote && (
-        <div role="status" className="mx-auto mb-2 w-fit rounded-full border border-emerald-800/80 bg-[#051813] px-4 py-2 text-xs font-semibold text-emerald-100 shadow-2xl">
-          Favorites are coming soon
-        </div>
-      )}
       <div className="flex items-center gap-1 rounded-3xl border border-emerald-900/70 bg-[#051813]/95 px-2 py-2 shadow-2xl backdrop-blur">
         <div className="min-w-0 flex-1">
           <button type="button" onClick={goHome} className={tabCls(activeTab === 'home')} aria-current={activeTab === 'home' ? 'page' : undefined}>
@@ -332,22 +319,15 @@ export function SiteHeader({
           </button>
         </div>
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={handleHistory} className={tabCls(!!ordersOpen)}>
+          <button type="button" onClick={handleCart} className={tabCls(!!cartOpen)}>
             <ShoppingBag className="size-5" />
             Orders
           </button>
         </div>
         <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => {
-              closeAll();
-              setFavNote(true);
-            }}
-            className={tabCls(false)}
-          >
-            <Heart className="size-5" />
-            Favorites
+          <button type="button" onClick={openFeedback} className={tabCls(activeTab === 'feedback')} aria-current={activeTab === 'feedback' ? 'page' : undefined}>
+            <MessageSquare className="size-5" />
+            Feedback
           </button>
         </div>
         <div className="relative min-w-0 flex-1" ref={navProfileRef}>
@@ -356,7 +336,6 @@ export function SiteHeader({
             onClick={() => {
               setProfileOpen(!profileOpen);
               setAccountSubmenuOpen(false);
-              setFavNote(false);
             }}
             className={tabCls(profileOpen)}
             aria-haspopup="menu"
@@ -367,8 +346,8 @@ export function SiteHeader({
           </button>
           {profileOpen && (
             <div className="absolute bottom-full right-0 mb-3 w-64 space-y-1 rounded-2xl border border-emerald-800/80 bg-[#051813] p-2 text-xs shadow-2xl" role="menu">
-              <button type="button" onClick={openFeedback} className={ITEM}>
-                <MessageSquare className="size-3.5 text-lime-400" /> Feedback
+              <button type="button" onClick={handleHistory} className={ITEM}>
+                <History className="size-3.5 text-lime-400" /> Order History
               </button>
               <div className="my-1 border-t border-emerald-900/60" />
               {profileMenuContent()}
