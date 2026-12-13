@@ -417,11 +417,14 @@ export function MenuPage({
       {/* SECTION 23: Menu search and category navigation (the account / loyalty buttons that used to sit here are now the Loyalty Card section on the landing page). */}
       {/* Step 14D: the "Exceptional flavors" heading is gone. headRef moved here: it is what starts the card reveal once this bar is on screen. */}
       <div ref={headRef} className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <CategoryTabs
-          tabs={tabs}
-          active={category}
-          onSelect={handleSelectCategory}
-        />
+        {/* Step 16C: on phones the category bar sits in the (empty) header strip at the top and stays there while scrolling; from tablet width up it is unchanged (md:contents removes this wrapper). */}
+        <div className="fixed inset-x-0 top-0 z-[41] flex h-16 items-center bg-[#03120d] px-3 md:contents">
+          <CategoryTabs
+            tabs={tabs}
+            active={category}
+            onSelect={handleSelectCategory}
+          />
+        </div>
 
         <div className="relative w-full lg:max-w-xs">
           <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-300/70" />
