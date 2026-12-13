@@ -141,6 +141,10 @@ export function Checkout({
     );
   }, [nowTimestamp]);
 
+  // Step 16H-FIX: declared here, before the effects below that list it in their dependency arrays.
+  // (It used to be declared much further down; the built site then crashed with "Cannot access ... before initialization" and showed a blank screen.)
+  const [orderPlaced, setOrderPlaced] = useState(false);
+
   // Opening the checkout always starts from the order form, never from an old confirmation screen.
   useLayoutEffect(() => {
     if (open) setOrderPlaced(false);
@@ -377,7 +381,6 @@ export function Checkout({
   const setHistoryList = setOrderHistory;
 
 
-  const [orderPlaced, setOrderPlaced] = useState(false);
   // Refresh this account's redeemed vouchers when the account changes and after every order
   useEffect(() => { void loadMyRedemptions(); }, [currentUser?.authUserId, isGuest, orderPlaced]);
   const [placedOrderDetails, setPlacedOrderDetails] = useState(null);
