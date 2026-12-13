@@ -7,6 +7,7 @@
 // Step 13B: the separate Extras page is gone. Extras is a category inside the menu now (menu-page.tsx).
 // Step 5E-4: the order list is only kept in memory. The old copies in the browser's local and session storage are gone.
 // Step 16A: the header gets activeTab / ordersOpen (phone bottom bar highlight) and the page gets bottom padding on phones so the bar never covers content.
+// Step 16H: a fifth page, 'checkout' (the Order Summary).
 // Step 16E: a fourth page, 'profile' (phone Profile tab).
 // Step 16D: a third page, 'cart' (phone Orders tab).
 // Step 14: two pages, Home and Menu ('page' below). Home = HomePage (welcome, hero, loyalty card, ..., thank-you); Menu = the menu on its own.
@@ -44,13 +45,11 @@ export function StorePage({
   onPasswordRecoveryHandled?: () => void;
 }) {
   // Step 14B: which page is shown.
-  const [page, setPage] = useState<'home' | 'menu' | 'cart' | 'profile'>('home');
+  const [page, setPage] = useState<'home' | 'menu' | 'cart' | 'profile' | 'checkout'>('home');
   // Step 15B: bumped whenever the Menu is asked for, so an open dish page goes back to the menu list.
   const [menuTick, setMenuTick] = useState(0);
   const [showMyOrders, setShowMyOrders] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
-  // The header's cart icon bumps this; StoreData opens checkout when it changes.
-  const [openCheckoutTick, setOpenCheckoutTick] = useState(0);
   const [showCart, setShowCart] = useState(false);
 
   // Account Settings dialog: open flag + which section it should start on.
@@ -124,6 +123,14 @@ export function StorePage({
     setShowCart(false);
     setPage('profile');
   };
+  // Step 16H: the Order Summary (checkout) is its own page, opened from the cart on phone and desktop.
+  const goToCheckout = () => {
+    closeOverlays();
+    setShowCart(false);
+    setPage('checkout');
+  };
+  // Leaving the checkout without ordering goes back to the cart page.
+  const closeCheckout = () => setPage((p) => (p === 'checkout' ? 'cart' : p));
   const goToHome = () => {
     closeOverlays();
     setPage('home');
@@ -164,15 +171,15 @@ export function StorePage({
           onOpenMenu={goToMenu}
           onOpenCartPage={goToCart}
           onOpenProfilePage={goToProfile}
-          activeTab={showFeedback ? 'feedback' : page}
+          activeTab={showFeedback ? 'feedback' : page === 'checkout' ? 'cart' : page}
           cartOpen={showCart}
         />
         <main className="flex-1">
           {page === 'home' && (
-            <HomePage currentUser={currentUser} orderHistory={orderHistory} onReviewOrder={() => setOpenCheckoutTick((t) => t + 1)} onOpenSignUp={onOpenSignUp} onOpenMenu={goToMenu} />
+            <HomePage currentUser={currentUser} orderHistory={orderHistory} onReviewOrder={goToCheckout} onOpenSignUp={onOpenSignUp} onOpenMenu={goToMenu} />
           )}
           {page === 'cart' && (
-            <CartPage onCheckout={() => setOpenCheckoutTick((t) => t + 1)} onBrowseMenu={goToMenu} />
+            <CartPage onCheckout={goToCheckout} onBrowseMenu={goToMenu} />
           )}
           {page === 'profile' && (
             <AccountPage
@@ -193,7 +200,10 @@ export function StorePage({
             currentUser={currentUser}
             onOrderPlacedSuccess={recordOrderForLoyalty}
             onOpenRegister={onOpenSignUp}
-            openCheckoutTick={openCheckoutTick}
+            checkoutOpen={page === 'checkout'}
+            onOpenCheckout={goToCheckout}
+            onCloseCheckout={closeCheckout}
+            onCheckoutFinished={goToMenu}
           />
         </main>
         {/* Step 11: the site footer (rights text, contact, hours); on Home it is the last snap stop after the thank-you screen. */}
@@ -203,7 +213,7 @@ export function StorePage({
         <CartDrawer
           open={showCart}
           onClose={() => setShowCart(false)}
-          onCheckout={() => { setShowCart(false); setOpenCheckoutTick((t) => t + 1); }}
+          onCheckout={goToCheckout}
           onBrowseMenu={() => { setShowCart(false); setShowFeedback(false); goToMenu(); }}
         />
         {showFeedback && <FeedbackPage onBack={() => setShowFeedback(false)} currentUser={currentUser} />}
@@ -215,7 +225,7 @@ export function StorePage({
           setOrderHistory={updateOrderHistory}
         />
         {/* Step 16D: hidden on the cart page so it never covers the Checkout button. */}
-        {page !== 'cart' && <FloatingSupportButton />}
+        {page !== 'cart' && page !== 'checkout' && <FloatingSupportButton />}
         <AccountSettingsDialog
           open={showAccountSettings}
           onClose={() => setShowAccountSettings(false)}

@@ -19,7 +19,7 @@ import { requestCustomerGeocode } from '@/lib/order-geocode';
 import { useTimeSlots, slotHasEnded, slotOrderBlock, isStoreOpenNow, todayKeyManila, useMinuteTick, STORE_OPEN_LABEL } from '@/lib/time-slots';
 
 // SECTION 3: Main ordering experience, including menu browsing, checkout, order history, and loyalty UI.
-export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser, onOrderPlacedSuccess, onOpenRegister, onOpenExtras, openCheckoutTick = 0, showMenu = true, closeDetailTick = 0 }: any) {
+export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser, onOrderPlacedSuccess, onOpenRegister, onOpenExtras, showMenu = true, closeDetailTick = 0, checkoutOpen = false, onOpenCheckout, onCloseCheckout, onCheckoutFinished }: any) {
   // SECTION 4: Cart access and local state for menu browsing, promotions, loyalty, and slot availability.
   const [availablePromos, setAvailablePromos] = useState<any[]>([]);
   const [showLoyaltyModal, setShowLoyaltyModal] = useState(false);
@@ -158,8 +158,12 @@ export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser
     };
   }, []);
 
-  // Checkout open flag. The menu's "Review my order" button and the header reset both go through here.
-  const [showCheckout, setShowCheckout] = useState(false);
+  // Step 16H: the checkout is a page now. StorePage decides when it is open (checkoutOpen) and what closing it means.
+  const showCheckout = checkoutOpen;
+  const setShowCheckout = (v: boolean) => {
+    if (v) { if (onOpenCheckout) onOpenCheckout(); }
+    else if (onCloseCheckout) onCloseCheckout();
+  };
   const handleReviewOrder = () => {
     setShowCheckout(true);
   };
@@ -168,10 +172,6 @@ export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser
       setShowCheckout(false);
     }
   }, [resetKey]);
-  // The header's cart icon asks to open checkout by bumping openCheckoutTick.
-  useEffect(() => {
-    if (openCheckoutTick > 0) setShowCheckout(true);
-  }, [openCheckoutTick]);
 
   // Step 14B: the Menu is its own page. This component stays mounted on every page (checkout, loyalty and promos live here),
   // but the menu itself is only drawn when showMenu is true (the Menu page); on Home it adds no space.
@@ -207,6 +207,7 @@ export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser
       <Checkout
         open={showCheckout}
         onOpenChange={setShowCheckout}
+        onFinished={onCheckoutFinished}
         resetKey={resetKey}
         currentUser={currentUser}
         setOrderHistory={setOrderHistory}

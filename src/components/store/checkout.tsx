@@ -3,12 +3,12 @@
 // Moved out of ordering-counter.tsx. Look and behavior are unchanged.
 // Owns: delivery/pickup, scheduling and slot capacity, the delivery map and fee, promo/voucher codes and discounts,
 // placing the order through the Supabase RPC, and the confirmation screen.
+// Step 16H: the checkout is a full page (Order Summary), no longer a dialog; it is opened from the cart (phone and desktop).
 // Step P14-2: no milestone auto-discount any more. A milestone reward is claimed as a voucher and typed here like any other code.
 // OrderingCounter keeps the data this file only receives as props: the promo list, loyalty stamps, the clock tick, and the open flag.
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { ArrowRight, Camera, Check, CreditCard, Facebook, Instagram, MapPin, Minus, Plus, Search, ShoppingBag, Star, Trash2, Truck, User, History, Award, AlertTriangle, XCircle, Clock, Navigation, Calendar, UserPlus, Ticket, X, PlusCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, Check, CreditCard, Facebook, Instagram, MapPin, Minus, Plus, Search, ShoppingBag, Star, Trash2, Truck, User, History, Award, AlertTriangle, XCircle, Clock, Navigation, Calendar, UserPlus, Ticket, X, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { formatPeso } from '@/lib/menu-data';
 import { getPromoStatus, getPromoEndMs } from '@/lib/promo-campaigns';
 import { useCart } from '@/lib/cart';
@@ -17,6 +17,10 @@ import { supabase } from '@/lib/supabase';
 import { requestCustomerGeocode } from '@/lib/order-geocode';
 import { placeOrder } from '@/lib/place-order';
 import { useTimeSlots, slotHasEnded, slotOrderBlock, isStoreOpenNow, todayKeyManila, useMinuteTick, STORE_OPEN_LABEL } from '@/lib/time-slots';
+
+// Step 16H: the checkout is a full page now (not a dialog). These stand in for the dialog's title and description, with the same look.
+const DialogTitle = ({ className, children }: any) => <h2 className={className}>{children}</h2>;
+const DialogDescription = ({ className, children }: any) => <p className={className}>{children}</p>;
 
 export function Checkout({
   open,
@@ -30,7 +34,8 @@ export function Checkout({
   availablePromos,
   loadPromosFromCloud,
   stamps,
-  loyaltyStatus
+  loyaltyStatus,
+  onFinished
 }: any) {
   const { add, lines, setLineQty, remove, clear, total } = useCart();
   const isGuest = isGuestUser(currentUser);
@@ -140,6 +145,10 @@ export function Checkout({
   useLayoutEffect(() => {
     if (open) setOrderPlaced(false);
   }, [open]);
+  // Step 16H: the confirmation starts at the top of the page.
+  useEffect(() => {
+    if (orderPlaced) window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [orderPlaced]);
 
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromos, setAppliedPromos] = useState<any[]>([]); // Stacking multiple vouchers
@@ -675,7 +684,8 @@ export function Checkout({
   const handleCloseConfirmation = () => {
     clear();
     setOrderPlaced(false);
-    onOpenChange(false);
+    // Step 16H: after the confirmation, go where the page says (the Menu); otherwise just close.
+    if (onFinished) onFinished(); else onOpenChange(false);
     setCustomerName('');
     setCustomerEmail('');
     setCustomerPhone('');
@@ -695,9 +705,11 @@ export function Checkout({
 
   const isStoreClosedForToday = orderType === 'today' && !orderTodayOpen;
 
+  // Step 16H: the Order Summary is its own page. Nothing is drawn unless it is open; the form and vouchers are kept while you go back to the cart.
+  if (!open) return null;
+
   return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md sm:max-w-lg w-full bg-[#03120d] text-white border border-emerald-900/80 shadow-2xl p-4 sm:p-6 rounded-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <section aria-label="Order summary" className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 text-white sm:px-6">
           {orderPlaced && placedOrderDetails ? (
             <div className="py-4 text-center space-y-4">
               <div className="mx-auto h-14 w-14 bg-lime-400/20 text-lime-400 rounded-full flex items-center justify-center border border-lime-400/50 shadow-lg">
@@ -840,6 +852,13 @@ export function Checkout({
             </div>
           ) : (
             <>
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="mb-3 inline-flex items-center gap-1.5 rounded-full py-1 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" /> Back to cart
+              </button>
               <div className="space-y-1 text-left border-b border-emerald-900/60 pb-3">
                 <DialogTitle className="font-display text-2xl font-extrabold text-white flex items-center gap-2">
                   <ShoppingBag className="h-5 w-5 text-lime-400" /> Order Summary
@@ -849,7 +868,7 @@ export function Checkout({
                 </DialogDescription>
               </div>
 
-              <div className="my-3 space-y-2 max-h-36 overflow-y-auto pr-1">
+              <div className="my-3 space-y-2">
                 {lines.length === 0 ? (
                   <p className="text-xs text-emerald-400/60 text-center py-6">Your cart is currently empty.</p>
                 ) : (
@@ -1437,7 +1456,6 @@ export function Checkout({
               </div>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+      </section>
   );
 }
