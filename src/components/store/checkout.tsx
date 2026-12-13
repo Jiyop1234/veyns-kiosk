@@ -5,6 +5,7 @@
 // placing the order through the Supabase RPC, and the confirmation screen.
 // Step 16H: the checkout is a full page (Order Summary), no longer a dialog; it is opened from the cart (phone and desktop).
 // Step P14-2: no milestone auto-discount any more. A milestone reward is claimed as a voucher and typed here like any other code.
+// Step 16I: the Order Summary page is now three steps (Contact, Delivery, Summary) with a connected progress bar, and a new look (spacing, type and surface rules in the CARD/FIELD constants below).
 // OrderingCounter keeps the data this file only receives as props: the promo list, loyalty stamps, the clock tick, and the open flag.
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ArrowLeft, ArrowRight, Camera, Check, CreditCard, Facebook, Instagram, MapPin, Minus, Plus, Search, ShoppingBag, Star, Trash2, Truck, User, History, Award, AlertTriangle, XCircle, Clock, Navigation, Calendar, UserPlus, Ticket, X, PlusCircle } from 'lucide-react';
@@ -21,6 +22,65 @@ import { useTimeSlots, slotHasEnded, slotOrderBlock, isStoreOpenNow, todayKeyMan
 // Step 16H: the checkout is a full page now (not a dialog). These stand in for the dialog's title and description, with the same look.
 const DialogTitle = ({ className, children }: any) => <h2 className={className}>{children}</h2>;
 const DialogDescription = ({ className, children }: any) => <p className={className}>{children}</p>;
+
+// Step 16I: look of the checkout (one place, so every field and card matches).
+// Spacing uses an 8 / 16 / 24 scale: 8 inside a group, 24 between groups, 16 page margin and card padding.
+// Surfaces: Base #03120d (page) -> Primary #061d16 (cards) -> Elevated #0b2b21 (fields, tiles, rows).
+// Radii are concentric: a card is 24 with 16 padding, so what sits inside it is 8. Buttons outside a card are 16.
+// Colors (60:30:10): dark green is the main color, emerald surfaces and text are the second, lime is only for the main action, the current step, the selection and the total.
+const CARD = 'rounded-[24px] border border-emerald-900/60 bg-[#061d16] p-4';
+const FIELD = 'h-12 w-full rounded-[8px] bg-[#0b2b21] px-4 text-base text-white placeholder:text-emerald-100/40 focus:outline-none focus:border-lime-400 border';
+const LABEL = 'block text-xs font-semibold uppercase tracking-[0.08em] text-emerald-300/80';
+const H2 = 'text-xl font-bold leading-tight tracking-tight text-white';
+const BODY = 'text-sm leading-relaxed text-emerald-100/70';
+const NOTE = 'text-xs leading-relaxed text-emerald-100/60';
+const CTA = 'h-12 w-full rounded-[16px] bg-lime-400 px-4 text-base font-extrabold text-black transition-colors hover:bg-lime-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+const GHOST = 'h-12 rounded-[16px] border border-emerald-800 px-6 text-base font-semibold text-emerald-100 transition-colors hover:border-lime-400/60 cursor-pointer';
+const SMALL_BTN = 'inline-flex h-12 w-full items-center justify-center gap-2 rounded-[8px] border border-emerald-700/80 bg-[#0b2b21] px-4 text-sm font-bold text-emerald-100 transition-colors hover:border-lime-400/60 cursor-pointer';
+const tile = (selected: boolean, disabled = false) =>
+  `min-h-12 rounded-[8px] border px-4 text-sm font-semibold transition-colors ${
+    disabled
+      ? 'cursor-not-allowed border-red-900/60 bg-red-950/30 text-red-300/60'
+      : selected
+      ? 'cursor-pointer border-lime-400 bg-[#0b2b21] text-lime-400'
+      : 'cursor-pointer border-emerald-800/70 bg-[#0b2b21]/50 text-emerald-100 hover:border-lime-400/50'
+  }`;
+
+// Step 16I: the progress bar. Finished steps are joined to the next one by a lime line; tap a finished step to go back to it.
+function CheckoutStepper({ step, maxStep, onGo }: { step: number; maxStep: number; onGo: (n: number) => void }) {
+  const labels = ['Contact', 'Delivery', 'Summary'];
+  return (
+    <nav aria-label="Checkout progress" className="flex items-start">
+      {labels.map((label, i) => {
+        const n = i + 1;
+        const done = n < step;
+        const current = n === step;
+        const reachable = n <= maxStep;
+        return (
+          <React.Fragment key={label}>
+            {i > 0 && <div aria-hidden="true" className={`mt-4 h-0.5 flex-1 rounded-full ${n <= step ? 'bg-lime-400' : 'bg-emerald-800/70'}`} />}
+            <button
+              type="button"
+              disabled={!reachable}
+              onClick={() => onGo(n)}
+              aria-current={current ? 'step' : undefined}
+              className={`flex w-20 flex-col items-center gap-1 ${reachable ? 'cursor-pointer' : 'cursor-default'}`}
+            >
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
+                  done ? 'border-lime-400 bg-lime-400 text-black' : current ? 'border-lime-400 bg-[#0b2b21] text-lime-400' : 'border-emerald-800 bg-[#0b2b21] text-emerald-100/50'
+                }`}
+              >
+                {done ? <Check className="h-4 w-4" /> : n}
+              </span>
+              <span className={`text-xs font-semibold ${current ? 'text-white' : done ? 'text-emerald-100' : 'text-emerald-100/40'}`}>{label}</span>
+            </button>
+          </React.Fragment>
+        );
+      })}
+    </nav>
+  );
+}
 
 export function Checkout({
   open,
@@ -227,6 +287,20 @@ export function Checkout({
       setCustomerEmail('');
     }
   }, [currentUser?.identifier, isGuest]);
+  // Step 16I: which of the three steps is showing, and the furthest one reached (finished steps can be tapped to go back).
+  const [step, setStep] = useState(1);
+  const [maxStep, setMaxStep] = useState(1);
+  // Pick-up name starts as the contact name; once the customer edits it (someone else is picking up) it stops following.
+  const [pickupName, setPickupName] = useState('');
+  const [pickupNameEdited, setPickupNameEdited] = useState(false);
+  useEffect(() => {
+    if (!pickupNameEdited) setPickupName(customerName);
+  }, [customerName, pickupNameEdited]);
+  // Each step starts at the top of the page.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [step]);
+
   const [customerLocation, setCustomerLocation] = useState('');
   const [nearestLandmark, setNearestLandmark] = useState('');
 
@@ -235,6 +309,11 @@ export function Checkout({
   const [deliveryCoordinates, setDeliveryCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [calculatedDeliveryFee, setCalculatedDeliveryFee] = useState<number>(0);
   const [isPinning, setIsPinning] = useState(false);
+  // Step 16I: the address can be filled from the pin. Once the customer types their own address, the pin stops overwriting it.
+  const [addressLoading, setAddressLoading] = useState(false);
+  const [addressFromPin, setAddressFromPin] = useState(false);
+  const addressTouchedRef = useRef(false);
+  const addressRequestRef = useRef(0);
 
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
@@ -265,7 +344,7 @@ export function Checkout({
   };
 
   useEffect(() => {
-    if (open && fulfillment === 'delivery' && isPinning) {
+    if (open && fulfillment === 'delivery' && isPinning && step === 2) {
       if (!window.L) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
@@ -280,16 +359,16 @@ export function Checkout({
         setTimeout(initMap, 100);
       }
     }
-  }, [open, fulfillment, isPinning]);
+  }, [open, fulfillment, isPinning, step]);
 
   // Tear down the map whenever its container leaves the page, so it can be rebuilt cleanly next time.
   useEffect(() => {
-    if (!(open && fulfillment === 'delivery' && isPinning) && mapInstanceRef.current) {
+    if (!(open && fulfillment === 'delivery' && isPinning && step === 2) && mapInstanceRef.current) {
       try { mapInstanceRef.current.remove(); } catch (e) {}
       mapInstanceRef.current = null;
       markerInstanceRef.current = null;
     }
-  }, [open, fulfillment, isPinning]);
+  }, [open, fulfillment, isPinning, step]);
 
   // SECTION 11: Initialize the delivery map and allow customers to choose a delivery location.
   const initMap = () => {
@@ -341,8 +420,31 @@ export function Checkout({
   };
 
   // SECTION 12: Process selected coordinates and calculate delivery costs.
-  // The pin NEVER fills the customer's address: customers type their own address and landmark.
-  // The readable map address is generated on the server and is visible to staff only.
+  // Step 16I: the pin now fills the address box for the customer (they can edit it, and their own typing is never overwritten).
+  // The server still makes its own staff-only map address from the saved pin; that is unchanged.
+  const reverseGeocodeAddress = async (lat: number, lng: number) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const res = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=' + lat + '&lon=' + lng, { signal: ctrl.signal });
+      if (!res.ok) return '';
+      const data = await res.json();
+      const a = data?.address || {};
+      const parts = [a.house_number, a.road, a.neighbourhood || a.suburb || a.quarter, a.village || a.city_district, a.city || a.town || a.municipality]
+        .filter(Boolean)
+        .filter((p: string, i: number, all: string[]) => all.indexOf(p) === i);
+      return parts.length ? parts.join(', ') : String(data?.display_name || '');
+    } catch (e) {
+      return '';
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const handleAddressTyped = (value: string) => {
+    setCustomerLocation(value);
+    addressTouchedRef.current = value.trim() !== '';
+    setAddressFromPin(false);
+  };
   const processSelectedCoordinates = async (lat: number, lng: number) => {
     setDeliveryCoordinates({ lat, lng });
     const dist = calculateDistanceKm(STORE_LAT, STORE_LNG, lat, lng);
@@ -353,6 +455,20 @@ export function Checkout({
     setCalculatedDeliveryFee(fee);
 
     if (geocodeTimeoutRef.current) clearTimeout(geocodeTimeoutRef.current);
+
+    // Fill the address from the pin, unless the customer already typed their own.
+    if (!addressTouchedRef.current) {
+      const requestId = ++addressRequestRef.current;
+      setAddressLoading(true);
+      const text = await reverseGeocodeAddress(lat, lng);
+      if (requestId === addressRequestRef.current) {
+        setAddressLoading(false);
+        if (text && !addressTouchedRef.current) {
+          setCustomerLocation(text);
+          setAddressFromPin(true);
+        }
+      }
+    }
   };
 
   const handleUseCurrentGPS = () => {
@@ -401,9 +517,9 @@ export function Checkout({
   const getMissingFields = () => {
     const m: string[] = [];
     if (!String(customerName || '').trim()) m.push('customerName');
+    if (!/^\S+@\S+\.\S+$/.test(String(customerEmail || '').trim())) m.push('customerEmail');
+    // Step 16I: the phone number is optional now.
     if (fulfillment === 'delivery') {
-      if (!String(customerEmail || '').trim()) m.push('customerEmail');
-      if (!String(customerPhone || '').trim()) m.push('customerPhone');
       if (deliveryOption === 'our' && !deliveryCoordinates) m.push('deliveryPin');
       if (!String(customerLocation || '').trim()) m.push('customerLocation');
       if (!String(nearestLandmark || '').trim()) m.push('nearestLandmark');
@@ -416,6 +532,43 @@ export function Checkout({
   };
   const errCls = (key: string, normal = 'border-emerald-800/80') =>
     showErrors && getMissingFields().includes(key) ? 'border-red-500 ring-2 ring-red-500/50' : normal;
+  // Step 16I: moving between the three steps. Continue checks only the fields of the step you are leaving.
+  const STEP_FIELDS: Record<number, string[]> = {
+    1: ['customerName', 'customerEmail'],
+    2: ['deliveryPin', 'customerLocation', 'nearestLandmark', 'reservationDate', 'reservationTime', 'todayTimeSlot'],
+  };
+  const stepOfField = (key: string) => (STEP_FIELDS[1].includes(key) ? 1 : 2);
+  const focusField = (key: string) => {
+    setTimeout(() => {
+      const el = document.querySelector('[data-field="' + key + '"]') as any;
+      if (el?.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (el?.focus && key !== 'deliveryPin') { try { el.focus({ preventScroll: true }); } catch {} }
+    }, 80);
+  };
+  const goToStep = (n: number) => {
+    if (n > maxStep) return;
+    setShowErrors(false);
+    setStep(n);
+  };
+  const goNext = (from: number) => {
+    const missing = getMissingFields().filter((k) => STEP_FIELDS[from].includes(k));
+    if (missing.includes('reservationTime') || missing.includes('todayTimeSlot')) {
+      setShowErrors(true);
+      alert(SLOT_FULL_MSG);
+      void loadSlotCapacities();
+      return;
+    }
+    if (missing.length > 0) {
+      setShowErrors(true);
+      focusField(missing[0]);
+      return;
+    }
+    setShowErrors(false);
+    setStep(from + 1);
+    setMaxStep((m) => Math.max(m, from + 1));
+  };
+  // Who the order is for: the contact name, or the pick-up person when it is a pick up.
+  const recipientName = fulfillment === 'pickup' ? (pickupName.trim() || customerName.trim()) : customerName.trim();
   const saveOrderToHistory = async (newOrder: any) => {
     // Calculate total quantity of bowls ordered across all cart lines
     const totalBowlsCount = lines.reduce((sum, line) => sum + (line.qty || 1), 0);
@@ -625,17 +778,15 @@ export function Checkout({
     const missing = getMissingFields();
     if (missing.includes('reservationTime') || missing.includes('todayTimeSlot')) {
       setShowErrors(true);
+      setStep(2);
       alert(SLOT_FULL_MSG);
       void loadSlotCapacities();
       return;
     }
     if (missing.length > 0) {
       setShowErrors(true);
-      setTimeout(() => {
-        const el = document.querySelector('[data-field="' + missing[0] + '"]') as any;
-        if (el?.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        if (el?.focus && missing[0] !== 'deliveryPin') { try { el.focus({ preventScroll: true }); } catch {} }
-      }, 50);
+      setStep(stepOfField(missing[0])); // jump back to the step that has the problem
+      focusField(missing[0]);
       return;
     }
     if (orderType === 'today' && !orderTodayOpen) {
@@ -649,8 +800,8 @@ export function Checkout({
     const promoCodesList = isGuest ? [] : appliedPromos.map(p => p.code);
     const orderData = {
       orderNumber: 'Pending', accountNickname: isGuest ? 'Guest User' : (currentUser?.name || 'User'),
-      name: customerName || (currentUser ? currentUser.name : 'Valued Customer'),
-      email: fulfillment === 'delivery' ? customerEmail : '', phone: fulfillment === 'delivery' ? customerPhone : '',
+      name: recipientName || (currentUser ? currentUser.name : 'Valued Customer'),
+      email: customerEmail.trim(), phone: customerPhone,
       location: fulfillment === 'delivery' ? customerLocation : 'Pick Up at Store',
       landmark: fulfillment === 'delivery' ? nearestLandmark : 'N/A', fulfillment, deliveryOption,
       orderType, scheduleInfo: scheduleInfoText, deliveryDistanceKm, deliveryFee: rawDeliveryFee,
@@ -694,6 +845,13 @@ export function Checkout({
     setCustomerPhone('');
     setCustomerLocation('');
     setNearestLandmark('');
+    setPickupName('');
+    setPickupNameEdited(false);
+    addressTouchedRef.current = false;
+    setAddressFromPin(false);
+    setStep(1);
+    setMaxStep(1);
+    setShowErrors(false);
     setAppliedPromos([]);
     setPromoInput('');
     setDeliveryDistanceKm(null);
@@ -858,605 +1016,600 @@ export function Checkout({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="mb-3 inline-flex items-center gap-1.5 rounded-full py-1 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer"
+                className="mb-2 inline-flex h-12 items-center gap-2 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" /> Back to cart
               </button>
-              <div className="space-y-1 text-left border-b border-emerald-900/60 pb-3">
-                <DialogTitle className="font-display text-2xl font-extrabold text-white flex items-center gap-2">
-                  <ShoppingBag className="h-5 w-5 text-lime-400" /> Order Summary
-                </DialogTitle>
-                <DialogDescription className="text-xs text-emerald-300/80">
-                  Review your items and complete checkout
-                </DialogDescription>
+
+              <header className="mb-6 space-y-1">
+                <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white">Checkout</h1>
+                <p className={BODY}>Step {step} of 3 · {['Contact info', 'Delivery', 'Order summary'][step - 1]}</p>
+              </header>
+
+              <div className="mb-6">
+                <CheckoutStepper step={step} maxStep={maxStep} onGo={goToStep} />
               </div>
 
-              <div className="my-3 space-y-2">
-                {lines.length === 0 ? (
-                  <p className="text-xs text-emerald-400/60 text-center py-6">Your cart is currently empty.</p>
-                ) : (
-                  lines.map((line) => {
-                    const lineKey = line.lineId || line.id || line.item.id;
-
-                    return (
-                      <div key={lineKey} className="flex items-center justify-between p-2.5 rounded-xl bg-[#061d16] border border-emerald-800/50 text-xs">
-                        <div className="space-y-0.5 flex-1 pr-2">
-                          <h4 className="font-bold text-white">{line.item.name}</h4>
-                          {line.customizationsSummary && (
-                            <p className="text-[10px] text-lime-300 font-mono">↳ {line.customizationsSummary}</p>
-                          )}
-                          <p className="text-[11px] text-lime-400 font-extrabold">
-                            {formatPeso((line.unitPrice ?? line.item.price) * line.qty)}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-2 bg-[#041913] border border-emerald-800/60 rounded-lg px-2 py-1">
-                            <button
-                              onClick={() => {
-                                if (line.qty <= 1) {
-                                  remove(lineKey);
-                                  if (lines.length <= 1) onOpenChange(false);
-                                } else {
-                                  setLineQty(lineKey, line.qty - 1);
-                                }
-                              }}
-                              className="text-emerald-300 hover:text-white cursor-pointer"
-                            >
-                              <Minus className="h-3 w-3" />
-                            </button>
-                            <span className="font-bold text-white w-4 text-center">{line.qty}</span>
-                            <button onClick={() => setLineQty(lineKey, line.qty + 1)} className="text-emerald-300 hover:text-white cursor-pointer">
-                              <Plus className="h-3 w-3" />
-                            </button>
-                          </div>
-                          <button onClick={() => remove(lineKey)} className="text-red-400 hover:text-red-300 p-1 cursor-pointer">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {!isGuest && <div className="space-y-2 pt-2 border-t border-emerald-900/60">
-                <label className="text-[10px] font-bold text-lime-400 uppercase tracking-wider block">Have a Promo Code?</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="e.g. VEYNS2026"
-                    value={promoInput}
-                    onChange={(e) => setPromoInput(e.target.value)}
-                    className="flex-1 bg-[#041913] border border-emerald-800/80 rounded-xl px-3 py-2 text-xs text-white uppercase placeholder:normal-case placeholder:text-emerald-600 focus:outline-none focus:border-lime-400"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleApplyPromo}
-                    className="bg-[#082d22] hover:bg-lime-400 hover:text-black text-lime-400 border border-emerald-700/80 font-extrabold text-xs px-4 rounded-xl transition-all cursor-pointer"
-                  >
-                    Apply
-                  </Button>
-                </div>
-                {promoError && <p className="text-[10px] text-red-400 font-semibold">{promoError}</p>}
-                
-                {appliedPromos.length > 0 && (
-                  <div className="space-y-1.5 pt-1">
-                    <p className="text-[10px] text-lime-400 font-semibold">🎉 Applied Vouchers (Stacked):</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {appliedPromos.map((p) => (
-                        <span key={p.code} className="inline-flex items-center gap-1 bg-[#082a20] border border-lime-400/50 text-lime-300 text-[10px] font-bold px-2.5 py-1 rounded-lg">
-                          {p.code} ({p.targetType === 'delivery' ? 'Delivery Fee' : 'Food Subtotal'} - {p.type === 'peso' ? `₱${p.discountValue}` : `${p.discountValue}%`})
-                          <button type="button" onClick={() => handleRemoveAppliedPromo(p.code)} className="text-lime-400 hover:text-red-400 ml-0.5 cursor-pointer">
-                            <X className="size-3" />
-                          </button>
-                        </span>
-                      ))}
+              {/* ───────────── STEP 1: CONTACT ───────────── */}
+              {step === 1 && (
+                <div className="space-y-6">
+                  <div className={`${CARD} space-y-6`}>
+                    <div className="space-y-1">
+                      <h2 className={H2}>Contact info</h2>
+                      <p className={BODY}>So we can reach you about your order.</p>
                     </div>
-                  </div>
-                )}
 
-                {publicVouchersList.length > 0 && (
-                <div className="space-y-1.5 pt-2">
-                  <span className="text-[10px] font-extrabold text-emerald-300 uppercase tracking-wider flex items-center gap-1">
-                    <Ticket className="size-3 text-lime-400" /> Available Public Vouchers (Click Claim to Stack):
-                  </span>
-                  <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-                    {publicVouchersList.map((promo, pIdx) => {
-                      const isAlreadyApplied = appliedPromos.some(p => p.code.toUpperCase() === promo.code.toUpperCase());
-                      const isUsedByMe = promo.perPersonLimit === 1 && redeemedCodes.includes(String(promo.code).toUpperCase());
-                      const isLimitReached = Boolean(promo.usageLimit) && (promo.usageCount || 0) >= promo.usageLimit;
-
-                      // Calculate real-time countdown using the existing nowTimestamp state
-                      let timeRemainingText = 'Never expires';
-                      let isExpired = false;
-                      const promoEndMs = getPromoEndMs(promo);
-                      if (promoEndMs !== null) {
-                        const diff = promoEndMs - nowTimestamp;
-                        if (diff <= 0) {
-                          timeRemainingText = 'Expired';
-                          isExpired = true;
-                        } else {
-                          const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-                          const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                          const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                          const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-                          timeRemainingText = `${days}d ${hours}h ${minutes}m ${seconds}s`;
-                        }
-                      }
-
-                      return (
-                        <div key={pIdx} className="bg-[#061d16] border border-emerald-800/70 rounded-xl p-2.5 flex items-center justify-between text-xs">
-                          <div className="space-y-0.5">
-                            <span className="font-extrabold text-lime-400 text-xs">{promo.code}</span>
-                            {promo.name && <span className="ml-1.5 text-[10px] font-bold text-white">{promo.name}</span>}
-                            <p className="text-[10px] text-emerald-200">
-                              {promo.targetType === 'delivery' ? 'Delivery Discount: ' : 'Food Discount: '}
-                              {promo.type === 'peso' ? formatPeso(promo.discountValue) + ' OFF' : `${promo.discountValue}% OFF`}
-                            </p>
-                            {promo.minPurchase > 0 && (
-                              <p className="text-[9px] text-emerald-300">Min. order {formatPeso(promo.minPurchase)}</p>
-                            )}
-                            <p className={`text-[9px] font-mono ${isExpired ? 'text-red-400 font-bold' : 'text-amber-300'}`}>
-                              ⏳ {timeRemainingText}
-                            </p>
-                            {isAlreadyApplied && (
-                              <p className="text-[9px] text-lime-300">✓ Stacked and applied.</p>
-                            )}
-                            {isUsedByMe && !isAlreadyApplied && (
-                              <p className="text-[9px] text-amber-300">Already used on this account.</p>
-                            )}
-                            {isLimitReached && !isUsedByMe && (
-                              <p className="text-[9px] text-red-400">Redemption limit reached.</p>
-                            )}
-                          </div>
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={isExpired || isAlreadyApplied || isUsedByMe || isLimitReached}
-                            onClick={() => handleClaimVoucher(promo)}
-                            className={`bg-[#082d22] hover:bg-lime-400 hover:text-black text-lime-400 border border-emerald-700 font-extrabold text-[10px] px-3 py-1 rounded-lg cursor-pointer ${
-                              isExpired ? 'opacity-50 cursor-not-allowed bg-red-950/40 text-red-400 border-red-800 hover:bg-red-950/40 hover:text-red-400' : ''
-                            }`}
-                          >
-                            {isExpired ? 'Expired' : isAlreadyApplied ? 'Applied ✓' : isUsedByMe ? 'Used' : isLimitReached ? 'Unavailable' : 'Claim & Stack'}
-                          </Button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                )}
-              </div>}
-
-              {/* ORDER TYPE SELECTION (Order Today vs Reservation) */}
-              <div className="space-y-2 border-t border-emerald-900/60 pt-3">
-                <h4 className="text-[11px] font-bold text-lime-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-lime-400" /> Order Schedule Type
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    disabled={!orderTodayOpen}
-                    onClick={() => {
-                      if (!orderTodayOpen) {
-                        alert(storeOpenNow ? '⚠️ No more time slots are available today. Please select "Reservation" instead.' : '⚠️ Store is closed! We will be back at 12 NOON. Please select "Reservation" instead.');
-                        return;
-                      }
-                      setOrderType('today');
-                    }}
-                    className={`p-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      !orderTodayOpen
-                        ? 'bg-red-950/40 border-red-900/60 text-red-400/60 opacity-50 cursor-not-allowed'
-                        : orderType === 'today'
-                        ? 'bg-[#082d22] border-lime-400 text-lime-400'
-                        : 'bg-[#061c16] border-emerald-800/60 text-emerald-200'
-                    }`}
-                  >
-                    <Clock className="h-4 w-4 shrink-0" />
-                    {orderTodayOpen ? 'Order Today' : (
-                      <span className="flex flex-col items-center leading-tight">
-                        <span>{storeOpenNow ? 'No slots left today' : 'Order Today · CLOSED'}</span>
-                        {!storeOpenNow && <span className="text-[9px] font-semibold">Be back at {STORE_OPEN_LABEL}</span>}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOrderType('reservation')}
-                    className={`p-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      orderType === 'reservation'
-                        ? 'bg-[#082d22] border-lime-400 text-lime-400'
-                        : 'bg-[#061c16] border-emerald-800/60 text-emerald-200'
-                    }`}
-                  >
-                    <Calendar className="h-4 w-4" /> Reservation (Open)
-                  </button>
-                </div>
-
-                <p className="text-[10px] text-emerald-400/80">⏱ Orders for each time slot close 1 hour before it starts.</p>
-
-                {orderType === 'today' ? (
-                  <div className="bg-[#061c16] border border-emerald-800/60 rounded-xl p-3 space-y-2 text-xs">
-                    <p className="text-[11px] text-emerald-200 font-medium">
-                      {fulfillment === 'delivery' && deliveryOption === 'our'
-                        ? 'Select your preferred personal delivery time slot (live slots checked):'
-                        : fulfillment === 'delivery' && deliveryOption === 'maxim'
-                        ? 'Maxim Courier selected: You can have your order delivered anytime today.'
-                        : 'Pick up today at your convenience.'}
-                    </p>
-
-                    {(fulfillment === 'delivery' && deliveryOption === 'our') || fulfillment === 'pickup' ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        {timeSlots.map((slot) => {
-                          const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-                          const { left: bowlsLeft, full: isFullyBooked, short: isShort } = getSlotStatus(todayKey, slot);
-                          const slotBlock = slotOrderBlock(todayKey, slot, nowTick);
-                          const isPastSlot = slotBlock !== null;
-                          
-                          const isDisabled = isFullyBooked || isShort || isPastSlot;
-                          
-                          return (
-                            <button
-                              key={slot}
-                              type="button"
-                              disabled={isDisabled}
-                              onClick={() => setTodayTimeSlot(slot)}
-                              className={`p-2 rounded-lg border text-[11px] font-bold transition-all flex flex-col items-center justify-between ${
-                                isDisabled
-                                  ? 'bg-red-950/60 border-red-800 text-red-400 opacity-60 cursor-not-allowed'
-                                  : todayTimeSlot === slot
-                                  ? 'bg-lime-400 text-black border-lime-400 shadow-md'
-                                  : 'bg-[#041913] text-emerald-300 border-emerald-800/60 hover:border-lime-400/50'
-                              }`}
-                            >
-                              <span>{slot}</span>
-                              <span className="text-[9px] font-semibold mt-0.5">
-                                {slotBlock === 'ended' ? '⏰ Past' : slotBlock === 'cutoff' ? '🔒 Orders closed (1 hr before)' : isFullyBooked ? '⛔ Fully Booked' : isShort ? `🟡 Only ${bowlsLeft} bowl${bowlsLeft === 1 ? '' : 's'} left (cart has ${cartBowlsNeeded})` : `🟢 Available (${bowlsLeft} bowls)`}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div className="bg-[#061c16] border border-emerald-800/60 rounded-xl p-3 space-y-2.5 text-xs">
-                    <p className="text-[11px] text-lime-400 font-bold">Select Reservation Date & Time:</p>
                     <div className="space-y-2">
-                      <div>
-                        <label className="text-[10px] text-emerald-300 block mb-1">Reservation Date *</label>
-                        <div className="relative">
-                          <div data-field="reservationDate" className={`flex items-center justify-between w-full bg-[#041913] border ${errCls('reservationDate')} rounded-lg p-2.5 text-xs`}>
-                            <span className={reservationDate ? 'text-white font-semibold' : 'text-emerald-500'}>
-                              {reservationDate ? new Date(reservationDate + 'T00:00:00').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'Tap to choose a date'}
-                            </span>
-                            <Calendar className="h-4 w-4 text-lime-400" />
-                          </div>
-                          <input
-                            type="date"
-                            min={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })}
-                            value={reservationDate}
-                            onChange={(e) => setReservationDate(e.target.value)}
-                            onClick={(e) => { try { (e.currentTarget as any).showPicker?.(); } catch {} }}
-                            className="absolute inset-0 h-full w-full opacity-0 cursor-pointer text-base [color-scheme:dark]"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-[10px] text-emerald-300 block mb-1">Time Slot *</label>
-                        <select
-                          value={reservationTime}
-                          onChange={(e) => setReservationTime(e.target.value)}
-                          className="w-full bg-[#041913] border border-emerald-800/80 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-lime-400"
-                        >
-                          {timeSlots.map((slot) => {
-                            const { left: bowlsLeft, full: isFullyBooked, short: isShort } = reservationDate ? getSlotStatus(reservationDate, slot) : { left: DEFAULT_MAX_BOWLS, full: false, short: false };
-                            const slotBlock = reservationDate ? slotOrderBlock(reservationDate, slot, nowTick) : null;
-                            const isPastSlot = slotBlock !== null;
-                            
-                            const isDisabled = isFullyBooked || isShort || isPastSlot;
-                            const labelText = `${slot} ${slotBlock === 'ended' ? '(Past)' : slotBlock === 'cutoff' ? '(Orders closed)' : isFullyBooked ? '(Fully Booked)' : isShort ? `(Only ${bowlsLeft} left - cart has ${cartBowlsNeeded})` : `(Available: ${bowlsLeft} bowls)`}`;
-                            
-                            return (
-                              <option key={slot} value={slot} disabled={isDisabled}>
-                                {labelText}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
+                      <label htmlFor="co-name" className={LABEL}>Customer name</label>
+                      <input
+                        id="co-name"
+                        type="text"
+                        autoComplete="name"
+                        placeholder="Your full name"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        data-field="customerName"
+                        className={`${FIELD} ${errCls('customerName')}`}
+                      />
+                      {showErrors && getMissingFields().includes('customerName') && <p className="text-xs font-semibold text-red-400">Please enter your name.</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                      <label htmlFor="co-email" className={LABEL}>Email</label>
+                      <input
+                        id="co-email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="name@email.com"
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        data-field="customerEmail"
+                        className={`${FIELD} ${errCls('customerEmail')}`}
+                      />
+                      {showErrors && getMissingFields().includes('customerEmail') && <p className="text-xs font-semibold text-red-400">Please enter a valid email address.</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                      <label htmlFor="co-phone" className={LABEL}>Phone number <span className="font-normal normal-case tracking-normal text-emerald-100/50">· Optional</span></label>
+                      <input
+                        id="co-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={11}
+                        autoComplete="tel"
+                        placeholder="09XXXXXXXXX"
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                        data-field="customerPhone"
+                        className={`${FIELD} ${errCls('customerPhone')}`}
+                      />
                     </div>
                   </div>
-                )}
-              </div>
 
-              <div className="space-y-2 border-t border-emerald-900/60 pt-3">
-                <h4 className="text-[11px] font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Truck className="h-3.5 w-3.5 text-lime-400" /> Fulfillment Method (All To-Go)
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFulfillment('delivery')}
-                    className={`p-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      fulfillment === 'delivery'
-                        ? 'bg-[#082d22] border-lime-400 text-lime-400'
-                        : 'bg-[#061c16] border-emerald-800/60 text-emerald-200'
-                    }`}
-                  >
-                    <Truck className="h-4 w-4" /> Delivery
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFulfillment('pickup')}
-                    className={`p-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      fulfillment === 'pickup'
-                        ? 'bg-[#082d22] border-lime-400 text-lime-400'
-                        : 'bg-[#061c16] border-emerald-800/60 text-emerald-200'
-                    }`}
-                  >
-                    <MapPin className="h-4 w-4" /> Pick Up
-                  </button>
+                  <button type="button" onClick={() => goNext(1)} className={CTA}>Continue to delivery</button>
                 </div>
-              </div>
+              )}
 
-              {fulfillment === 'delivery' ? (
-                <div className="space-y-3 bg-[#061d16] border border-emerald-800/60 rounded-2xl p-3.5 my-2 text-xs w-full max-w-full">
-                  <h5 className="font-bold text-lime-400 flex items-center gap-1.5 border-b border-emerald-900/60 pb-2">
-                    <User className="h-3.5 w-3.5" /> Customer Details & Exact Location Pin
-                  </h5>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Customer Name *"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      data-field="customerName" className={`w-full bg-[#041913] border ${errCls('customerName')} rounded-lg p-2 text-white placeholder:text-emerald-500 focus:outline-none focus:border-lime-400`}
-                    />
-                    <input
-                      type="email"
-                      placeholder="Email Address *"
-                      value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
-                      data-field="customerEmail" className={`w-full bg-[#041913] border ${errCls('customerEmail')} rounded-lg p-2 text-white placeholder:text-emerald-500 focus:outline-none focus:border-lime-400`}
-                    />
-                  </div>
-
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={11}
-                    placeholder="Phone Number *"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                    data-field="customerPhone" className={`w-full bg-[#041913] border ${errCls('customerPhone')} rounded-lg p-2 text-white placeholder:text-emerald-500 focus:outline-none focus:border-lime-400`}
-                  />
-
-                  <div className="space-y-2 pt-1">
-                    <div className="flex items-center justify-between">
-                      <label className="font-bold text-lime-400 uppercase tracking-wider text-[10px]">
-                        {deliveryOption === 'our' ? 'Pin on Map (Required)' : 'Pin on Map (Optional)'}
-                      </label>
-                      <button
-                        type="button"
-                        onClick={handleUseCurrentGPS}
-                        className="text-[10px] font-extrabold bg-[#082d22] hover:bg-lime-400 hover:text-black text-lime-400 border border-emerald-700 px-2 py-1 rounded-lg transition-all flex items-center gap-1 cursor-pointer"
-                      >
-                        <Navigation className="size-3" /> Use My GPS
-                      </button>
+              {/* ───────────── STEP 2: DELIVERY ───────────── */}
+              {step === 2 && (
+                <div className="space-y-6">
+                  {/* A. Order today or reservation */}
+                  <div className={`${CARD} space-y-6`}>
+                    <div className="space-y-1">
+                      <h2 className={H2}>When do you want it?</h2>
+                      <p className={NOTE}>Orders for each time slot close 1 hour before it starts.</p>
                     </div>
 
-                    {!isPinning ? (
-                      <Button
-                        type="button"
-                        data-field="deliveryPin"
-                        onClick={() => setIsPinning(true)}
-                        className={`w-full bg-[#04261d] hover:bg-[#063829] text-lime-400 border ${errCls('deliveryPin', 'border-emerald-700')} font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer shadow`}
-                      >
-                        <MapPin className="size-4 text-lime-400" /> {deliveryOption === 'our' ? 'Open Map to Drop Pin (Required)' : 'Open Map to Drop Pin (Optional)'}
-                      </Button>
-                    ) : (
-                      <div className="space-y-2">
-                        <div ref={mapRef} className="w-full h-48 rounded-xl border border-emerald-800 overflow-hidden bg-black/50" />
-                        <p className="text-[10px] text-emerald-300 italic text-center">
-                          💡 Tap the map or drag the marker to your exact delivery spot (or use 'Use My GPS', then adjust the marker). The pin sets your delivery fee. Type your address and landmark yourself below.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {showErrors && getMissingFields().includes('deliveryPin') && (
-                    <p className="text-[11px] font-bold text-red-400">Please pin your delivery location on the map. We need it to calculate your delivery fee.</p>
-                  )}
-
-                  <textarea
-                    rows={2}
-                    placeholder="Complete Delivery Address * (house no., street, barangay, city)"
-                    value={customerLocation}
-                    onChange={(e) => setCustomerLocation(e.target.value)}
-                    data-field="customerLocation" className={`w-full bg-[#041913] border ${errCls('customerLocation')} rounded-lg p-2 text-white placeholder:text-emerald-500 focus:outline-none focus:border-lime-400 resize-none font-mono text-[11px]`}
-                  />
-                  {showErrors && getMissingFields().includes('customerLocation') && (
-                    <p className="text-[11px] font-bold text-red-400">Please type your complete delivery address.</p>
-                  )}
-
-                  <input
-                    type="text"
-                    placeholder="Nearest Landmark * (school, church, store...)"
-                    value={nearestLandmark}
-                    onChange={(e) => setNearestLandmark(e.target.value)}
-                    data-field="nearestLandmark" className={`w-full bg-[#041913] border ${errCls('nearestLandmark')} rounded-lg p-2 text-white placeholder:text-emerald-500 focus:outline-none focus:border-lime-400`}
-                  />
-
-                  {showErrors && getMissingFields().includes('nearestLandmark') && (
-                    <p className="text-[11px] font-bold text-red-400">Please enter your nearest landmark.</p>
-                  )}
-
-                  {deliveryDistanceKm !== null && deliveryOption === 'our' && (
-                    <div className="bg-[#03120d] border border-lime-400/60 rounded-xl p-3 text-xs space-y-1">
-                      <div className="flex justify-between font-bold text-white">
-                        <span>Calculated Distance:</span>
-                        <span className="text-lime-400">{deliveryDistanceKm} km from Store</span>
-                      </div>
-                      <div className="flex justify-between font-bold text-white">
-                        <span>Delivery Fee Rule:</span>
-                        <span className="text-lime-400">
-                          {deliveryDistanceKm < 1 ? 'Free (<1km)' : deliveryDistanceKm <= 2 ? '₱40 Fixed (1-2km)' : `₱40 base + ₱5/km succeeding`}
-                        </span>
-                      </div>
-                      <div className="flex justify-between font-extrabold text-sm pt-1 border-t border-emerald-900/60 text-white">
-                        <span>Delivery Fee Total:</span>
-                        <span className="text-lime-400">{formatPeso(calculatedDeliveryFee)}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {deliveryOption === 'maxim' && (
-                    <div className="bg-[#03120d] border border-amber-400/50 rounded-xl p-3 text-xs text-amber-200">
-                      The delivery fee is set by the Maxim app and paid separately to the rider. The total here is food only.
-                    </div>
-                  )}
-                  <div className="space-y-2 pt-2 border-t border-emerald-900/60">
-                    <label className="font-bold text-lime-400 uppercase tracking-wider text-[10px] block">
-                      Choose Delivery Courier:
-                    </label>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => setDeliveryOption('our')}
-                        className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex flex-col justify-between cursor-pointer ${
-                          deliveryOption === 'our'
-                            ? 'bg-[#082d22] border-lime-400 text-lime-400'
-                            : 'bg-[#041913] border-emerald-800/60 text-emerald-200'
-                        }`}
+                        disabled={!orderTodayOpen}
+                        onClick={() => {
+                          if (!orderTodayOpen) {
+                            alert(storeOpenNow ? '⚠️ No more time slots are available today. Please select "Reservation" instead.' : '⚠️ Store is closed! We will be back at 12 NOON. Please select "Reservation" instead.');
+                            return;
+                          }
+                          setOrderType('today');
+                        }}
+                        className={`${tile(orderType === 'today', !orderTodayOpen)} flex items-center justify-center gap-2`}
                       >
-                        <span>Our Delivery</span>
-                        <span className="text-[10px] opacity-80 font-normal">Calculated by distance & fixed slots</span>
+                        <Clock className="h-4 w-4 shrink-0" />
+                        {orderTodayOpen ? 'Order Today' : (
+                          <span className="flex flex-col items-center leading-tight">
+                            <span>{storeOpenNow ? 'No slots left today' : 'Today · CLOSED'}</span>
+                            {!storeOpenNow && <span className="text-xs font-normal">Back at {STORE_OPEN_LABEL}</span>}
+                          </span>
+                        )}
                       </button>
+                      <button type="button" onClick={() => setOrderType('reservation')} className={`${tile(orderType === 'reservation')} flex items-center justify-center gap-2`}>
+                        <Calendar className="h-4 w-4 shrink-0" /> Reservation
+                      </button>
+                    </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setDeliveryOption('maxim')}
-                        className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex flex-col justify-between cursor-pointer ${
-                          deliveryOption === 'maxim'
-                            ? 'bg-[#082d22] border-lime-400 text-lime-400'
-                            : 'bg-[#041913] border-emerald-800/60 text-emerald-200'
-                        }`}
-                      >
-                        <span>Maxim Courier</span>
-                        <span className="text-[10px] opacity-80 font-normal">Deliver anytime</span>
+                    {orderType === 'today' ? (
+                      <div className="space-y-2">
+                        <p className={BODY}>
+                          {fulfillment === 'delivery' && deliveryOption === 'our'
+                            ? 'Pick your delivery time slot (live availability):'
+                            : fulfillment === 'delivery' && deliveryOption === 'maxim'
+                            ? 'Maxim Courier selected: you can have your order delivered anytime today.'
+                            : 'Pick a time slot for pick up:'}
+                        </p>
+                        {((fulfillment === 'delivery' && deliveryOption === 'our') || fulfillment === 'pickup') && (
+                          <div className="grid grid-cols-2 gap-2" data-field="todayTimeSlot">
+                            {timeSlots.map((slot) => {
+                              const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+                              const { left: bowlsLeft, full: isFullyBooked, short: isShort } = getSlotStatus(todayKey, slot);
+                              const slotBlock = slotOrderBlock(todayKey, slot, nowTick);
+                              const isDisabled = isFullyBooked || isShort || slotBlock !== null;
+                              return (
+                                <button
+                                  key={slot}
+                                  type="button"
+                                  disabled={isDisabled}
+                                  onClick={() => setTodayTimeSlot(slot)}
+                                  className={`${isDisabled ? tile(false, true) : todayTimeSlot === slot ? 'min-h-12 cursor-pointer rounded-[8px] border border-lime-400 bg-lime-400 px-2 text-black' : tile(false)} flex flex-col items-center justify-center gap-1 py-2 text-center`}
+                                >
+                                  <span className="text-sm font-bold">{slot}</span>
+                                  <span className="text-xs font-medium leading-tight">
+                                    {slotBlock === 'ended' ? '⏰ Past' : slotBlock === 'cutoff' ? '🔒 Orders closed (1 hr before)' : isFullyBooked ? '⛔ Fully Booked' : isShort ? `🟡 Only ${bowlsLeft} bowl${bowlsLeft === 1 ? '' : 's'} left (cart has ${cartBowlsNeeded})` : `🟢 Available (${bowlsLeft} bowls)`}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {showErrors && getMissingFields().includes('todayTimeSlot') && <p className="text-xs font-semibold text-red-400">Please choose a time slot that is still available.</p>}
+                      </div>
+                    ) : (
+                      <div className="space-y-6">
+                        <div className="space-y-2">
+                          <span className={LABEL}>Reservation date</span>
+                          <div className="relative">
+                            <div data-field="reservationDate" className={`${FIELD} ${errCls('reservationDate')} flex items-center justify-between`}>
+                              <span className={reservationDate ? 'font-semibold text-white' : 'text-emerald-100/40'}>
+                                {reservationDate ? new Date(reservationDate + 'T00:00:00').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'Tap to choose a date'}
+                              </span>
+                              <Calendar className="h-4 w-4 text-lime-400" />
+                            </div>
+                            <input
+                              type="date"
+                              aria-label="Reservation date"
+                              min={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })}
+                              value={reservationDate}
+                              onChange={(e) => setReservationDate(e.target.value)}
+                              onClick={(e) => { try { (e.currentTarget as any).showPicker?.(); } catch {} }}
+                              className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0 [color-scheme:dark]"
+                            />
+                          </div>
+                          {showErrors && getMissingFields().includes('reservationDate') && <p className="text-xs font-semibold text-red-400">Please choose a reservation date.</p>}
+                        </div>
+                        <div className="space-y-2">
+                          <label htmlFor="co-res-time" className={LABEL}>Time slot</label>
+                          <select
+                            id="co-res-time"
+                            data-field="reservationTime"
+                            value={reservationTime}
+                            onChange={(e) => setReservationTime(e.target.value)}
+                            className={`${FIELD} ${errCls('reservationTime')}`}
+                          >
+                            {timeSlots.map((slot) => {
+                              const { left: bowlsLeft, full: isFullyBooked, short: isShort } = reservationDate ? getSlotStatus(reservationDate, slot) : { left: DEFAULT_MAX_BOWLS, full: false, short: false };
+                              const slotBlock = reservationDate ? slotOrderBlock(reservationDate, slot, nowTick) : null;
+                              const isDisabled = isFullyBooked || isShort || slotBlock !== null;
+                              const labelText = `${slot} ${slotBlock === 'ended' ? '(Past)' : slotBlock === 'cutoff' ? '(Orders closed)' : isFullyBooked ? '(Fully Booked)' : isShort ? `(Only ${bowlsLeft} left - cart has ${cartBowlsNeeded})` : `(Available: ${bowlsLeft} bowls)`}`;
+                              return <option key={slot} value={slot} disabled={isDisabled}>{labelText}</option>;
+                            })}
+                          </select>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* B. Delivery or pick up */}
+                  <div className={`${CARD} space-y-6`}>
+                    <h2 className={H2}>Delivery method</h2>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" onClick={() => setFulfillment('delivery')} className={`${tile(fulfillment === 'delivery')} flex items-center justify-center gap-2`}>
+                        <Truck className="h-4 w-4" /> Delivery
+                      </button>
+                      <button type="button" onClick={() => setFulfillment('pickup')} className={`${tile(fulfillment === 'pickup')} flex items-center justify-center gap-2`}>
+                        <MapPin className="h-4 w-4" /> Pick Up
                       </button>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-3 bg-[#061d16] border border-emerald-800/60 rounded-2xl p-3.5 my-3 text-xs w-full overflow-hidden">
-                  <div className="space-y-1.5">
-                    <h5 className="font-bold text-lime-400 flex items-center gap-1.5">
-                      <User className="h-3.5 w-3.5" /> Pick Up Details
-                    </h5>
-                    <input
-                      type="text"
-                      placeholder="Name of Person Picking Up *"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      data-field="customerName" className={`w-full bg-[#041913] border ${errCls('customerName')} rounded-lg p-2 text-white placeholder:text-emerald-500 focus:outline-none focus:border-lime-400`}
-                    />
-                  </div>
 
-                  <div className="space-y-1 pt-1">
-                    <h5 className="font-bold text-lime-400 flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5" /> Pick Up Location
-                    </h5>
-                    <p className="text-xs font-semibold text-white">
-                      Consuelo Village, Basak, Mandaue City, Cebu 6014
-                    </p>
-                  </div>
+                  {fulfillment === 'delivery' ? (
+                    <div className={`${CARD} space-y-6`}>
+                      <div className="space-y-1">
+                        <h2 className={H2}>Delivery details</h2>
+                        <p className={BODY}>Drop a pin so we can work out your delivery fee.</p>
+                      </div>
 
-                  <div className="w-full h-44 rounded-xl overflow-hidden border border-emerald-800/80 mt-2 bg-[#020b08]">
-                    <iframe
-                      title="Store Pickup Location"
-                      className="w-full h-full border-0"
-                      loading="lazy"
-                      src="https://maps.google.com/maps?q=10.359511%2C%20123.952739&t=&z=16&ie=UTF8&iwloc=&output=embed"
-                    />
+                      {/* a) GPS / map pin */}
+                      <div className="space-y-2">
+                        <span className={LABEL}>{deliveryOption === 'our' ? 'Pin on map (required)' : 'Pin on map (optional)'}</span>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button type="button" onClick={handleUseCurrentGPS} className={SMALL_BTN}>
+                            <Navigation className="h-4 w-4 text-lime-400" /> Use my GPS
+                          </button>
+                          <button
+                            type="button"
+                            data-field="deliveryPin"
+                            onClick={() => setIsPinning((v) => !v)}
+                            className={`${SMALL_BTN} ${errCls('deliveryPin', '')}`}
+                          >
+                            <MapPin className="h-4 w-4 text-lime-400" /> {isPinning ? 'Hide map' : 'Open map'}
+                          </button>
+                        </div>
+                        {isPinning && (
+                          <div className="space-y-2">
+                            <div ref={mapRef} className="h-56 w-full overflow-hidden rounded-[8px] border border-emerald-800 bg-black/50" />
+                            <p className={NOTE}>Tap the map or drag the marker to your exact spot. You can also use my GPS, then adjust the marker.</p>
+                          </div>
+                        )}
+                        {deliveryCoordinates && <p className="text-xs font-semibold text-lime-400">✓ Pin saved{deliveryDistanceKm !== null ? ` · ${deliveryDistanceKm} km from the store` : ''}</p>}
+                        {showErrors && getMissingFields().includes('deliveryPin') && (
+                          <p className="text-xs font-semibold text-red-400">Please pin your delivery location. We need it to calculate your delivery fee.</p>
+                        )}
+                      </div>
+
+                      {/* b) address (filled from the pin when possible) */}
+                      <div className="space-y-2">
+                        <label htmlFor="co-address" className={LABEL}>Complete delivery address</label>
+                        <textarea
+                          id="co-address"
+                          rows={3}
+                          placeholder="House no., street, barangay, city"
+                          value={customerLocation}
+                          onChange={(e) => handleAddressTyped(e.target.value)}
+                          data-field="customerLocation"
+                          className={`${FIELD} ${errCls('customerLocation')} h-auto resize-none py-3 leading-relaxed`}
+                        />
+                        {addressLoading && <p className={NOTE}>Finding the address of your pin…</p>}
+                        {!addressLoading && addressFromPin && <p className={NOTE}>Filled in from your pin. Please check it and add your house number.</p>}
+                        {showErrors && getMissingFields().includes('customerLocation') && <p className="text-xs font-semibold text-red-400">Please type your complete delivery address.</p>}
+                      </div>
+
+                      {/* c) landmark */}
+                      <div className="space-y-2">
+                        <label htmlFor="co-landmark" className={LABEL}>Nearest landmark</label>
+                        <input
+                          id="co-landmark"
+                          type="text"
+                          placeholder="School, church, store…"
+                          value={nearestLandmark}
+                          onChange={(e) => setNearestLandmark(e.target.value)}
+                          data-field="nearestLandmark"
+                          className={`${FIELD} ${errCls('nearestLandmark')}`}
+                        />
+                        {showErrors && getMissingFields().includes('nearestLandmark') && <p className="text-xs font-semibold text-red-400">Please enter your nearest landmark.</p>}
+                      </div>
+
+                      {/* courier */}
+                      <div className="space-y-2">
+                        <span className={LABEL}>Delivery courier</span>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button type="button" onClick={() => setDeliveryOption('our')} className={`${tile(deliveryOption === 'our')} flex flex-col items-start justify-center gap-1 py-2 text-left`}>
+                            <span>Our Delivery</span>
+                            <span className="text-xs font-normal opacity-80">Fee by distance, fixed time slots</span>
+                          </button>
+                          <button type="button" onClick={() => setDeliveryOption('maxim')} className={`${tile(deliveryOption === 'maxim')} flex flex-col items-start justify-center gap-1 py-2 text-left`}>
+                            <span>Maxim Courier</span>
+                            <span className="text-xs font-normal opacity-80">Deliver anytime</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {deliveryDistanceKm !== null && deliveryOption === 'our' && (
+                        <div className="space-y-2 rounded-[8px] border border-lime-400/40 bg-[#0b2b21] p-4 text-sm">
+                          <div className="flex justify-between text-emerald-100/80"><span>Distance</span><span className="font-semibold text-white">{deliveryDistanceKm} km</span></div>
+                          <div className="flex justify-between text-emerald-100/80">
+                            <span>Fee rule</span>
+                            <span className="font-semibold text-white">{deliveryDistanceKm < 1 ? 'Free (<1 km)' : deliveryDistanceKm <= 2 ? '₱40 fixed (1-2 km)' : '₱40 base + ₱5 per km after'}</span>
+                          </div>
+                          <div className="flex justify-between border-t border-emerald-900/60 pt-2 font-bold text-white"><span>Delivery fee</span><span className="text-lime-400">{formatPeso(calculatedDeliveryFee)}</span></div>
+                        </div>
+                      )}
+                      {deliveryOption === 'maxim' && (
+                        <p className="rounded-[8px] border border-amber-400/40 bg-[#0b2b21] p-4 text-sm leading-relaxed text-amber-200">
+                          The delivery fee is set by the Maxim app and paid separately to the rider. The total here is food only.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={`${CARD} space-y-6`}>
+                      <h2 className={H2}>Pick up details</h2>
+                      <div className="space-y-2">
+                        <label htmlFor="co-pickup-name" className={LABEL}>Name of the person picking up</label>
+                        <input
+                          id="co-pickup-name"
+                          type="text"
+                          placeholder={customerName || 'Name of the person'}
+                          value={pickupName}
+                          onChange={(e) => { setPickupName(e.target.value); setPickupNameEdited(true); }}
+                          data-field="pickupName"
+                          className={`${FIELD} ${errCls('pickupName')}`}
+                        />
+                        <p className={NOTE}>Filled in from your contact name. Change it if someone else will pick up.</p>
+                      </div>
+                      <div className="space-y-2">
+                        <span className={LABEL}>Shop location</span>
+                        <p className="text-sm font-semibold leading-relaxed text-white">Consuelo Village, Basak, Mandaue City, Cebu 6014</p>
+                        <div className="h-44 w-full overflow-hidden rounded-[8px] border border-emerald-800/80 bg-[#020b08]">
+                          <iframe
+                            title="Store Pickup Location"
+                            className="h-full w-full border-0"
+                            loading="lazy"
+                            src="https://maps.google.com/maps?q=10.359511%2C%20123.952739&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => goToStep(1)} className={GHOST}>Back</button>
+                    <button type="button" onClick={() => goNext(2)} className={CTA}>Continue to summary</button>
                   </div>
                 </div>
               )}
 
-              <div className="bg-[#061d16] border border-lime-400/40 rounded-xl p-3 text-xs text-emerald-200 my-2 space-y-1">
-                <p className="font-bold text-lime-400 flex items-center gap-1.5">
-                  <CreditCard className="h-3.5 w-3.5" /> Payment Term:
-                </p>
-                <p className="text-white font-semibold">
-                  All payments will be collected <span className="text-lime-400 underline">upon delivery or upon pick up</span> for security and safety to both parties.
-                </p>
-              </div>
-
-              <div className="space-y-2 border-t border-emerald-900/60 pt-3">
-                <div className="flex items-center justify-between text-xs text-emerald-200">
-                  <span>Food Subtotal</span>
-                  <span className="font-bold text-white">{formatPeso(total)}</span>
-                </div>
-
-                {foodDiscountAmount > 0 && (
-                  <div className="flex items-center justify-between text-xs text-amber-400 font-semibold">
-                    <span>Food Promo Discount ({appliedPromos.filter(p => p.targetType !== 'delivery' && p.target_type !== 'delivery' && p.scope !== 'delivery').map(p => p.code).join(', ')})</span>
-                    <span>-{formatPeso(foodDiscountAmount)}</span>
-                  </div>
-                )}
-
-                {fulfillment === 'delivery' && (
-                  <>
-                    <div className="flex items-center justify-between text-xs text-emerald-200">
-                      <span>Delivery Fee {deliveryOption === 'our' && deliveryDistanceKm !== null ? `(${deliveryDistanceKm} km)` : ''}</span>
-                      <span className="font-bold text-white">{deliveryOption === 'maxim' ? 'Paid to Maxim app' : deliveryFeePending ? 'To be confirmed' : formatPeso(rawDeliveryFee)}</span>
-                    </div>
-                    {deliveryFeePending && (
-                      <p className="text-[10px] text-amber-300">No map pin was dropped, so the store will confirm your delivery fee. It is not included in the total yet.</p>
-                    )}
-
-                    {deliveryDiscountAmount > 0 && (
-                      <div className="flex items-center justify-between text-xs text-lime-400 font-semibold">
-                        <span>Delivery Promo Discount ({appliedPromos.filter(p => p.targetType === 'delivery' || p.target_type === 'delivery' || p.scope === 'delivery').map(p => p.code).join(', ')})</span>
-                        <span>-{formatPeso(deliveryDiscountAmount)}</span>
+              {/* ───────────── STEP 3: ORDER SUMMARY ───────────── */}
+              {step === 3 && (
+                <div className="space-y-6">
+                  {/* your order */}
+                  <div className={`${CARD} space-y-4`}>
+                    <h2 className={H2}>Your order</h2>
+                    {lines.length === 0 ? (
+                      <p className={`${BODY} py-4 text-center`}>Your cart is currently empty.</p>
+                    ) : (
+                      <div className="divide-y divide-emerald-900/60">
+                        {lines.map((line) => {
+                          const lineKey = line.lineId || line.id || line.item.id;
+                          return (
+                            <div key={lineKey} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <h3 className="text-base font-bold leading-tight text-white">{line.item.name}</h3>
+                                {line.customizationsSummary && <p className="font-mono text-xs leading-relaxed text-emerald-300/80">↳ {line.customizationsSummary}</p>}
+                                <p className="text-sm font-semibold text-emerald-100">{formatPeso((line.unitPrice ?? line.item.price) * line.qty)}</p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <div className="flex items-center rounded-[8px] bg-[#0b2b21]">
+                                  <button
+                                    type="button"
+                                    aria-label="Decrease quantity"
+                                    onClick={() => {
+                                      if (line.qty <= 1) {
+                                        remove(lineKey);
+                                        if (lines.length <= 1) onOpenChange(false);
+                                      } else {
+                                        setLineQty(lineKey, line.qty - 1);
+                                      }
+                                    }}
+                                    className="flex h-10 w-10 items-center justify-center text-emerald-100 hover:text-white cursor-pointer"
+                                  >
+                                    <Minus className="h-4 w-4" />
+                                  </button>
+                                  <span className="w-6 text-center text-sm font-bold text-white">{line.qty}</span>
+                                  <button
+                                    type="button"
+                                    aria-label="Increase quantity"
+                                    onClick={() => setLineQty(lineKey, line.qty + 1)}
+                                    className="flex h-10 w-10 items-center justify-center text-emerald-100 hover:text-white cursor-pointer"
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </button>
+                                </div>
+                                <button type="button" aria-label="Remove item" onClick={() => { remove(lineKey); if (lines.length <= 1) onOpenChange(false); }} className="flex h-10 w-10 items-center justify-center text-red-400 hover:text-red-300 cursor-pointer">
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
-                  </>
-                )}
+                  </div>
 
-                <div className="flex items-center justify-between text-sm border-t border-emerald-900/40 pt-2">
-                  <span className="font-extrabold text-white">Total Amount Due</span>
-                  <span className="font-extrabold text-lime-400 text-xl">{formatPeso(finalCartTotal)}</span>
+                  {/* promo code */}
+                  {!isGuest && (
+                    <div className={`${CARD} space-y-6`}>
+                      <div className="space-y-2">
+                        <label htmlFor="co-promo" className={LABEL}>Have a promo code?</label>
+                        <div className="flex gap-2">
+                          <input
+                            id="co-promo"
+                            type="text"
+                            placeholder="e.g. VEYNS2026"
+                            value={promoInput}
+                            onChange={(e) => setPromoInput(e.target.value)}
+                            className={`${FIELD} border-emerald-800/80 uppercase placeholder:normal-case`}
+                          />
+                          <button type="button" onClick={handleApplyPromo} className="h-12 shrink-0 rounded-[8px] border border-emerald-700/80 bg-[#0b2b21] px-6 text-sm font-bold text-lime-400 transition-colors hover:bg-lime-400 hover:text-black cursor-pointer">
+                            Apply
+                          </button>
+                        </div>
+                        {promoError && <p className="text-xs font-semibold text-red-400">{promoError}</p>}
+                        {appliedPromos.length > 0 && (
+                          <div className="space-y-2 pt-2">
+                            <p className="text-xs font-semibold text-lime-400">Applied vouchers (stacked)</p>
+                            <div className="flex flex-wrap gap-2">
+                              {appliedPromos.map((p) => (
+                                <span key={p.code} className="inline-flex items-center gap-2 rounded-[8px] border border-lime-400/40 bg-[#0b2b21] py-2 pl-4 pr-2 text-xs font-bold text-lime-300">
+                                  {p.code} ({p.targetType === 'delivery' ? 'Delivery fee' : 'Food'} - {p.type === 'peso' ? `₱${p.discountValue}` : `${p.discountValue}%`})
+                                  <button type="button" aria-label={`Remove ${p.code}`} onClick={() => handleRemoveAppliedPromo(p.code)} className="flex h-8 w-8 items-center justify-center text-lime-400 hover:text-red-400 cursor-pointer">
+                                    <X className="h-4 w-4" />
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {publicVouchersList.length > 0 && (
+                        <div className="space-y-2">
+                          <span className={`${LABEL} flex items-center gap-2`}><Ticket className="h-4 w-4 text-lime-400" /> Available vouchers · tap Claim to stack</span>
+                          <div className="max-h-72 space-y-2 overflow-y-auto">
+                            {publicVouchersList.map((promo, pIdx) => {
+                              const isAlreadyApplied = appliedPromos.some(p => p.code.toUpperCase() === promo.code.toUpperCase());
+                              const isUsedByMe = promo.perPersonLimit === 1 && redeemedCodes.includes(String(promo.code).toUpperCase());
+                              const isLimitReached = Boolean(promo.usageLimit) && (promo.usageCount || 0) >= promo.usageLimit;
+
+                              let timeRemainingText = 'Never expires';
+                              let isExpired = false;
+                              const promoEndMs = getPromoEndMs(promo);
+                              if (promoEndMs !== null) {
+                                const diff = promoEndMs - nowTimestamp;
+                                if (diff <= 0) {
+                                  timeRemainingText = 'Expired';
+                                  isExpired = true;
+                                } else {
+                                  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                                  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                                  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                                  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                                  timeRemainingText = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+                                }
+                              }
+                              const unavailable = isExpired || isAlreadyApplied || isUsedByMe || isLimitReached;
+
+                              return (
+                                <div key={pIdx} className="flex items-center justify-between gap-4 rounded-[8px] bg-[#0b2b21] p-4">
+                                  <div className="min-w-0 space-y-1">
+                                    <p className="text-sm font-bold text-white">{promo.code}{promo.name ? <span className="ml-2 font-medium text-emerald-100/70">{promo.name}</span> : null}</p>
+                                    <p className="text-xs text-emerald-100/80">
+                                      {promo.targetType === 'delivery' ? 'Delivery discount: ' : 'Food discount: '}
+                                      {promo.type === 'peso' ? formatPeso(promo.discountValue) + ' OFF' : `${promo.discountValue}% OFF`}
+                                    </p>
+                                    {promo.minPurchase > 0 && <p className="text-xs text-emerald-100/60">Min. order {formatPeso(promo.minPurchase)}</p>}
+                                    <p className={`font-mono text-xs ${isExpired ? 'font-bold text-red-400' : 'text-amber-300'}`}>⏳ {timeRemainingText}</p>
+                                    {isAlreadyApplied && <p className="text-xs text-lime-300">✓ Stacked and applied.</p>}
+                                    {isUsedByMe && !isAlreadyApplied && <p className="text-xs text-amber-300">Already used on this account.</p>}
+                                    {isLimitReached && !isUsedByMe && <p className="text-xs text-red-400">Redemption limit reached.</p>}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={unavailable}
+                                    onClick={() => handleClaimVoucher(promo)}
+                                    className={`h-12 shrink-0 rounded-[8px] border px-4 text-sm font-bold transition-colors ${
+                                      isExpired
+                                        ? 'cursor-not-allowed border-red-800 bg-red-950/40 text-red-400'
+                                        : unavailable
+                                        ? 'cursor-not-allowed border-emerald-800 text-emerald-100/50'
+                                        : 'cursor-pointer border-emerald-700 text-lime-400 hover:bg-lime-400 hover:text-black'
+                                    }`}
+                                  >
+                                    {isExpired ? 'Expired' : isAlreadyApplied ? 'Applied ✓' : isUsedByMe ? 'Used' : isLimitReached ? 'Unavailable' : 'Claim & Stack'}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* details recap, each with an Edit shortcut */}
+                  <div className={`${CARD} space-y-4`}>
+                    <h2 className={H2}>Your details</h2>
+                    <div className="divide-y divide-emerald-900/60">
+                      <div className="flex items-start justify-between gap-4 py-4 first:pt-0">
+                        <div className="min-w-0 space-y-1">
+                          <span className={LABEL}>Contact</span>
+                          <p className="text-sm font-semibold text-white">{customerName}</p>
+                          <p className="break-all text-sm text-emerald-100/70">{customerEmail}{customerPhone ? ` · ${customerPhone}` : ''}</p>
+                        </div>
+                        <button type="button" onClick={() => goToStep(1)} className="h-10 shrink-0 px-2 text-sm font-bold text-lime-400 cursor-pointer">Edit</button>
+                      </div>
+                      <div className="flex items-start justify-between gap-4 py-4 last:pb-0">
+                        <div className="min-w-0 space-y-1">
+                          <span className={LABEL}>{fulfillment === 'delivery' ? (deliveryOption === 'our' ? 'Our delivery' : 'Maxim delivery') : 'Pick up'}</span>
+                          <p className="text-sm font-semibold text-white">
+                            {orderType === 'today'
+                              ? (fulfillment === 'delivery' && deliveryOption === 'maxim' ? 'Today · anytime' : `Today · ${todayTimeSlot}`)
+                              : `${reservationDate || 'Date not set'} · ${reservationTime}`}
+                          </p>
+                          <p className="text-sm text-emerald-100/70">
+                            {fulfillment === 'delivery' ? `${customerLocation}${nearestLandmark ? ` (near ${nearestLandmark})` : ''}` : `Picked up by ${recipientName}`}
+                          </p>
+                        </div>
+                        <button type="button" onClick={() => goToStep(2)} className="h-10 shrink-0 px-2 text-sm font-bold text-lime-400 cursor-pointer">Edit</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* the numbers */}
+                  <div className={`${CARD} space-y-6`}>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-sm text-emerald-100/80">
+                        <span>Food subtotal</span>
+                        <span className="font-semibold text-white">{formatPeso(total)}</span>
+                      </div>
+                      {foodDiscountAmount > 0 && (
+                        <div className="flex items-center justify-between gap-4 text-sm font-semibold text-amber-400">
+                          <span>Food promo ({appliedPromos.filter(p => p.targetType !== 'delivery' && p.target_type !== 'delivery' && p.scope !== 'delivery').map(p => p.code).join(', ')})</span>
+                          <span>-{formatPeso(foodDiscountAmount)}</span>
+                        </div>
+                      )}
+                      {fulfillment === 'delivery' && (
+                        <>
+                          <div className="flex items-center justify-between text-sm text-emerald-100/80">
+                            <span>Delivery fee {deliveryOption === 'our' && deliveryDistanceKm !== null ? `(${deliveryDistanceKm} km)` : ''}</span>
+                            <span className="font-semibold text-white">{deliveryOption === 'maxim' ? 'Paid to Maxim app' : deliveryFeePending ? 'To be confirmed' : formatPeso(rawDeliveryFee)}</span>
+                          </div>
+                          {deliveryFeePending && <p className="text-xs leading-relaxed text-amber-300">No map pin was dropped, so the store will confirm your delivery fee. It is not included in the total yet.</p>}
+                          {deliveryDiscountAmount > 0 && (
+                            <div className="flex items-center justify-between gap-4 text-sm font-semibold text-lime-400">
+                              <span>Delivery promo ({appliedPromos.filter(p => p.targetType === 'delivery' || p.target_type === 'delivery' || p.scope === 'delivery').map(p => p.code).join(', ')})</span>
+                              <span>-{formatPeso(deliveryDiscountAmount)}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex items-end justify-between border-t border-emerald-900/60 pt-4">
+                      <span className="text-base font-bold text-white">Total amount due</span>
+                      <span className="text-3xl font-extrabold leading-none tracking-tight text-lime-400">{formatPeso(finalCartTotal)}</span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className={LABEL}>Payment method</span>
+                      <div className="flex items-center gap-4 rounded-[8px] border border-lime-400 bg-[#0b2b21] p-4">
+                        <CreditCard className="h-5 w-5 shrink-0 text-lime-400" />
+                        <div className="space-y-1">
+                          <p className="text-sm font-bold text-white">{fulfillment === 'delivery' ? 'Cash on delivery' : 'Cash on pick up'}</p>
+                          <p className={NOTE}>You pay when {fulfillment === 'delivery' ? 'your order arrives' : 'you pick up your order'}.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => goToStep(2)} className={GHOST}>Back</button>
+                      <button
+                        type="button"
+                        disabled={lines.length === 0 || isStoreClosedForToday}
+                        onClick={handleConfirmOrder}
+                        className={CTA.replace('h-12', 'h-14')}
+                      >
+                        {isStoreClosedForToday ? 'Store is closed' : 'Place order'}
+                      </button>
+                    </div>
+                    {showErrors && getMissingFields().length > 0 && (
+                      <p className="text-center text-xs font-semibold text-red-400">Please fix the highlighted fields to continue.</p>
+                    )}
+                    {isStoreClosedForToday && (
+                      <p className="text-center text-xs leading-relaxed text-amber-300">The store is closed, but you can still reserve for tomorrow. Go back to Delivery and choose Reservation.</p>
+                    )}
+                  </div>
                 </div>
-
-                <Button
-                  disabled={lines.length === 0 || isStoreClosedForToday}
-                  onClick={handleConfirmOrder}
-                  className={`w-full font-extrabold py-3 rounded-xl text-sm transition-all shadow-lg cursor-pointer ${
-                    isStoreClosedForToday
-                      ? 'bg-red-950 text-red-300 border border-red-800 opacity-90 cursor-not-allowed hover:bg-red-950'
-                      : 'bg-lime-400 hover:bg-lime-500 text-black'
-                  }`}
-                >
-                  {isStoreClosedForToday ? 'Store is Closed — Will Be Back Later at 12 NOON' : 'Confirm & Place Order'}
-                </Button>
-
-                {showErrors && getMissingFields().length > 0 && (
-                  <p className="text-center text-[11px] text-red-400 font-semibold pt-1">
-                    Please fill in the fields highlighted in red to continue.
-                  </p>
-                )}
-
-                {isStoreClosedForToday && (
-                  <p className="text-center text-[11px] text-amber-300 font-medium pt-1">
-                    💡 <em>Though the store is closed, you can still apply a reservation for tomorrow!</em> Just switch your Order Schedule Type to <strong>Reservation</strong> above.
-                  </p>
-                )}
-              </div>
+              )}
             </>
           )}
       </section>
