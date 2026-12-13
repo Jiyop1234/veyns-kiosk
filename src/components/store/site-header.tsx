@@ -7,7 +7,7 @@
 // Step B8: the cart icon always opens the cart drawer (even when empty); the small "cart is empty" note is gone.
 // Step 8H: that fade is only added to the page while scrolled (no permanent invisible layer under the header at the top).
 // Step 16A/16B: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Feedback, Profile) replaces it;
-// the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart; Order history moved into the phone Profile menu.
+// the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart page (Step 16D); Order history moved into the phone Profile menu.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
 import React, { useState, useRef, useEffect } from 'react';
 import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare } from 'lucide-react';
@@ -35,6 +35,7 @@ export function SiteHeader({
   onCloseOverlays,
   onOpenHome,
   onOpenMenu,
+  onOpenCartPage,
   activeTab,
   cartOpen
 }: {
@@ -50,8 +51,10 @@ export function SiteHeader({
   onCloseOverlays?: () => void;
   onOpenHome?: () => void;
   onOpenMenu?: () => void;
+  // Step 16D: phones: the Orders tab opens the cart as its own page (no drawer).
+  onOpenCartPage?: () => void;
   // Step 16A: which page is showing (highlights the phone bottom bar) and whether the cart drawer is open.
-  activeTab?: 'home' | 'menu' | 'feedback';
+  activeTab?: 'home' | 'menu' | 'cart' | 'feedback';
   cartOpen?: boolean;
   // Still passed by store-page but no longer used by the header (the old header did not use them either).
   onOpenLoyalty?: () => void;
@@ -127,6 +130,13 @@ export function SiteHeader({
   const openFeedback = () => {
     closeAll();
     if (onOpenFeedback) onOpenFeedback();
+  };
+
+  // Step 16D: phone Orders tab: show the cart page.
+  const openCartPage = () => {
+    closeAll();
+    if (onCloseOverlays) onCloseOverlays();
+    if (onOpenCartPage) onOpenCartPage();
   };
 
   // Cart: opens the cart drawer (it shows its own empty state).
@@ -319,7 +329,7 @@ export function SiteHeader({
           </button>
         </div>
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={handleCart} className={tabCls(!!cartOpen)}>
+          <button type="button" onClick={openCartPage} className={tabCls(activeTab === 'cart' || !!cartOpen)} aria-current={activeTab === 'cart' ? 'page' : undefined}>
             <ShoppingBag className="size-5" />
             Orders
           </button>

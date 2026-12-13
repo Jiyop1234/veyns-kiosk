@@ -7,6 +7,7 @@
 // Step 13B: the separate Extras page is gone. Extras is a category inside the menu now (menu-page.tsx).
 // Step 5E-4: the order list is only kept in memory. The old copies in the browser's local and session storage are gone.
 // Step 16A: the header gets activeTab / ordersOpen (phone bottom bar highlight) and the page gets bottom padding on phones so the bar never covers content.
+// Step 16D: a third page, 'cart' (phone Orders tab).
 // Step 14: two pages, Home and Menu ('page' below). Home = HomePage (welcome, hero, loyalty card, ..., thank-you); Menu = the menu on its own.
 // The thank-you screen moved into HomePage. StoreData stays mounted on both pages (checkout, loyalty and promos live there).
 import React, { useState, useEffect } from 'react';
@@ -18,6 +19,7 @@ import { CartProvider } from '@/lib/cart';
 import { AccountSettingsDialog } from '@/components/store/account-settings-dialog';
 import { FeedbackPage } from '@/components/store/feedback-page';
 import { CartDrawer } from '@/components/store/cart-drawer';
+import { CartPage } from '@/components/store/cart-page';
 import { FloatingSupportButton } from '@/components/floating-support-button';
 import { ProfilePage } from '@/components/store/profile-page';
 import { ResetPasswordDialog } from '@/components/login-page';
@@ -40,7 +42,7 @@ export function StorePage({
   onPasswordRecoveryHandled?: () => void;
 }) {
   // Step 14B: which page is shown.
-  const [page, setPage] = useState<'home' | 'menu'>('home');
+  const [page, setPage] = useState<'home' | 'menu' | 'cart'>('home');
   // Step 15B: bumped whenever the Menu is asked for, so an open dish page goes back to the menu list.
   const [menuTick, setMenuTick] = useState(0);
   const [showMyOrders, setShowMyOrders] = useState(false);
@@ -108,6 +110,12 @@ export function StorePage({
     setMenuTick((t) => t + 1);
     setPage('menu');
   };
+  // Step 16D: the cart as a page (phone Orders tab). Tablet and desktop keep the cart drawer.
+  const goToCart = () => {
+    closeOverlays();
+    setShowCart(false);
+    setPage('cart');
+  };
   const goToHome = () => {
     closeOverlays();
     setPage('home');
@@ -146,12 +154,16 @@ export function StorePage({
           onCloseOverlays={closeOverlays}
           onOpenHome={goToHome}
           onOpenMenu={goToMenu}
+          onOpenCartPage={goToCart}
           activeTab={showFeedback ? 'feedback' : page}
           cartOpen={showCart}
         />
         <main className="flex-1">
           {page === 'home' && (
             <HomePage currentUser={currentUser} orderHistory={orderHistory} onReviewOrder={() => setOpenCheckoutTick((t) => t + 1)} onOpenSignUp={onOpenSignUp} onOpenMenu={goToMenu} />
+          )}
+          {page === 'cart' && (
+            <CartPage onCheckout={() => setOpenCheckoutTick((t) => t + 1)} onBrowseMenu={goToMenu} />
           )}
           {/* The menu is drawn only on the Menu page; StoreData itself stays mounted so checkout, loyalty and promos work from both pages. */}
           <StoreData
@@ -184,7 +196,8 @@ export function StorePage({
           orderHistory={orderHistory}
           setOrderHistory={updateOrderHistory}
         />
-        <FloatingSupportButton />
+        {/* Step 16D: hidden on the cart page so it never covers the Checkout button. */}
+        {page !== 'cart' && <FloatingSupportButton />}
         <AccountSettingsDialog
           open={showAccountSettings}
           onClose={() => setShowAccountSettings(false)}
