@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step 16G: extra bottom space on phones so the bottom navigation bar (now shown above this page) never covers the last form fields.
 // Customer Feedback page, redesigned in the style of the new home page (Step B7).
 // Looks changed only: a summary row (average rating and star breakdown from the real counts), a Create post button (plus sign) that opens the same Create a Post dialog,
 // pill filters and softer post cards. Loading, filtering, posting, photos, admin replies and "Load more" are the old code.
@@ -199,7 +200,7 @@ export function FeedbackPage({ onBack, currentUser }: { onBack: () => void; curr
         </div>
       </div>
 
-      <main className="mx-auto max-w-4xl px-4 pb-16 pt-4 sm:px-6">
+      <main className="mx-auto max-w-4xl px-4 pb-32 pt-4 sm:px-6 md:pb-16">
         {/* summary row */}
         <section className="animate-fade-up grid items-center gap-6 md:grid-cols-[1.15fr_auto_1.25fr] md:gap-8">
           <div>

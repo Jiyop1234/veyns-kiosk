@@ -6,6 +6,7 @@
 // Step 8G: after the page scrolls, a soft fade (no hard line) blends the header into the content under it.
 // Step B8: the cart icon always opens the cart drawer (even when empty); the small "cart is empty" note is gone.
 // Step 8H: that fade is only added to the page while scrolled (no permanent invisible layer under the header at the top).
+// Step 16G: the phone bar sits above the Feedback page (z-[41]) so it stays visible there.
 // Step 16A/16B: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Feedback, Profile) replaces it;
 // the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart page (Step 16D) and Profile opens a Profile page (Step 16E); Order history moved into the phone Profile menu.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
@@ -321,7 +322,7 @@ export function SiteHeader({
       )}
     </header>
     {/* Step 16A: phone bottom bar (hidden from tablet width up). */}
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-[41] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
       <div className="flex items-center gap-1 rounded-3xl border border-emerald-900/70 bg-[#051813]/95 px-2 py-2 shadow-2xl backdrop-blur">
         <div className="min-w-0 flex-1">
           <button type="button" onClick={goHome} className={tabCls(activeTab === 'home')} aria-current={activeTab === 'home' ? 'page' : undefined}>
