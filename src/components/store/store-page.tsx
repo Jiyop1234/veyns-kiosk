@@ -6,6 +6,7 @@
 // Step B8: the header's cart icon now opens a cart drawer (cart-drawer.tsx); its Checkout button opens the same checkout as before.
 // Step 13B: the separate Extras page is gone. Extras is a category inside the menu now (menu-page.tsx).
 // Step 5E-4: the order list is only kept in memory. The old copies in the browser's local and session storage are gone.
+// Step 16J: the site footer is drawn on Home only.
 // Step 16A: the header gets activeTab / ordersOpen (phone bottom bar highlight) and the page gets bottom padding on phones so the bar never covers content.
 // Step 16H: a fifth page, 'checkout' (the Order Summary).
 // Step 16E: a fourth page, 'profile' (phone Profile tab).
@@ -207,9 +208,12 @@ export function StorePage({
           />
         </main>
         {/* Step 11: the site footer (rights text, contact, hours); on Home it is the last snap stop after the thank-you screen. */}
-        <div className="veyns-snap-end">
-          <SiteFooter />
-        </div>
+        {/* Step 16J: the footer is only on Home. Menu, Cart, Profile and Checkout have none. */}
+        {page === 'home' && (
+          <div className="veyns-snap-end">
+            <SiteFooter />
+          </div>
+        )}
         <CartDrawer
           open={showCart}
           onClose={() => setShowCart(false)}

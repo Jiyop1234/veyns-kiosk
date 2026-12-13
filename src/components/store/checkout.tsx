@@ -1013,14 +1013,6 @@ export function Checkout({
             </div>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                className="mb-2 inline-flex h-12 items-center gap-2 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" /> Back to cart
-              </button>
-
               <header className="mb-6 space-y-1">
                 <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white">Checkout</h1>
                 <p className={BODY}>Step {step} of 3 · {['Contact info', 'Delivery', 'Order summary'][step - 1]}</p>
