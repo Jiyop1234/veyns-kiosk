@@ -6,9 +6,11 @@
 // Step 8G: after the page scrolls, a soft fade (no hard line) blends the header into the content under it.
 // Step B8: the cart icon always opens the cart drawer (even when empty); the small "cart is empty" note is gone.
 // Step 8H: that fade is only added to the page while scrolled (no permanent invisible layer under the header at the top).
+// Step 16A: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Favorites, Profile) replaces it;
+// the top bar keeps only the cart icon there. Feedback moved into the phone Profile menu. Favorites is a placeholder ("coming soon").
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
 import React, { useState, useRef, useEffect } from 'react';
-import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Menu as MenuIcon, X } from 'lucide-react';
+import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, Heart, MessageSquare } from 'lucide-react';
 import { useCart } from '@/lib/cart';
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,6 +19,7 @@ const scrollBehavior = () => (reducedMotion() ? 'auto' : 'smooth');
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400';
 const LINK = `rounded-full px-4 py-2 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer ${FOCUS}`;
 const ICON_BTN = `relative flex size-10 items-center justify-center rounded-full text-white transition-colors hover:bg-[#0d2e26] hover:text-lime-400 cursor-pointer ${FOCUS}`;
+const tabCls = (active: boolean) => `flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold leading-none transition-colors ${active ? 'bg-lime-400 text-[#03120d]' : 'text-emerald-100/70 hover:text-lime-400'} ${FOCUS}`;
 const ITEM = 'w-full text-left px-3 py-2 rounded-xl text-white hover:bg-[#082d22] hover:text-lime-400 transition-colors flex items-center gap-2 font-semibold cursor-pointer';
 
 export function SiteHeader({
@@ -31,7 +34,9 @@ export function SiteHeader({
   onOpenCart,
   onCloseOverlays,
   onOpenHome,
-  onOpenMenu
+  onOpenMenu,
+  activeTab,
+  ordersOpen
 }: {
   onOpenOrders?: () => void;
   onResetMenu?: () => void;
@@ -45,6 +50,9 @@ export function SiteHeader({
   onCloseOverlays?: () => void;
   onOpenHome?: () => void;
   onOpenMenu?: () => void;
+  // Step 16A: which page is showing (highlights the phone bottom bar) and whether the order history is open.
+  activeTab?: 'home' | 'menu' | 'feedback';
+  ordersOpen?: boolean;
   // Still passed by store-page but no longer used by the header (the old header did not use them either).
   onOpenLoyalty?: () => void;
   onOpenExtras?: () => void;
@@ -54,12 +62,12 @@ export function SiteHeader({
   const isGuest = !currentUser || currentUser?.type === 'guest';
 
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [favNote, setFavNote] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [accountSubmenuOpen, setAccountSubmenuOpen] = useState(false);
 
-  const mobileRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const navProfileRef = useRef<HTMLDivElement>(null);
   const cartRef = useRef<HTMLDivElement>(null);
 
   // A thin line appears under the header only once the page has scrolled.
@@ -74,15 +82,16 @@ export function SiteHeader({
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
-      if (mobileRef.current && !mobileRef.current.contains(t)) setMobileOpen(false);
-      if (profileRef.current && !profileRef.current.contains(t)) {
+      const inProfile =
+        (profileRef.current && profileRef.current.contains(t)) ||
+        (navProfileRef.current && navProfileRef.current.contains(t));
+      if (!inProfile) {
         setProfileOpen(false);
         setAccountSubmenuOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMobileOpen(false);
         setProfileOpen(false);
         setAccountSubmenuOpen(false);
       }
@@ -95,8 +104,14 @@ export function SiteHeader({
     };
   }, []);
 
+  // Step 16A: the "Favorites are coming soon" note on the phone bar hides itself after a moment.
+  useEffect(() => {
+    if (!favNote) return;
+    const timer = setTimeout(() => setFavNote(false), 2200);
+    return () => clearTimeout(timer);
+  }, [favNote]);
+
   const closeAll = () => {
-    setMobileOpen(false);
     setProfileOpen(false);
     setAccountSubmenuOpen(false);
   };
@@ -124,7 +139,6 @@ export function SiteHeader({
 
   // Cart: opens the cart drawer (it shows its own empty state).
   const handleCart = () => {
-    setMobileOpen(false);
     setProfileOpen(false);
     if (onOpenCart) onOpenCart();
   };
@@ -134,86 +148,10 @@ export function SiteHeader({
     if (onOpenOrders) onOpenOrders();
   };
 
-  return (
+  // The profile menu items (shared by the desktop dropdown and the phone bottom bar).
+  const profileMenuContent = () => (
     <>
-    <div aria-hidden="true" className="h-16 sm:h-20" />
-    <header className="fixed inset-x-0 top-0 z-40 bg-[#03120d]">
-      <div className="relative mx-auto grid h-16 max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:h-20 sm:px-8">
-        {/* Left: menu button on phones only (holds Home, Menu, Feedback). */}
-        <div className="col-start-1 flex items-center justify-start" ref={mobileRef}>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(!mobileOpen);
-              setProfileOpen(false);
-            }}
-            className={`${ICON_BTN} md:hidden`}
-            aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={mobileOpen}
-            title="Menu"
-          >
-            {mobileOpen ? <X className="size-5" /> : <MenuIcon className="size-5" />}
-          </button>
-
-          {mobileOpen && (
-            <div className="absolute left-3 top-full mt-1 w-52 rounded-2xl border border-emerald-800/80 bg-[#051813] p-2 text-sm shadow-2xl z-50 md:hidden">
-              <button type="button" onClick={goHome} className={ITEM}>Home</button>
-              <button type="button" onClick={goMenu} className={ITEM}>Menu</button>
-              <button type="button" onClick={openFeedback} className={ITEM}>Feedback</button>
-            </div>
-          )}
-        </div>
-
-        {/* Center: main links (tablet and desktop). */}
-        <nav aria-label="Main" className="col-start-2 hidden items-center gap-1 md:flex">
-          <button type="button" onClick={goHome} className={LINK}>Home</button>
-          <button type="button" onClick={goMenu} className={LINK}>Menu</button>
-          <button type="button" onClick={openFeedback} className={LINK}>Feedback</button>
-        </nav>
-
-        {/* Right: cart, order history, profile. */}
-        <div className="col-start-3 flex items-center justify-end gap-1 sm:gap-2">
-          <div className="relative" ref={cartRef}>
-            <button
-              type="button"
-              onClick={handleCart}
-              className={ICON_BTN}
-              aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart'}
-              title="Cart"
-            >
-              <ShoppingCart className="size-5" />
-              {count > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-lime-400 text-[11px] font-bold text-black">
-                  {count}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <button type="button" onClick={handleHistory} className={ICON_BTN} aria-label="Order history" title="Order history">
-            <History className="size-5" />
-          </button>
-
-          <div className="relative" ref={profileRef}>
-            <button
-              type="button"
-              onClick={() => {
-                setProfileOpen(!profileOpen);
-                setAccountSubmenuOpen(false);
-                setMobileOpen(false);
-              }}
-              className={ICON_BTN}
-              aria-label="Profile"
-              aria-haspopup="menu"
-              aria-expanded={profileOpen}
-              title="Profile"
-            >
-              <User className="size-5" />
-            </button>
-
-            {profileOpen && (
-              <div className="absolute right-0 mt-2 w-64 space-y-1 rounded-2xl border border-emerald-800/80 bg-[#051813] p-2 text-xs shadow-2xl z-50" role="menu">
-                {isGuest ? (
+    {isGuest ? (
                   <>
                     <button
                       type="button"
@@ -299,6 +237,66 @@ export function SiteHeader({
                     </button>
                   </>
                 )}
+    </>
+  );
+
+  return (
+    <>
+    <div aria-hidden="true" className="h-16 sm:h-20" />
+    <header className="fixed inset-x-0 top-0 z-40 bg-[#03120d]">
+      <div className="relative mx-auto grid h-16 max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:h-20 sm:px-8">
+        {/* Left: empty (the phone navigation is the bottom bar now). */}
+        <div className="col-start-1" />
+
+        {/* Center: main links (tablet and desktop). */}
+        <nav aria-label="Main" className="col-start-2 hidden items-center gap-1 md:flex">
+          <button type="button" onClick={goHome} className={LINK}>Home</button>
+          <button type="button" onClick={goMenu} className={LINK}>Menu</button>
+          <button type="button" onClick={openFeedback} className={LINK}>Feedback</button>
+        </nav>
+
+        {/* Right: cart, order history, profile. */}
+        <div className="col-start-3 flex items-center justify-end gap-1 sm:gap-2">
+          <div className="relative" ref={cartRef}>
+            <button
+              type="button"
+              onClick={handleCart}
+              className={ICON_BTN}
+              aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart'}
+              title="Cart"
+            >
+              <ShoppingCart className="size-5" />
+              {count > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-lime-400 text-[11px] font-bold text-black">
+                  {count}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <button type="button" onClick={handleHistory} className={`${ICON_BTN} hidden md:flex`} aria-label="Order history" title="Order history">
+            <History className="size-5" />
+          </button>
+
+          <div className="relative hidden md:block" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileOpen(!profileOpen);
+                setAccountSubmenuOpen(false);
+              }}
+              className={ICON_BTN}
+              aria-label="Profile"
+              aria-haspopup="menu"
+              aria-expanded={profileOpen}
+              title="Profile"
+            >
+              <User className="size-5" />
+            </button>
+
+            {profileOpen && (
+              <div className="absolute right-0 mt-2 w-64 space-y-1 rounded-2xl border border-emerald-800/80 bg-[#051813] p-2 text-xs shadow-2xl z-50" role="menu">
+                {profileMenuContent()}
               </div>
             )}
           </div>
@@ -313,6 +311,72 @@ export function SiteHeader({
         />
       )}
     </header>
+    {/* Step 16A: phone bottom bar (hidden from tablet width up). */}
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+      {favNote && (
+        <div role="status" className="mx-auto mb-2 w-fit rounded-full border border-emerald-800/80 bg-[#051813] px-4 py-2 text-xs font-semibold text-emerald-100 shadow-2xl">
+          Favorites are coming soon
+        </div>
+      )}
+      <div className="flex items-center gap-1 rounded-3xl border border-emerald-900/70 bg-[#051813]/95 px-2 py-2 shadow-2xl backdrop-blur">
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={goHome} className={tabCls(activeTab === 'home')} aria-current={activeTab === 'home' ? 'page' : undefined}>
+            <HomeIcon className="size-5" />
+            Home
+          </button>
+        </div>
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={goMenu} className={tabCls(activeTab === 'menu')} aria-current={activeTab === 'menu' ? 'page' : undefined}>
+            <UtensilsCrossed className="size-5" />
+            Menu
+          </button>
+        </div>
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={handleHistory} className={tabCls(!!ordersOpen)}>
+            <ShoppingBag className="size-5" />
+            Orders
+          </button>
+        </div>
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => {
+              closeAll();
+              setFavNote(true);
+            }}
+            className={tabCls(false)}
+          >
+            <Heart className="size-5" />
+            Favorites
+          </button>
+        </div>
+        <div className="relative min-w-0 flex-1" ref={navProfileRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setProfileOpen(!profileOpen);
+              setAccountSubmenuOpen(false);
+              setFavNote(false);
+            }}
+            className={tabCls(profileOpen)}
+            aria-haspopup="menu"
+            aria-expanded={profileOpen}
+          >
+            <User className="size-5" />
+            Profile
+          </button>
+          {profileOpen && (
+            <div className="absolute bottom-full right-0 mb-3 w-64 space-y-1 rounded-2xl border border-emerald-800/80 bg-[#051813] p-2 text-xs shadow-2xl" role="menu">
+              <button type="button" onClick={openFeedback} className={ITEM}>
+                <MessageSquare className="size-3.5 text-lime-400" /> Feedback
+              </button>
+              <div className="my-1 border-t border-emerald-900/60" />
+              {profileMenuContent()}
+            </div>
+          )}
+        </div>
+      </div>
+    </nav>
     </>
   );
 }

@@ -6,6 +6,7 @@
 // Step B8: the header's cart icon now opens a cart drawer (cart-drawer.tsx); its Checkout button opens the same checkout as before.
 // Step 13B: the separate Extras page is gone. Extras is a category inside the menu now (menu-page.tsx).
 // Step 5E-4: the order list is only kept in memory. The old copies in the browser's local and session storage are gone.
+// Step 16A: the header gets activeTab / ordersOpen (phone bottom bar highlight) and the page gets bottom padding on phones so the bar never covers content.
 // Step 14: two pages, Home and Menu ('page' below). Home = HomePage (welcome, hero, loyalty card, ..., thank-you); Menu = the menu on its own.
 // The thank-you screen moved into HomePage. StoreData stays mounted on both pages (checkout, loyalty and promos live there).
 import React, { useState, useEffect } from 'react';
@@ -129,7 +130,7 @@ export function StorePage({
 
   return (
     <CartProvider>
-      <div className="min-h-screen bg-[#03120d] text-white flex flex-col">
+      <div className="min-h-screen bg-[#03120d] text-white flex flex-col pb-24 md:pb-0">
         <SiteHeader
           onOpenOrders={() => setShowMyOrders(true)}
           onResetMenu={handleResetMenu}
@@ -145,6 +146,8 @@ export function StorePage({
           onCloseOverlays={closeOverlays}
           onOpenHome={goToHome}
           onOpenMenu={goToMenu}
+          activeTab={showFeedback ? 'feedback' : page}
+          ordersOpen={showMyOrders}
         />
         <main className="flex-1">
           {page === 'home' && (
