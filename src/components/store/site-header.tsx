@@ -7,7 +7,7 @@
 // Step B8: the cart icon always opens the cart drawer (even when empty); the small "cart is empty" note is gone.
 // Step 8H: that fade is only added to the page while scrolled (no permanent invisible layer under the header at the top).
 // Step 16A/16B: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Feedback, Profile) replaces it;
-// the top bar keeps only the cart icon there. On the bar, Orders opens the cart; Order history moved into the phone Profile menu.
+// the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart; Order history moved into the phone Profile menu.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
 import React, { useState, useRef, useEffect } from 'react';
 import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare } from 'lucide-react';
@@ -249,7 +249,7 @@ export function SiteHeader({
 
         {/* Right: cart, order history, profile. */}
         <div className="col-start-3 flex items-center justify-end gap-1 sm:gap-2">
-          <div className="relative" ref={cartRef}>
+          <div className="relative hidden md:block" ref={cartRef}>
             <button
               type="button"
               onClick={handleCart}
