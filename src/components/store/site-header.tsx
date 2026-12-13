@@ -7,7 +7,7 @@
 // Step B8: the cart icon always opens the cart drawer (even when empty); the small "cart is empty" note is gone.
 // Step 8H: that fade is only added to the page while scrolled (no permanent invisible layer under the header at the top).
 // Step 16A/16B: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Feedback, Profile) replaces it;
-// the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart page (Step 16D); Order history moved into the phone Profile menu.
+// the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart page (Step 16D) and Profile opens a Profile page (Step 16E); Order history moved into the phone Profile menu.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
 import React, { useState, useRef, useEffect } from 'react';
 import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare } from 'lucide-react';
@@ -36,6 +36,7 @@ export function SiteHeader({
   onOpenHome,
   onOpenMenu,
   onOpenCartPage,
+  onOpenProfilePage,
   activeTab,
   cartOpen
 }: {
@@ -53,8 +54,10 @@ export function SiteHeader({
   onOpenMenu?: () => void;
   // Step 16D: phones: the Orders tab opens the cart as its own page (no drawer).
   onOpenCartPage?: () => void;
+  // Step 16E: phones: the Profile tab opens a Profile page (no dropdown).
+  onOpenProfilePage?: () => void;
   // Step 16A: which page is showing (highlights the phone bottom bar) and whether the cart drawer is open.
-  activeTab?: 'home' | 'menu' | 'cart' | 'feedback';
+  activeTab?: 'home' | 'menu' | 'cart' | 'profile' | 'feedback';
   cartOpen?: boolean;
   // Still passed by store-page but no longer used by the header (the old header did not use them either).
   onOpenLoyalty?: () => void;
@@ -69,7 +72,6 @@ export function SiteHeader({
   const [accountSubmenuOpen, setAccountSubmenuOpen] = useState(false);
 
   const profileRef = useRef<HTMLDivElement>(null);
-  const navProfileRef = useRef<HTMLDivElement>(null);
   const cartRef = useRef<HTMLDivElement>(null);
 
   // A thin line appears under the header only once the page has scrolled.
@@ -84,9 +86,7 @@ export function SiteHeader({
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
-      const inProfile =
-        (profileRef.current && profileRef.current.contains(t)) ||
-        (navProfileRef.current && navProfileRef.current.contains(t));
+      const inProfile = profileRef.current && profileRef.current.contains(t);
       if (!inProfile) {
         setProfileOpen(false);
         setAccountSubmenuOpen(false);
@@ -137,6 +137,13 @@ export function SiteHeader({
     closeAll();
     if (onCloseOverlays) onCloseOverlays();
     if (onOpenCartPage) onOpenCartPage();
+  };
+
+  // Step 16E: phone Profile tab: show the Profile page.
+  const openProfilePage = () => {
+    closeAll();
+    if (onCloseOverlays) onCloseOverlays();
+    if (onOpenProfilePage) onOpenProfilePage();
   };
 
   // Cart: opens the cart drawer (it shows its own empty state).
@@ -340,29 +347,11 @@ export function SiteHeader({
             Feedback
           </button>
         </div>
-        <div className="relative min-w-0 flex-1" ref={navProfileRef}>
-          <button
-            type="button"
-            onClick={() => {
-              setProfileOpen(!profileOpen);
-              setAccountSubmenuOpen(false);
-            }}
-            className={tabCls(profileOpen)}
-            aria-haspopup="menu"
-            aria-expanded={profileOpen}
-          >
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={openProfilePage} className={tabCls(activeTab === 'profile')} aria-current={activeTab === 'profile' ? 'page' : undefined}>
             <User className="size-5" />
             Profile
           </button>
-          {profileOpen && (
-            <div className="absolute bottom-full right-0 mb-3 w-64 space-y-1 rounded-2xl border border-emerald-800/80 bg-[#051813] p-2 text-xs shadow-2xl" role="menu">
-              <button type="button" onClick={handleHistory} className={ITEM}>
-                <History className="size-3.5 text-lime-400" /> Order History
-              </button>
-              <div className="my-1 border-t border-emerald-900/60" />
-              {profileMenuContent()}
-            </div>
-          )}
         </div>
       </div>
     </nav>

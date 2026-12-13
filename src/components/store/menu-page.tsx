@@ -42,6 +42,10 @@ const plainPrice = (n: any) => {
   return Number.isInteger(v) ? String(v) : v.toFixed(2);
 };
 
+// Step 16F: Add to Cart only adds to the cart. The "A little something extra?" popup (and its "Review my order" shortcut to checkout)
+// is switched off; all ordering and checkout now happens from Orders. Set this to true to bring the popup back.
+const SHOW_EXTRAS_POPUP = false;
+
 export function MenuPage({
   resetKey,
   isGuest,
@@ -82,6 +86,13 @@ export function MenuPage({
   const [validationError, setValidationError] = useState('');
   const [showUpsell, setShowUpsell] = useState(false);
   const [addedItemName, setAddedItemName] = useState('');
+  // Step 16F: small confirmation after Add to Cart (hides itself).
+  const [showAddedToast, setShowAddedToast] = useState(false);
+  useEffect(() => {
+    if (!showAddedToast) return;
+    const timer = setTimeout(() => setShowAddedToast(false), 2200);
+    return () => clearTimeout(timer);
+  }, [showAddedToast]);
 
   // Step 15C: these effects used to sit ABOVE the state they read (selected, showUpsell), which crashed the page. They now sit below it.
   // Step 15B: the details page replaces the list on screen. Remember where the list was scrolled, show the page from its top, and go back to the same spot.
@@ -388,7 +399,8 @@ export function MenuPage({
     setAddedItemName(`${qty} × ${selected.name}${summary ? ` (${summary})` : ''}`);
     setSelected(null);
     // Step 13A: no "A little something extra?" popup after adding an extra itself.
-    setShowUpsell(popupItems.length > 0 && !selected.isExtra);
+    setShowUpsell(SHOW_EXTRAS_POPUP && popupItems.length > 0 && !selected.isExtra);
+    setShowAddedToast(true);
   };
 
   // SECTION 18: Upsell quantity helpers and cart quantity updates.
@@ -807,6 +819,17 @@ export function MenuPage({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Step 16F: confirmation after Add to Cart. */}
+      {showAddedToast && (
+        <div
+          role="status"
+          className="fixed left-1/2 z-[46] flex max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-800/80 bg-[#051813] px-4 py-2.5 text-xs font-semibold text-white shadow-2xl bottom-[7rem] md:bottom-6"
+        >
+          <Check className="h-4 w-4 shrink-0 text-lime-400" />
+          <span className="truncate">{addedItemName} added to cart</span>
+        </div>
+      )}
     </>
   );
 }
