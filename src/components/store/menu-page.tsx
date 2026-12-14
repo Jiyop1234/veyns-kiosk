@@ -648,7 +648,7 @@ export function MenuPage({
         const fitScreen = !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
         const fav = isFavorite(selected.id);
         return (
-          <section aria-label={selected.name} className={`mt-1 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[auto_minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
+          <section aria-label={selected.name} className={`-mt-10 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-10.5rem)] grid-rows-[auto_minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
             {/* Phones only: back arrow (top left) and plain heart, no panel (top right). */}
             <div className="-mb-2 flex items-center justify-between md:hidden">
               <button
@@ -757,12 +757,10 @@ export function MenuPage({
                 </div>
                 <div className="flex flex-col items-end" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
                   <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70">Ratings</p>
-                  <span className="mt-2 flex gap-0.5" aria-hidden="true">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <Star key={n} className={`h-5 w-5 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
-                    ))}
+                  <span className="mt-2 flex h-12 items-center gap-1.5 text-base font-bold text-white">
+                    <Star className={`h-5 w-5 ${reviewCount > 0 ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} aria-hidden="true" />
+                    {avg.toFixed(1)}
                   </span>
-                  <span className="mt-1 text-xs text-emerald-100/80"><span className="font-bold text-white">{avg.toFixed(1)}</span> ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
                 </div>
               </div>
 
@@ -901,7 +899,7 @@ export function MenuPage({
 
               {/* Phones only: Total Price (quantity and chosen options included) next to Add to Cart. */}
               <div className="mt-auto flex items-center gap-4 pt-6 md:hidden">
-                <div className="shrink-0">
+                <div className="shrink-0 text-center">
                   <p className="font-display text-3xl font-extrabold leading-none tracking-tight text-lime-400">{plainPrice(calculateUnitPrice() * qty)}</p>
                   <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-emerald-300/70">Total Price</p>
                 </div>
