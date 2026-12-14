@@ -9,6 +9,7 @@
 // Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
 // so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
+// Step 17F: phone spacing under the header is now 12 (store-data.tsx), the dish page adds 4 to make its own 16 top gap, so its one-screen height is 100svh - 13rem.
 // Step 17D: on a phone, a dish WITHOUT options fits the screen (photo takes the free height, no scrolling); a dish WITH options still scrolls.
 // Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
 // Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
@@ -615,7 +616,7 @@ export function MenuPage({
         // Step 17D: no options = the dish page is one phone screen (photo gets the leftover height).
         const fitScreen = !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
         return (
-          <section aria-label={selected.name} className={`grid gap-6 sm:gap-8 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-14rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
+          <section aria-label={selected.name} className={`mt-1 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
             {/* Left: the photo */}
             <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-square self-start'}`}>
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className={`h-full w-full object-cover ${fitScreen ? 'absolute inset-0 md:static' : ''}`} />

@@ -175,8 +175,9 @@ export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser
 
   // Step 14B: the Menu is its own page. This component stays mounted on every page (checkout, loyalty and promos live here),
   // but the menu itself is only drawn when showMenu is true (the Menu page); on Home it adds no space.
+  // Step 17F: on phones the top padding is 12 (not 32): with the ~12 left inside the category strip that makes 24 between the category bar and the search box.
   return (
-    <div className={showMenu ? 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8' : ''}>
+    <div className={showMenu ? 'mx-auto max-w-7xl px-4 pb-8 pt-3 sm:px-6 md:py-8 lg:px-8' : ''}>
       {/* SECTIONS 23, 24, 27, 28: menu search, categories, item cards, customization modal and upsells — moved to store/menu-page.tsx */}
       {showMenu && (
         <MenuPage
