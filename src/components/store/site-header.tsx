@@ -9,8 +9,9 @@
 // Step 16G: the phone bar sits above the Feedback page (z-[41]) so it stays visible there.
 // Step 16A/16B: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Feedback, Profile) replaces it;
 // the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart page (Step 16D) and Profile opens a Profile page (Step 16E); Order history moved into the phone Profile menu.
+// Step 17G: the lime highlight of the phone bottom bar is one shape that slides to the tapped tab and stretches on the way (front edge first, back edge follows), like the menu's category bar.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare } from 'lucide-react';
 import { useCart } from '@/lib/cart';
 
@@ -20,7 +21,9 @@ const scrollBehavior = () => (reducedMotion() ? 'auto' : 'smooth');
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400';
 const LINK = `rounded-full px-4 py-2 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer ${FOCUS}`;
 const ICON_BTN = `relative flex size-10 items-center justify-center rounded-full text-white transition-colors hover:bg-[#0d2e26] hover:text-lime-400 cursor-pointer ${FOCUS}`;
-const tabCls = (active: boolean) => `flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold leading-none transition-colors ${active ? 'bg-lime-400 text-[#03120d]' : 'text-emerald-100/70 hover:text-lime-400'} ${FOCUS}`;
+const tabCls = (active: boolean) => `flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold leading-none transition-colors ${active ? 'text-[#03120d]' : 'text-emerald-100/70 hover:text-lime-400'} ${FOCUS}`;
+// Step 17G: order of the phone bottom bar tabs (decides which way the highlight moves).
+const TAB_KEYS = ['home', 'menu', 'cart', 'feedback', 'profile'];
 const ITEM = 'w-full text-left px-3 py-2 rounded-xl text-white hover:bg-[#082d22] hover:text-lime-400 transition-colors flex items-center gap-2 font-semibold cursor-pointer';
 
 export function SiteHeader({
@@ -106,6 +109,35 @@ export function SiteHeader({
       document.removeEventListener('keydown', onKey);
     };
   }, []);
+
+  // Step 17G: the sliding, stretching highlight of the phone bottom bar. It is measured from the tapped tab; the edge in the direction of travel moves first, the other edge follows 90ms later.
+  const barRef = useRef<HTMLDivElement>(null);
+  const tabWrapRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const prevTabIndex = useRef<number | null>(null);
+  const [pill, setPill] = useState<any>(null);
+  const barActive = activeTab === 'cart' || cartOpen ? 'cart' : activeTab;
+  useLayoutEffect(() => {
+    const measure = (animate: boolean) => {
+      const bar = barRef.current;
+      const el = barActive ? tabWrapRefs.current[barActive] : null;
+      if (!bar || !el) { setPill(null); prevTabIndex.current = null; return; }
+      const index = TAB_KEYS.indexOf(barActive);
+      const previous = prevTabIndex.current;
+      setPill({
+        left: el.offsetLeft,
+        right: bar.clientWidth - el.offsetLeft - el.offsetWidth,
+        top: el.offsetTop,
+        height: el.offsetHeight,
+        movingRight: previous === null ? true : index >= previous,
+        animate: animate && previous !== null && !reducedMotion(),
+      });
+      prevTabIndex.current = index;
+    };
+    measure(true);
+    const onResize = () => measure(false);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [barActive]);
 
   const closeAll = () => {
     setProfileOpen(false);
@@ -323,32 +355,47 @@ export function SiteHeader({
     </header>
     {/* Step 16A: phone bottom bar (hidden from tablet width up). */}
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-[41] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-      <div className="flex items-center gap-1 rounded-3xl border border-emerald-900/70 bg-[#051813]/95 px-2 py-2 shadow-2xl backdrop-blur">
-        <div className="min-w-0 flex-1">
+      <div ref={barRef} className="relative flex items-center gap-1 rounded-3xl border border-emerald-900/70 bg-[#051813]/95 px-2 py-2 shadow-2xl backdrop-blur">
+        {pill && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute rounded-2xl bg-lime-400"
+            style={{
+              left: pill.left,
+              right: pill.right,
+              top: pill.top,
+              height: pill.height,
+              transition: pill.animate
+                ? `left 280ms cubic-bezier(0.3, 0.7, 0.2, 1) ${pill.movingRight ? 90 : 0}ms, right 280ms cubic-bezier(0.3, 0.7, 0.2, 1) ${pill.movingRight ? 0 : 90}ms`
+                : 'none',
+            }}
+          />
+        )}
+        <div ref={(el) => { tabWrapRefs.current.home = el; }} className="relative z-10 min-w-0 flex-1">
           <button type="button" onClick={goHome} className={tabCls(activeTab === 'home')} aria-current={activeTab === 'home' ? 'page' : undefined}>
             <HomeIcon className="size-5" />
             Home
           </button>
         </div>
-        <div className="min-w-0 flex-1">
+        <div ref={(el) => { tabWrapRefs.current.menu = el; }} className="relative z-10 min-w-0 flex-1">
           <button type="button" onClick={goMenu} className={tabCls(activeTab === 'menu')} aria-current={activeTab === 'menu' ? 'page' : undefined}>
             <UtensilsCrossed className="size-5" />
             Menu
           </button>
         </div>
-        <div className="min-w-0 flex-1">
+        <div ref={(el) => { tabWrapRefs.current.cart = el; }} className="relative z-10 min-w-0 flex-1">
           <button type="button" onClick={openCartPage} className={tabCls(activeTab === 'cart' || !!cartOpen)} aria-current={activeTab === 'cart' ? 'page' : undefined}>
             <ShoppingBag className="size-5" />
             Orders
           </button>
         </div>
-        <div className="min-w-0 flex-1">
+        <div ref={(el) => { tabWrapRefs.current.feedback = el; }} className="relative z-10 min-w-0 flex-1">
           <button type="button" onClick={openFeedback} className={tabCls(activeTab === 'feedback')} aria-current={activeTab === 'feedback' ? 'page' : undefined}>
             <MessageSquare className="size-5" />
             Feedback
           </button>
         </div>
-        <div className="min-w-0 flex-1">
+        <div ref={(el) => { tabWrapRefs.current.profile = el; }} className="relative z-10 min-w-0 flex-1">
           <button type="button" onClick={openProfilePage} className={tabCls(activeTab === 'profile')} aria-current={activeTab === 'profile' ? 'page' : undefined}>
             <User className="size-5" />
             Profile

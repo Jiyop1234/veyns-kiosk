@@ -194,6 +194,7 @@ export function StorePage({
           {/* The menu is drawn only on the Menu page; StoreData itself stays mounted so checkout, loyalty and promos work from both pages. */}
           <StoreData
             showMenu={page === 'menu'}
+            menuCovered={showFeedback}
             closeDetailTick={menuTick}
             orderHistory={orderHistory}
             setOrderHistory={updateOrderHistory}

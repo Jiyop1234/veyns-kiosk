@@ -9,6 +9,7 @@
 // Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
 // so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
+// Step 17G: while the Feedback page is open over the menu (covered), the phone category strip is hidden so it no longer shows on top of Feedback.
 // Step 18: working hearts. Tapping a heart (menu card on phones, dish page everywhere) turns it red and fills it; both places share the same list (lib/favorites.ts).
 // Step 17F: phone spacing under the header is now 12 (store-data.tsx), the dish page adds 4 to make its own 16 top gap, so its one-screen height is 100svh - 13rem.
 // Step 17D: on a phone, a dish WITHOUT options fits the screen (photo takes the free height, no scrolling); a dish WITH options still scrolls.
@@ -62,7 +63,8 @@ export function MenuPage({
   onOpenExtras,
   onReviewOrder,
   closeDetailTick = 0,
-  favoritesUserId = null
+  favoritesUserId = null,
+  covered = false
 }: {
   resetKey?: number;
   isGuest: boolean;
@@ -73,6 +75,7 @@ export function MenuPage({
   onReviewOrder: () => void;
   closeDetailTick?: number;
   favoritesUserId?: string | null;
+  covered?: boolean;
 }) {
   const { add, lines, setLineQty, remove } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites(favoritesUserId);
@@ -126,7 +129,7 @@ export function MenuPage({
   }, [closeDetailTick]);
   // Step 17D: a dish with no options fits the phone screen, so the page itself must not scroll. Only on phones tall enough for the whole dish page (740px);
   // on shorter phones the page keeps scrolling so the buttons are never out of reach. Dishes with options always scroll.
-  const lockDishScroll = !!selected && !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
+  const lockDishScroll = !!selected && !covered && !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
   useEffect(() => {
     if (!lockDishScroll) return;
     if (!window.matchMedia('(max-width: 767px) and (min-height: 740px)').matches) return;
@@ -465,7 +468,7 @@ export function MenuPage({
       {/* Step 14D: the "Exceptional flavors" heading is gone. headRef moved here: it is what starts the card reveal once this bar is on screen. */}
       <div ref={headRef} className="mb-6 flex flex-col gap-3 md:mb-8 lg:flex-row lg:items-center lg:justify-between">
         {/* Step 16C: on phones the category bar sits in the (empty) header strip at the top and stays there while scrolling; from tablet width up it is unchanged (md:contents removes this wrapper). */}
-        <div className="fixed inset-x-0 top-0 z-[41] flex h-16 items-center bg-[#03120d] px-3 md:contents">
+        <div className={`fixed inset-x-0 top-0 z-[41] ${covered ? 'hidden' : 'flex'} h-16 items-center bg-[#03120d] px-3 md:contents`}>
           <CategoryTabs
             tabs={tabs}
             active={category}
