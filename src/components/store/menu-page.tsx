@@ -15,6 +15,7 @@
 // Step 17F: phone spacing under the header is now 12 (store-data.tsx), the dish page adds 4 to make its own 16 top gap, so its one-screen height is 100svh - 13rem.
 // Step 17D: on a phone, a dish WITHOUT options fits the screen (photo takes the free height, no scrolling); a dish WITH options still scrolls.
 // Step 18B: the phone dish page's back arrow and heart were hidden under the fixed header (the page was pulled up by -mt-10). The pull-up is removed and the one-screen height is reduced by the same 2.5rem, so the bottom of the page stays where it was.
+// Step 18C: on phones the back arrow and heart now sit in the (empty) header strip at the top, like the category bar does on the menu list, so the photo starts right under the header and is taller. That row is fixed, so the one-screen grid has two rows (photo, details).
 // Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
 // Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
 // a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
@@ -649,9 +650,9 @@ export function MenuPage({
         const fitScreen = !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
         const fav = isFavorite(selected.id);
         return (
-          <section aria-label={selected.name} className={`mt-0 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[auto_minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
+          <section aria-label={selected.name} className={`mt-0 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
             {/* Phones only: back arrow (top left) and plain heart, no panel (top right). */}
-            <div className="-mb-2 flex items-center justify-between md:hidden">
+            <div className={`fixed inset-x-0 top-0 z-[41] ${covered ? 'hidden' : 'flex'} h-16 items-center justify-between bg-[#03120d] px-4 md:hidden`}>
               <button
                 type="button"
                 onClick={() => setSelected(null)}
