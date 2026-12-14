@@ -19,6 +19,8 @@
 // a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
 // an empty category (Apparel, Accessories) shows a shining "Coming Soon" instead of a blank gap.
+// Dish page on phones (below 768px) re-ordered like the new reference: back arrow top left, plain heart top right, photo, category label, NAME + price on one line,
+// description, Quantity (left) and Ratings (right), then a bottom row with Total Price and Add to Cart. Tablet/desktop keep the old layout (the old pieces are only hidden on phones).
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, ChevronLeft, Check, Heart, Minus, Plus, Search, ShoppingCart, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -646,7 +648,28 @@ export function MenuPage({
         const fitScreen = !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
         const fav = isFavorite(selected.id);
         return (
-          <section aria-label={selected.name} className={`mt-1 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
+          <section aria-label={selected.name} className={`mt-1 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[auto_minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
+            {/* Phones only: back arrow (top left) and plain heart, no panel (top right). */}
+            <div className="-mb-2 flex items-center justify-between md:hidden">
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Back to menu"
+                className="-ml-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-emerald-300 transition-colors hover:text-lime-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
+              >
+                <ChevronLeft className="h-7 w-7" strokeWidth={3} />
+              </button>
+              <button
+                type="button"
+                aria-pressed={fav}
+                aria-label={fav ? 'Remove from favorites' : 'Add to favorites'}
+                onClick={() => toggleFavorite(selected.id)}
+                className="-mr-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-emerald-300/80 transition-transform hover:text-emerald-200 active:scale-95"
+              >
+                <Heart className={`h-6 w-6 transition-colors ${fav ? 'fill-red-500 text-red-500' : ''}`} />
+              </button>
+            </div>
+
             {/* Left: the photo */}
             <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-square self-start'}`}>
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className={`h-full w-full object-cover ${fitScreen ? 'absolute inset-0 md:static' : ''}`} />
@@ -655,11 +678,16 @@ export function MenuPage({
                   {selected.discountPercent}% OFF
                 </span>
               )}
+              {selected.bestSeller && (
+                <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-lime-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black md:hidden">
+                  <Star className="h-3 w-3 fill-black" /> Best seller
+                </span>
+              )}
             </div>
 
             {/* Right: details */}
             <div className="flex min-w-0 flex-col">
-              <div className="flex items-start justify-between gap-3">
+              <div className="hidden items-start justify-between gap-3 md:flex">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -683,7 +711,7 @@ export function MenuPage({
                 )}
               </div>
 
-              <div className="mt-6 flex items-center gap-2 text-sm text-emerald-100/80 sm:mt-4" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
+              <div className="mt-6 hidden items-center gap-2 text-sm text-emerald-100/80 sm:mt-4 md:flex" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
                 <span className="flex gap-0.5" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star key={n} className={`h-5 w-5 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
@@ -693,10 +721,52 @@ export function MenuPage({
                 <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
               </div>
 
-              <h1 className="mt-2 font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:mt-3 sm:text-6xl sm:tracking-tight lg:text-7xl">{selected.name}</h1>
+              <h1 className="mt-2 hidden font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:mt-3 sm:text-6xl sm:tracking-tight md:block lg:text-7xl">{selected.name}</h1>
+              {/* Phones only: category label, then NAME on the left and price on the right. */}
+              <div className="md:hidden">
+                <p className="text-sm font-semibold text-emerald-300/80">{selected.isExtra ? 'Extras' : (CATEGORY_LABELS[selected.category] || selected.category)}</p>
+                <div className="mt-1 flex items-baseline justify-between gap-3">
+                  <h1 className="min-w-0 font-display text-2xl font-extrabold uppercase leading-tight tracking-tight text-white">{selected.name}</h1>
+                  <div className="flex shrink-0 items-baseline gap-2">
+                    <span className="font-display text-2xl font-extrabold text-lime-400">{plainPrice(getEffectiveItemPrice(selected))}</span>
+                    {hasDiscount && <span className="text-sm text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
+                  </div>
+                </div>
+              </div>
               <p className="mt-2 max-w-xl text-base leading-relaxed text-emerald-100/80 sm:mt-4">{selected.description}</p>
 
-              <div className="mt-6 flex items-baseline gap-2 sm:mt-5 sm:gap-3">
+              {/* Phones only: Quantity on the left, Ratings (stars below) on the right. */}
+              <div className="mt-5 flex items-start justify-between gap-4 md:hidden">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70">Quantity</p>
+                  <div className="mt-2 flex items-center gap-1 rounded-2xl border border-emerald-800/60 bg-[#07241c] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setQty(Math.max(1, qty - 1))}
+                      disabled={qty <= 1}
+                      aria-label="Less"
+                      className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white disabled:cursor-default disabled:opacity-40"
+                    >
+                      <Minus className="h-5 w-5" />
+                    </button>
+                    <span className="w-6 text-center text-base font-bold text-white" aria-live="polite">{qty}</span>
+                    <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white">
+                      <Plus className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70">Ratings</p>
+                  <span className="mt-2 flex gap-0.5" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} className={`h-5 w-5 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
+                    ))}
+                  </span>
+                  <span className="mt-1 text-xs text-emerald-100/80"><span className="font-bold text-white">{avg.toFixed(1)}</span> ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
+                </div>
+              </div>
+
+              <div className="mt-6 hidden items-baseline gap-2 sm:mt-5 sm:gap-3 md:flex">
                 <span className="font-display text-3xl font-extrabold tracking-tight text-lime-400 sm:text-6xl">{plainPrice(getEffectiveItemPrice(selected))}</span>
                 {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
               </div>
@@ -793,7 +863,7 @@ export function MenuPage({
               )}
 
               {/* Quantity, Add to cart, favorites */}
-              <div className="mt-auto flex items-center gap-2 pt-6 sm:gap-3 sm:pt-8">
+              <div className="mt-auto hidden items-center gap-2 pt-6 sm:gap-3 sm:pt-8 md:flex">
                 <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-emerald-800/60 bg-[#07241c] p-1 sm:gap-5 sm:px-5 sm:py-3.5">
                   <button
                     type="button"
@@ -827,6 +897,20 @@ export function MenuPage({
                 >
                   <Heart className={`h-6 w-6 transition-colors ${fav ? 'fill-red-500 text-red-500' : ''}`} />
                 </button>
+              </div>
+
+              {/* Phones only: Total Price (quantity and chosen options included) next to Add to Cart. */}
+              <div className="mt-auto flex items-center gap-4 pt-6 md:hidden">
+                <div className="shrink-0">
+                  <p className="font-display text-3xl font-extrabold leading-none tracking-tight text-lime-400">{plainPrice(calculateUnitPrice() * qty)}</p>
+                  <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-emerald-300/70">Total Price</p>
+                </div>
+                <Button
+                  onClick={handleAddCustomToCart}
+                  className="h-14 min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded-2xl bg-lime-400 px-2 text-base font-extrabold text-black shadow-lg transition-all hover:bg-lime-300"
+                >
+                  Add to Cart
+                </Button>
               </div>
             </div>
           </section>
