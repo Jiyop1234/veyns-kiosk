@@ -9,6 +9,7 @@
 // Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
 // so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
+// Step 18: working hearts. Tapping a heart (menu card on phones, dish page everywhere) turns it red and fills it; both places share the same list (lib/favorites.ts).
 // Step 17F: phone spacing under the header is now 12 (store-data.tsx), the dish page adds 4 to make its own 16 top gap, so its one-screen height is 100svh - 13rem.
 // Step 17D: on a phone, a dish WITHOUT options fits the screen (photo takes the free height, no scrolling); a dish WITH options still scrolls.
 // Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
@@ -26,6 +27,7 @@ import { useCart } from '@/lib/cart';
 import { supabase } from '@/lib/supabase';
 import { loadDishRatings, dishKey } from '@/lib/dish-ratings';
 import { CategoryTabs } from '@/components/store/category-tabs';
+import { useFavorites } from '@/lib/favorites';
 import './menu-page.css';
 
 // SECTION 2: Shared menu-image component with a branded fallback when no image is available.
@@ -59,7 +61,8 @@ export function MenuPage({
   onOpenLoyalty,
   onOpenExtras,
   onReviewOrder,
-  closeDetailTick = 0
+  closeDetailTick = 0,
+  favoritesUserId = null
 }: {
   resetKey?: number;
   isGuest: boolean;
@@ -69,8 +72,10 @@ export function MenuPage({
   onOpenExtras?: () => void;
   onReviewOrder: () => void;
   closeDetailTick?: number;
+  favoritesUserId?: string | null;
 }) {
   const { add, lines, setLineQty, remove } = useCart();
+  const { isFavorite, toggleFavorite } = useFavorites(favoritesUserId);
   const [category, setCategory] = useState('All items');
   const [search, setSearch] = useState('');
   const [currentMenuGrid, setCurrentMenuGrid] = useState<any[]>([]);
@@ -501,6 +506,7 @@ export function MenuPage({
         {filtered.map((item, index) => {
           const effectivePrice = getEffectiveItemPrice(item);
           const hasDiscount = (item.discountPercent || 0) > 0;
+          const fav = isFavorite(item.id);
 
           return (
             <div
@@ -529,17 +535,16 @@ export function MenuPage({
                     )}
                   </div>
 
-                  {/* Favorites heart (phones). Shown but switched off until the favorites step saves it; the tap does not open the dish. */}
+                  {/* Favorites heart (phones): tap to favorite (red, filled) or unfavorite; the tap does not open the dish. */}
                   <button
                     type="button"
-                    aria-disabled="true"
-                    title="Favorites: coming soon"
-                    aria-label={`Add ${item.name} to favorites (coming soon)`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="absolute right-0 top-0 flex size-11 items-center justify-center sm:hidden"
+                    aria-pressed={fav}
+                    aria-label={fav ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
+                    onClick={(e) => { e.stopPropagation(); toggleFavorite(item.id); }}
+                    className="absolute right-0 top-0 flex size-11 cursor-pointer items-center justify-center transition-transform active:scale-90 sm:hidden"
                   >
                     <span className="flex size-8 items-center justify-center rounded-full bg-[#03120d]/70 text-emerald-200 backdrop-blur-sm">
-                      <Heart className="h-4 w-4" />
+                      <Heart className={`h-4 w-4 transition-colors ${fav ? 'fill-red-500 text-red-500' : ''}`} />
                     </span>
                   </button>
                 </div>
@@ -615,6 +620,7 @@ export function MenuPage({
         const hasDiscount = (selected.discountPercent || 0) > 0;
         // Step 17D: no options = the dish page is one phone screen (photo gets the leftover height).
         const fitScreen = !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
+        const fav = isFavorite(selected.id);
         return (
           <section aria-label={selected.name} className={`mt-1 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
             {/* Left: the photo */}
@@ -787,16 +793,15 @@ export function MenuPage({
                   Add to Cart
                 </Button>
 
-                {/* Favorites: shown but switched off until it has a database step (nothing is saved yet). */}
+                {/* Favorites: tap to favorite (red, filled) or unfavorite; same list as the hearts on the menu cards. */}
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  title="Favorites: coming soon"
-                  aria-label="Add to favorites (coming soon)"
-                  className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-800/60 bg-[#07241c] text-emerald-300/60"
+                  aria-pressed={fav}
+                  aria-label={fav ? 'Remove from favorites' : 'Add to favorites'}
+                  onClick={() => toggleFavorite(selected.id)}
+                  className="flex size-14 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-emerald-800/60 bg-[#07241c] text-emerald-300/80 transition-transform hover:text-emerald-200 active:scale-95"
                 >
-                  <Heart className="h-6 w-6" />
+                  <Heart className={`h-6 w-6 transition-colors ${fav ? 'fill-red-500 text-red-500' : ''}`} />
                 </button>
               </div>
             </div>

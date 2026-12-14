@@ -189,6 +189,7 @@ export function StoreData({ orderHistory, setOrderHistory, resetKey, currentUser
           onOpenExtras={onOpenExtras}
           onReviewOrder={handleReviewOrder}
           closeDetailTick={closeDetailTick}
+          favoritesUserId={isGuest ? null : (currentUser?.authUserId || null)}
         />
       )}
 
