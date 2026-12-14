@@ -9,6 +9,7 @@
 // Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
 // so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
+// Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
 // Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
 // a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
@@ -601,7 +602,7 @@ export function MenuPage({
         const reviewCount = rating ? rating.count : 0;
         const hasDiscount = (selected.discountPercent || 0) > 0;
         return (
-          <section aria-label={selected.name} className="grid gap-8 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
+          <section aria-label={selected.name} className="grid gap-6 pb-24 sm:gap-8 md:pb-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
             {/* Left: the photo */}
             <div className="relative mx-auto aspect-square w-full max-w-xl self-start overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none">
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className="h-full w-full object-cover" />
@@ -638,7 +639,7 @@ export function MenuPage({
                 )}
               </div>
 
-              <div className="mt-4 flex items-center gap-2 text-sm text-emerald-100/80" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
+              <div className="mt-6 flex items-center gap-2 text-sm text-emerald-100/80 sm:mt-4" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
                 <span className="flex gap-0.5" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star key={n} className={`h-5 w-5 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
@@ -648,17 +649,17 @@ export function MenuPage({
                 <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
               </div>
 
-              <h1 className="mt-3 font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">{selected.name}</h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-emerald-100/80">{selected.description}</p>
+              <h1 className="mt-2 font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:mt-3 sm:text-6xl sm:tracking-tight lg:text-7xl">{selected.name}</h1>
+              <p className="mt-2 max-w-xl text-base leading-relaxed text-emerald-100/80 sm:mt-4">{selected.description}</p>
 
-              <div className="mt-5 flex items-baseline gap-3">
-                <span className="font-display text-5xl font-extrabold text-lime-400 sm:text-6xl">{plainPrice(getEffectiveItemPrice(selected))}</span>
+              <div className="mt-6 flex items-baseline gap-2 sm:mt-5 sm:gap-3">
+                <span className="font-display text-3xl font-extrabold tracking-tight text-lime-400 sm:text-6xl">{plainPrice(getEffectiveItemPrice(selected))}</span>
                 {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
               </div>
 
               {/* Dynamic Option Groups Rendering */}
               {selected.optionGroups && selected.optionGroups.length > 0 && (
-                <div className="space-y-4 my-2 border-t border-emerald-900/60 pt-3">
+                <div className="mt-6 space-y-6 border-t border-emerald-900/60 pt-6 sm:my-2 sm:space-y-4 sm:pt-3">
                   {selected.optionGroups.map((group: any) => {
                     // Evaluate conditional dependency trigger rules
                     if (group.parentOptionIds && group.parentOptionIds.length > 0) {
@@ -748,26 +749,26 @@ export function MenuPage({
               )}
 
               {/* Quantity, Add to cart, favorites */}
-              <div className="mt-auto flex flex-wrap items-center gap-3 pt-8">
-                <div className="flex items-center gap-5 rounded-2xl border border-emerald-800/60 bg-[#07241c] px-5 py-3.5">
+              <div className="mt-auto flex items-center gap-2 pt-6 sm:gap-3 sm:pt-8">
+                <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-emerald-800/60 bg-[#07241c] p-1 sm:gap-5 sm:px-5 sm:py-3.5">
                   <button
                     type="button"
                     onClick={() => setQty(Math.max(1, qty - 1))}
                     disabled={qty <= 1}
                     aria-label="Less"
-                    className="cursor-pointer text-emerald-300 hover:text-white disabled:cursor-default disabled:opacity-40"
+                    className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white disabled:cursor-default disabled:opacity-40 sm:size-auto sm:rounded-none"
                   >
                     <Minus className="h-5 w-5" />
                   </button>
                   <span className="w-6 text-center text-base font-bold text-white" aria-live="polite">{qty}</span>
-                  <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="cursor-pointer text-emerald-300 hover:text-white">
+                  <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white sm:size-auto sm:rounded-none">
                     <Plus className="h-5 w-5" />
                   </button>
                 </div>
 
                 <Button
                   onClick={handleAddCustomToCart}
-                  className="min-w-[10rem] flex-1 cursor-pointer rounded-2xl bg-lime-400 px-6 py-7 text-base font-extrabold text-black shadow-lg transition-all hover:bg-lime-300"
+                  className="h-14 min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded-2xl bg-lime-400 px-2 text-base font-extrabold text-black shadow-lg transition-all hover:bg-lime-300 sm:h-auto sm:min-w-[10rem] sm:px-6 sm:py-7"
                 >
                   Add to Cart
                 </Button>
@@ -779,7 +780,7 @@ export function MenuPage({
                   aria-disabled="true"
                   title="Favorites: coming soon"
                   aria-label="Add to favorites (coming soon)"
-                  className="flex size-14 items-center justify-center rounded-2xl border border-emerald-800/60 bg-[#07241c] text-emerald-300/60"
+                  className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-800/60 bg-[#07241c] text-emerald-300/60"
                 >
                   <Heart className="h-6 w-6" />
                 </button>
