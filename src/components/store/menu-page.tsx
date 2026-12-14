@@ -18,6 +18,7 @@
 // Step 18C: on phones the back arrow and heart now sit in the (empty) header strip at the top, like the category bar does on the menu list, so the photo starts right under the header and is taller. That row is fixed, so the one-screen grid has two rows (photo, details).
 // Step 18D: dish page options redesigned: no panels, group title in the Quantity label style with the description under it, each option a box button, price plain and bold (no peso sign, no .00, no plus sign).
 // Step 18E: on phones, for a dish with options, the Total Price + Add to Cart row is fixed just above the bottom bar so it stays in place while scrolling the options (fixed, because sticky did not work).
+// Step 18F: on phones, a dish WITH options has a shorter (16:9) photo so the first options are already visible above the fixed Add to Cart bar; tablet/desktop keep the square photo.
 // Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
 // Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
 // a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
@@ -675,7 +676,7 @@ export function MenuPage({
             </div>
 
             {/* Left: the photo */}
-            <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-square self-start'}`}>
+            <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-[16/9] self-start md:aspect-square'}`}>
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className={`h-full w-full object-cover ${fitScreen ? 'absolute inset-0 md:static' : ''}`} />
               {hasDiscount && (
                 <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md">
