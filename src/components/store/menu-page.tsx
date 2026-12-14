@@ -9,10 +9,12 @@
 // Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
 // so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
+// Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
+// a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
 // Step 13A: Accessories tab always shown; the highlight stretches (front edge first); Extras is a normal category (no separate page);
 // an empty category (Apparel, Accessories) shows a shining "Coming Soon" instead of a blank gap.
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, ChevronLeft, Check, Heart, Minus, Plus, Search, Star } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Check, Heart, Minus, Plus, Search, ShoppingCart, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CATEGORIES, formatPeso } from '@/lib/menu-data';
@@ -70,6 +72,8 @@ export function MenuPage({
   const [search, setSearch] = useState('');
   const [currentMenuGrid, setCurrentMenuGrid] = useState<any[]>([]);
   const [menuLoadFailed, setMenuLoadFailed] = useState(false);
+  // Step 17: true once the menu has loaded at least once (drives the skeleton).
+  const [menuLoaded, setMenuLoaded] = useState(false);
   // Step 15: star average and review count per dish (by name), shown in the pop-out.
   const [ratings, setRatings] = useState<any>({});
   useEffect(() => {
@@ -213,12 +217,15 @@ export function MenuPage({
       });
       setCurrentMenuGrid(mergedMenu);
       setMenuLoadFailed(false);
+      setMenuLoaded(true);
     } catch (e) {
       console.error('Error fetching cloud menu:', e);
       setMenuLoadFailed(true);
     }
   };
   const showMenuError = menuLoadFailed && currentMenuGrid.length === 0;
+  // Step 17: show the skeleton until the first load finishes (or fails, then the error message shows instead).
+  const showSkeleton = !menuLoaded && !menuLoadFailed;
 
   // SECTION 16: Filter visible menu items by availability, category, and search text.
   const filtered = currentMenuGrid.filter((item) => {
@@ -287,6 +294,16 @@ export function MenuPage({
       return base * (1 - discountPct / 100);
     }
     return base;
+  };
+
+  // Step 17: the cart icon on a menu card (phones). A plain item goes straight into the cart;
+  // an item with options opens its page so the customer can choose them (same rules as Add to Cart there).
+  const handleCardCartTap = (item: any) => {
+    const needsOptions = !!item.isCustomizable || (Array.isArray(item.optionGroups) && item.optionGroups.length > 0);
+    if (needsOptions) { handleOpenModal(item); return; }
+    add(item, 1, [], 0, '');
+    setAddedItemName(`1 × ${item.name}`);
+    setShowAddedToast(true);
   };
 
   // Dynamic Customization Calculation & Dependency Rules Engine
@@ -428,7 +445,7 @@ export function MenuPage({
       <div className={selected ? 'hidden' : undefined}>
       {/* SECTION 23: Menu search and category navigation (the account / loyalty buttons that used to sit here are now the Loyalty Card section on the landing page). */}
       {/* Step 14D: the "Exceptional flavors" heading is gone. headRef moved here: it is what starts the card reveal once this bar is on screen. */}
-      <div ref={headRef} className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div ref={headRef} className="mb-6 flex flex-col gap-3 md:mb-8 lg:flex-row lg:items-center lg:justify-between">
         {/* Step 16C: on phones the category bar sits in the (empty) header strip at the top and stays there while scrolling; from tablet width up it is unchanged (md:contents removes this wrapper). */}
         <div className="fixed inset-x-0 top-0 z-[41] flex h-16 items-center bg-[#03120d] px-3 md:contents">
           <CategoryTabs
@@ -445,13 +462,29 @@ export function MenuPage({
             placeholder="Search menu items..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-full border border-emerald-900/50 bg-[#071F19] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-lime-400"
+            className="h-11 w-full rounded-full border border-emerald-900/50 bg-[#071F19] pl-11 pr-4 text-base text-white placeholder:text-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-lime-400 sm:h-auto sm:py-2.5 sm:text-sm"
           />
         </div>
       </div>
 
       {/* SECTION 24: Menu item cards and add-to-cart entry points. */}
-      <div data-inview={seen ? 'true' : 'false'} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {/* Step 17: skeleton cards (same shape as the real cards) while the menu loads. */}
+      {showSkeleton ? (
+        <div aria-busy="true" aria-label="Loading menu" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex animate-pulse flex-col rounded-3xl border border-emerald-800/30 bg-[#051813] p-2 motion-reduce:animate-none sm:rounded-2xl sm:p-4">
+              <div className="aspect-square w-full rounded-2xl bg-[#0a2a21] sm:rounded-xl" />
+              <div className="mt-2 h-4 w-3/4 rounded-full bg-[#0a2a21] sm:mt-4" />
+              <div className="mt-2 hidden h-3 w-full rounded-full bg-[#0a2a21] sm:block" />
+              <div className="mt-2 flex items-center justify-between sm:mt-4 sm:justify-end sm:border-t sm:border-emerald-900/60 sm:pt-3">
+                <div className="h-5 w-12 rounded-full bg-[#0a2a21] sm:hidden" />
+                <div className="size-11 rounded-full bg-[#0a2a21] sm:h-8 sm:w-16" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+      <div data-inview={seen ? 'true' : 'false'} className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
         {filtered.map((item, index) => {
           const effectivePrice = getEffectiveItemPrice(item);
           const hasDiscount = (item.discountPercent || 0) > 0;
@@ -462,28 +495,46 @@ export function MenuPage({
               onClick={() => handleOpenModal(item)}
               style={{ animationDelay: `${Math.min(index, 11) * 55}ms` }}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
-              className="veyns-reveal group cursor-pointer rounded-2xl border border-emerald-800/40 bg-[#051813] p-3 transition-all duration-200 hover:border-lime-400/60 hover:shadow-xl flex flex-col justify-between sm:p-4"
+              className="veyns-reveal group flex cursor-pointer flex-col justify-between rounded-3xl border border-emerald-800/40 bg-[#051813] p-2 transition-all duration-200 hover:border-lime-400/60 hover:shadow-xl sm:rounded-2xl sm:p-4"
             >
               <div>
-                <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#071F19] mb-3 flex items-center justify-center sm:mb-4">
+                {/* Phone: card radius 24, padding 8, so the photo radius is 16 (concentric). */}
+                <div className="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[#071F19] sm:mb-4 sm:rounded-xl">
                   <Photo id={item.id} dbImage={item.image} alt={item.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
-                  
-                  {item.bestSeller && (
-                    <span className="absolute top-2 right-2 rounded-full bg-lime-400 text-black px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider shadow-md flex items-center gap-1 sm:top-2.5 sm:right-2.5 sm:px-3 sm:py-1 sm:text-[10px]">
-                      <Star className="h-3 w-3 fill-black" /> BEST SELLER
-                    </span>
-                  )}
 
-                  {hasDiscount && (
-                    <span className="absolute top-2 left-2 rounded-full bg-amber-400 text-black px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider shadow-md sm:top-2.5 sm:left-2.5 sm:px-2.5 sm:py-1 sm:text-[10px]">
-                      {item.discountPercent}% OFF
+                  {/* Badges: stacked at the top left on phones (the heart takes the top right); unchanged from tablet up. */}
+                  <div className="absolute left-2 top-2 flex flex-col items-start gap-1 sm:contents">
+                    {item.bestSeller && (
+                      <span className="flex items-center gap-1 rounded-full bg-lime-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md sm:absolute sm:right-2.5 sm:top-2.5 sm:px-3 sm:py-1">
+                        <Star className="h-3 w-3 fill-black" /> BEST SELLER
+                      </span>
+                    )}
+                    {hasDiscount && (
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md sm:absolute sm:left-2.5 sm:top-2.5 sm:px-2.5 sm:py-1">
+                        {item.discountPercent}% OFF
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Favorites heart (phones). Shown but switched off until the favorites step saves it; the tap does not open the dish. */}
+                  <button
+                    type="button"
+                    aria-disabled="true"
+                    title="Favorites: coming soon"
+                    aria-label={`Add ${item.name} to favorites (coming soon)`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute right-0 top-0 flex size-11 items-center justify-center sm:hidden"
+                  >
+                    <span className="flex size-8 items-center justify-center rounded-full bg-[#03120d]/70 text-emerald-200 backdrop-blur-sm">
+                      <Heart className="h-4 w-4" />
                     </span>
-                  )}
+                  </button>
                 </div>
 
                 <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-                  <h3 className="font-display font-bold leading-tight text-white text-sm sm:text-base">{item.name}</h3>
-                  <div className="whitespace-nowrap sm:text-right">
+                  <h3 className="line-clamp-2 font-display text-base font-semibold leading-[1.2] tracking-[-0.01em] text-white sm:font-bold sm:leading-tight sm:tracking-normal">{item.name}</h3>
+                  {/* Tablet and up: price beside the name, with the peso sign, as before. */}
+                  <div className="hidden whitespace-nowrap sm:block sm:text-right">
                     {hasDiscount ? (
                       <div className="flex flex-col sm:items-end">
                         <span className="font-bold text-lime-400 text-sm sm:text-base">{formatPeso(effectivePrice)}</span>
@@ -494,11 +545,25 @@ export function MenuPage({
                     )}
                   </div>
                 </div>
-                <p className="mt-2 text-[11px] text-emerald-300/80 line-clamp-2 sm:text-xs">{item.description}</p>
+                {/* Description: hidden on phones, shown from tablet up. */}
+                <p className="mt-2 hidden text-xs text-emerald-300/80 line-clamp-2 sm:block">{item.description}</p>
               </div>
 
-              <div className="mt-3 flex items-center justify-end border-t border-emerald-900/60 pt-3 sm:mt-4">
-                <Button size="sm" className="rounded-full bg-lime-400 text-black font-bold hover:bg-lime-300 px-5">
+              <div className="mt-2 flex items-center justify-between sm:mt-4 sm:justify-end sm:border-t sm:border-emerald-900/60 sm:pt-3">
+                {/* Phone: plain price (99) on the left, cart icon on the right where the thumb lands. */}
+                <div className="flex min-w-0 flex-col sm:hidden">
+                  <span className="font-display text-lg font-bold leading-none tracking-tight text-lime-400">{plainPrice(effectivePrice)}</span>
+                  {hasDiscount && <span className="mt-1 text-xs leading-none text-emerald-400/60 line-through">{plainPrice(item.price)}</span>}
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Add ${item.name} to cart`}
+                  onClick={(e) => { e.stopPropagation(); handleCardCartTap(item); }}
+                  className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-lime-400 text-black shadow-md transition-transform hover:bg-lime-300 active:scale-95 sm:hidden"
+                >
+                  <ShoppingCart className="h-5 w-5" />
+                </button>
+                <Button size="sm" className="hidden rounded-full bg-lime-400 px-5 font-bold text-black hover:bg-lime-300 sm:inline-flex">
                   Add
                 </Button>
               </div>
@@ -506,6 +571,7 @@ export function MenuPage({
           );
         })}
       </div>
+      )}
 
       {/* Step 13A: empty category (Apparel, Accessories): shining "Coming Soon", so the page never shows a blank gap. */}
       {comingSoon && (
