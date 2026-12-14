@@ -228,8 +228,8 @@ export function StorePage({
           orderHistory={orderHistory}
           setOrderHistory={updateOrderHistory}
         />
-        {/* Step 16D: hidden on the cart page so it never covers the Checkout button. */}
-        {page !== 'cart' && page !== 'checkout' && <FloatingSupportButton />}
+        {/* Step 17E: the floating support button is only on Home and Profile. It is hidden on Menu, Orders (cart and checkout) and Feedback. */}
+        {(page === 'home' || page === 'profile') && !showFeedback && <FloatingSupportButton />}
         <AccountSettingsDialog
           open={showAccountSettings}
           onClose={() => setShowAccountSettings(false)}
