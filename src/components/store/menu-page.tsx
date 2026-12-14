@@ -9,6 +9,7 @@
 // Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
 // so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
+// Step 17H: the skeleton now also covers the category bar and the search box, and the cards appear at once when it ends (the top-to-bottom reveal only plays when the customer changes category).
 // Step 17G: while the Feedback page is open over the menu (covered), the phone category strip is hidden so it no longer shows on top of Feedback.
 // Step 18: working hearts. Tapping a heart (menu card on phones, dish page everywhere) turns it red and fills it; both places share the same list (lib/favorites.ts).
 // Step 17F: phone spacing under the header is now 12 (store-data.tsx), the dish page adds 4 to make its own 16 top gap, so its one-screen height is 100svh - 13rem.
@@ -155,6 +156,8 @@ export function MenuPage({
 
   // Step 13: the card reveal replays whenever the category changes, and starts once the menu has scrolled into view.
   const [revealTick, setRevealTick] = useState(0);
+  // Step 17H: false until the customer changes category, so the first cards after the skeleton appear immediately.
+  const [revealOn, setRevealOn] = useState(false);
   const [seen, setSeen] = useState(false);
   const headRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -168,6 +171,7 @@ export function MenuPage({
   const handleSelectCategory = (key: string) => {
     if (key === category) return;
     setCategory(key);
+    setRevealOn(true);
     setRevealTick((t) => t + 1);
   };
 
@@ -469,23 +473,40 @@ export function MenuPage({
       <div ref={headRef} className="mb-6 flex flex-col gap-3 md:mb-8 lg:flex-row lg:items-center lg:justify-between">
         {/* Step 16C: on phones the category bar sits in the (empty) header strip at the top and stays there while scrolling; from tablet width up it is unchanged (md:contents removes this wrapper). */}
         <div className={`fixed inset-x-0 top-0 z-[41] ${covered ? 'hidden' : 'flex'} h-16 items-center bg-[#03120d] px-3 md:contents`}>
-          <CategoryTabs
-            tabs={tabs}
-            active={category}
-            onSelect={handleSelectCategory}
-          />
+          {showSkeleton ? (
+            <div aria-hidden="true" className="flex h-11 w-full animate-pulse items-center gap-3 rounded-full border border-emerald-900/50 bg-[#071F19] px-3 motion-reduce:animate-none md:w-fit">
+              <div className="h-7 w-20 shrink-0 rounded-full bg-[#0a2a21]" />
+              <div className="h-4 w-16 shrink-0 rounded-full bg-[#0a2a21]" />
+              <div className="h-4 w-16 shrink-0 rounded-full bg-[#0a2a21]" />
+              <div className="h-4 w-12 shrink-0 rounded-full bg-[#0a2a21]" />
+              <div className="h-4 w-12 shrink-0 rounded-full bg-[#0a2a21]" />
+            </div>
+          ) : (
+            <CategoryTabs
+              tabs={tabs}
+              active={category}
+              onSelect={handleSelectCategory}
+            />
+          )}
         </div>
 
-        <div className="relative w-full lg:max-w-xs">
-          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-300/70" />
-          <input
-            type="text"
-            placeholder="Search menu items..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-11 w-full rounded-full border border-emerald-900/50 bg-[#071F19] pl-11 pr-4 text-base text-white placeholder:text-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-lime-400 sm:h-auto sm:py-2.5 sm:text-sm"
-          />
-        </div>
+        {showSkeleton ? (
+          <div aria-hidden="true" className="flex h-11 w-full animate-pulse items-center gap-3 rounded-full border border-emerald-900/50 bg-[#071F19] px-4 motion-reduce:animate-none sm:h-10 lg:max-w-xs">
+            <div className="size-4 shrink-0 rounded-full bg-[#0a2a21]" />
+            <div className="h-3 w-32 rounded-full bg-[#0a2a21]" />
+          </div>
+        ) : (
+          <div className="relative w-full lg:max-w-xs">
+            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-300/70" />
+            <input
+              type="text"
+              placeholder="Search menu items..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-11 w-full rounded-full border border-emerald-900/50 bg-[#071F19] pl-11 pr-4 text-base text-white placeholder:text-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-lime-400 sm:h-auto sm:py-2.5 sm:text-sm"
+            />
+          </div>
+        )}
       </div>
 
       {/* SECTION 24: Menu item cards and add-to-cart entry points. */}
@@ -515,9 +536,9 @@ export function MenuPage({
             <div
               key={`${revealTick}-${item.id}`}
               onClick={() => handleOpenModal(item)}
-              style={{ animationDelay: `${Math.min(index, 11) * 55}ms` }}
+              style={revealOn ? { animationDelay: `${Math.min(index, 11) * 55}ms` } : undefined}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
-              className="veyns-reveal group flex cursor-pointer flex-col justify-between rounded-3xl border border-emerald-800/40 bg-[#051813] p-2 transition-all duration-200 hover:border-lime-400/60 hover:shadow-xl sm:rounded-2xl sm:p-4"
+              className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer flex-col justify-between rounded-3xl border border-emerald-800/40 bg-[#051813] p-2 transition-all duration-200 hover:border-lime-400/60 hover:shadow-xl sm:rounded-2xl sm:p-4`}
             >
               <div>
                 {/* Phone: card radius 24, padding 8, so the photo radius is 16 (concentric). */}
