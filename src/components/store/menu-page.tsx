@@ -899,10 +899,10 @@ export function MenuPage({
                 </button>
               </div>
 
-              {/* Phones only: Total Price (quantity and chosen options included) next to Add to Cart. Step 18E: on a dish with options this row is fixed just above the bottom bar (it never moves while scrolling). */}
+              {/* Phones only: Total Price (quantity and chosen options included) next to Add to Cart. Step 18E: on a dish with options this row is fixed above the bottom bar (it never moves while scrolling); its solid background runs down to the screen edge, behind the bottom bar, so nothing shows through. */}
               {/* Step 18E: empty room in the page so the fixed row never covers the last options. */}
               {!fitScreen && <div aria-hidden="true" className="h-20 md:hidden" />}
-              <div className={`flex items-center gap-4 md:hidden ${fitScreen ? 'mt-auto pt-6' : `fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 ${covered ? 'hidden' : ''} border-t border-emerald-900/50 bg-[#03120d] px-4 pb-2 pt-3`}`}>
+              <div className={`flex items-center gap-4 md:hidden ${fitScreen ? 'mt-auto pt-6' : `fixed inset-x-0 bottom-0 z-30 ${covered ? 'hidden' : ''} border-t border-emerald-900/50 bg-[#03120d] px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-3`}`}>
                 <div className="shrink-0 text-center">
                   <p className="font-display text-3xl font-extrabold leading-none tracking-tight text-lime-400">{plainPrice(calculateUnitPrice() * qty)}</p>
                   <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-emerald-300/70">Total Price</p>
