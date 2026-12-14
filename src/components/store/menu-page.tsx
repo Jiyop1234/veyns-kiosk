@@ -17,6 +17,7 @@
 // Step 18B: the phone dish page's back arrow and heart were hidden under the fixed header (the page was pulled up by -mt-10). The pull-up is removed and the one-screen height is reduced by the same 2.5rem, so the bottom of the page stays where it was.
 // Step 18C: on phones the back arrow and heart now sit in the (empty) header strip at the top, like the category bar does on the menu list, so the photo starts right under the header and is taller. That row is fixed, so the one-screen grid has two rows (photo, details).
 // Step 18D: dish page options redesigned: no panels, group title in the Quantity label style with the description under it, each option a box button, price plain and bold (no peso sign, no .00, no plus sign).
+// Step 18E: on phones, for a dish with options, the Total Price + Add to Cart row is sticky just above the bottom bar: it stays on screen while scrolling the options and returns to its own spot at the end.
 // Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
 // Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
 // a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
@@ -898,8 +899,8 @@ export function MenuPage({
                 </button>
               </div>
 
-              {/* Phones only: Total Price (quantity and chosen options included) next to Add to Cart. */}
-              <div className="mt-auto flex items-center gap-4 pt-6 md:hidden">
+              {/* Phones only: Total Price (quantity and chosen options included) next to Add to Cart. Step 18E: on a dish with options this row sticks just above the bottom bar while scrolling and settles in its own place at the end. */}
+              <div className={`mt-auto flex items-center gap-4 md:hidden ${fitScreen ? 'pt-6' : 'sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-emerald-900/50 bg-[#03120d] px-4 pb-2 pt-3'}`}>
                 <div className="shrink-0 text-center">
                   <p className="font-display text-3xl font-extrabold leading-none tracking-tight text-lime-400">{plainPrice(calculateUnitPrice() * qty)}</p>
                   <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-emerald-300/70">Total Price</p>
