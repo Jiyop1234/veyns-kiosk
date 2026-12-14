@@ -9,6 +9,7 @@
 // Step 15B: those details are now a WHOLE-SCREEN page (the header stays), not a pop-up. The menu list stays mounted but hidden underneath,
 // so going back (the "Menu" link, Escape, the header's Menu link) returns to the same category, search and scroll position.
 // Step 14D: the "Exceptional flavors" heading and its subtitle were removed (the Menu page starts with the category bar).
+// Step 17D: on a phone, a dish WITHOUT options fits the screen (photo takes the free height, no scrolling); a dish WITH options still scrolls.
 // Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
 // Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
 // a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
@@ -117,6 +118,16 @@ export function MenuPage({
   useEffect(() => {
     if (closeDetailTick > 0) setSelected(null);
   }, [closeDetailTick]);
+  // Step 17D: a dish with no options fits the phone screen, so the page itself must not scroll. Only on phones tall enough for the whole dish page (740px);
+  // on shorter phones the page keeps scrolling so the buttons are never out of reach. Dishes with options always scroll.
+  const lockDishScroll = !!selected && !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
+  useEffect(() => {
+    if (!lockDishScroll) return;
+    if (!window.matchMedia('(max-width: 767px) and (min-height: 740px)').matches) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [lockDishScroll]);
 
   // Step 15C: the phone's / browser's Back button closes the dish page and returns to the menu (instead of leaving the site).
   // Opening a dish adds one history entry; closing it any other way (breadcrumb, Escape, header, Add to cart) removes that entry again.
@@ -601,11 +612,13 @@ export function MenuPage({
         const avg = rating ? rating.average : 0;
         const reviewCount = rating ? rating.count : 0;
         const hasDiscount = (selected.discountPercent || 0) > 0;
+        // Step 17D: no options = the dish page is one phone screen (photo gets the leftover height).
+        const fitScreen = !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
         return (
-          <section aria-label={selected.name} className="grid gap-6 pb-24 sm:gap-8 md:pb-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
+          <section aria-label={selected.name} className={`grid gap-6 sm:gap-8 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-14rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
             {/* Left: the photo */}
-            <div className="relative mx-auto aspect-square w-full max-w-xl self-start overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none">
-              <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className="h-full w-full object-cover" />
+            <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-square self-start'}`}>
+              <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className={`h-full w-full object-cover ${fitScreen ? 'absolute inset-0 md:static' : ''}`} />
               {hasDiscount && (
                 <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md">
                   {selected.discountPercent}% OFF
