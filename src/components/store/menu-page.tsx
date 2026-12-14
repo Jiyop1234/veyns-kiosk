@@ -16,6 +16,7 @@
 // Step 17D: on a phone, a dish WITHOUT options fits the screen (photo takes the free height, no scrolling); a dish WITH options still scrolls.
 // Step 18B: the phone dish page's back arrow and heart were hidden under the fixed header (the page was pulled up by -mt-10). The pull-up is removed and the one-screen height is reduced by the same 2.5rem, so the bottom of the page stays where it was.
 // Step 18C: on phones the back arrow and heart now sit in the (empty) header strip at the top, like the category bar does on the menu list, so the photo starts right under the header and is taller. That row is fixed, so the one-screen grid has two rows (photo, details).
+// Step 18D: dish page options redesigned: no panels, group title in the Quantity label style with the description under it, each option a box button, price plain and bold (no peso sign, no .00, no plus sign).
 // Step 17B: the dish page on phones follows the same rules (8/16/24 spacing, one clear hierarchy), and quantity, Add to Cart and the heart sit on ONE line.
 // Step 17: simple mobile menu cards (phones only, below the sm breakpoint; tablet and desktop are unchanged): no description, plain price (99),
 // a cart icon instead of the Add button, a heart at the top right (favorites are saved in the next step), a skeleton while the menu loads.
@@ -771,9 +772,9 @@ export function MenuPage({
                 {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
               </div>
 
-              {/* Dynamic Option Groups Rendering */}
+              {/* Dynamic Option Groups Rendering. Step 18D: no panels; the group title looks like the "Quantity" label, the description sits under it, and each option is a box button (round/square marker on top, name, then the bold plain price). */}
               {selected.optionGroups && selected.optionGroups.length > 0 && (
-                <div className="mt-6 space-y-6 border-t border-emerald-900/60 pt-6 sm:my-2 sm:space-y-4 sm:pt-3">
+                <div className="mt-6 space-y-6 sm:my-2 sm:space-y-5">
                   {selected.optionGroups.map((group: any) => {
                     // Evaluate conditional dependency trigger rules
                     if (group.parentOptionIds && group.parentOptionIds.length > 0) {
@@ -784,24 +785,25 @@ export function MenuPage({
                     }
 
                     const currentSelections = selectedOptions[group.id] || [];
+                    const optionList = group.options || [];
 
                     return (
-                      <div key={group.id} className="space-y-2 bg-[#061c16] border border-emerald-800/60 rounded-2xl p-3.5">
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-[11px] font-bold text-lime-400 uppercase tracking-wider flex items-center gap-1">
+                      <div key={group.id}>
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70">
                             {group.name} {group.required && <span className="text-red-400">*</span>}
-                          </h4>
-                          <span className="text-[9px] text-emerald-300 font-semibold">
+                          </p>
+                          <span className="shrink-0 text-[11px] font-semibold text-emerald-300/60">
                             {group.type === 'single' ? 'Pick 1' : group.maxSelections ? `Up to ${group.maxSelections}` : 'Multi-select'}
                           </span>
                         </div>
 
                         {group.description && (
-                          <p className="text-[10px] text-emerald-300/80 mb-1">{group.description}</p>
+                          <p className="mt-1 text-sm leading-relaxed text-emerald-100/80">{group.description}</p>
                         )}
 
-                        <div className="space-y-1.5">
-                          {(group.options || []).map((opt: any) => {
+                        <div className={`mt-3 grid gap-3 ${optionList.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                          {optionList.map((opt: any) => {
                             const isSelected = currentSelections.includes(opt.id);
                             const addPrice = Number(opt.price || 0);
 
@@ -809,6 +811,7 @@ export function MenuPage({
                               <button
                                 type="button"
                                 key={opt.id}
+                                aria-pressed={isSelected}
                                 onClick={() => {
                                   if (group.type === 'single') {
                                     setSelectedOptions((prev) => ({ ...prev, [group.id]: [opt.id] }));
@@ -831,21 +834,17 @@ export function MenuPage({
                                     }
                                   }
                                 }}
-                                className={`w-full p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
+                                className={`flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-center transition-all ${
                                   isSelected
-                                    ? 'bg-[#082d22] border-lime-400 text-lime-400 shadow-md'
-                                    : 'bg-[#041913] border-emerald-800/60 text-emerald-200 hover:border-emerald-600'
+                                    ? 'border-lime-400 bg-[#082d22]'
+                                    : 'border-emerald-800/60 bg-[#07241c] hover:border-emerald-600'
                                 }`}
                               >
-                                <div className="flex items-center gap-2">
-                                  <div className={`h-4 w-4 rounded-${group.type === 'single' ? 'full' : 'md'} border flex items-center justify-center ${isSelected ? 'border-lime-400 bg-lime-400 text-black' : 'border-emerald-700 bg-black/40'}`}>
-                                    {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                                  </div>
-                                  <span>{opt.name}</span>
-                                </div>
-                                <span className="font-extrabold text-[11px] text-lime-400">
-                                  {addPrice > 0 ? `+${formatPeso(addPrice)}` : '₱0'}
+                                <span className={`flex h-6 w-6 items-center justify-center border-2 ${group.type === 'single' ? 'rounded-full' : 'rounded-md'} ${isSelected ? 'border-lime-400 bg-lime-400 text-black' : 'border-emerald-700 bg-transparent'}`}>
+                                  {isSelected && <Check className="h-3.5 w-3.5 stroke-[3.5]" />}
                                 </span>
+                                <span className={`text-sm font-semibold leading-tight ${isSelected ? 'text-white' : 'text-emerald-200'}`}>{opt.name}</span>
+                                <span className={`font-display text-lg font-extrabold leading-none ${isSelected ? 'text-lime-400' : 'text-white'}`}>{plainPrice(addPrice)}</span>
                               </button>
                             );
                           })}
