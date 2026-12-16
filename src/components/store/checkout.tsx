@@ -5,6 +5,7 @@
 // placing the order through the Supabase RPC, and the confirmation screen.
 // Step 16H: the checkout is a full page (Order Summary), no longer a dialog; it is opened from the cart (phone and desktop).
 // Step P14-2: no milestone auto-discount any more. A milestone reward is claimed as a voucher and typed here like any other code.
+// Step 23: the step panels (the CARD constant, used by every panel of the Contact, Delivery and Summary steps, phone and desktop) have no outline and no panel colour: they sit on the page background. The fields, tiles and buttons inside keep their own looks. The order-confirmation screen panels (after paying) are unchanged.
 // Step 16I: the Order Summary page is now three steps (Contact, Delivery, Summary) with a connected progress bar, and a new look (spacing, type and surface rules in the CARD/FIELD constants below).
 // OrderingCounter keeps the data this file only receives as props: the promo list, loyalty stamps, the clock tick, and the open flag.
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -28,7 +29,7 @@ const DialogDescription = ({ className, children }: any) => <p className={classN
 // Surfaces: Base #03120d (page) -> Primary #061d16 (cards) -> Elevated #0b2b21 (fields, tiles, rows).
 // Radii are concentric: a card is 24 with 16 padding, so what sits inside it is 8. Buttons outside a card are 16.
 // Colors (60:30:10): dark green is the main color, emerald surfaces and text are the second, lime is only for the main action, the current step, the selection and the total.
-const CARD = 'rounded-[24px] border border-emerald-900/60 bg-[#061d16] p-4';
+const CARD = 'rounded-[24px] bg-transparent p-4';
 const FIELD = 'h-12 w-full rounded-[8px] bg-[#0b2b21] px-4 text-base text-white placeholder:text-emerald-100/40 focus:outline-none focus:border-lime-400 border';
 const LABEL = 'block text-xs font-semibold uppercase tracking-[0.08em] text-emerald-300/80';
 const H2 = 'text-xl font-bold leading-tight tracking-tight text-white';
