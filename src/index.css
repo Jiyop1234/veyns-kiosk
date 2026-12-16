@@ -1,8 +1,25 @@
+/* Step 20: Inter is only the fallback for devices without Apple's fonts (Windows, Android); it must stay first in this file. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
+  /* Step 20: Apple's type system. They only exist on Apple devices; everything else falls back to Inter, then the system font.
+     sans = SF Pro (-apple-system picks the Text or Display cut by size), compact = SF Compact (small UI text), serif = New York, mono = SF Mono. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, "Segoe UI", sans-serif;
+  --font-compact: "SF Compact Text", "SF Compact Display", "SF Compact", -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", sans-serif;
+  --font-serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Step 20: surface elevation (Base, Primary, Elevated, Overlay). Same values as the Tailwind colors surface-base/primary/elevated/overlay. */
+  --surface-base: #03120d;
+  --surface-primary: #051813;
+  --surface-elevated: #07241c;
+  --surface-overlay: #0d2e26;
+
   --radius: 0.75rem;
   --background: oklch(0.21798 0.03250 174.252);
   --foreground: oklch(0.97652 0.00980 87.470);
@@ -42,12 +59,26 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: 0;
+    font-family: var(--font-sans);
+    letter-spacing: 0;           /* body text keeps its natural spacing */
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, .font-display {
-    font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-display);
+  }
+
+  /* Step 20: big headings are tight (slightly negative spacing, short line height). Any tracking-* / leading-* class on an element still wins. */
+  h1, h2 {
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  h3 {
+    letter-spacing: -0.01em;
+    line-height: 1.2;
   }
 }
 
