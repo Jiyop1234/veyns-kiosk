@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step 21: all three landing-page section headings (A unique experience, Popular dishes, What our customers say) now share ONE style: title = font-display, text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl; subtitle = text-sm sm:text-base, text-emerald-100/70, leading-relaxed, 8 below the title. Keep them identical if you edit one.
 // HeroMarquee — two rows of food photos looping forever, with "Explore menu" in the middle (Step 8).
 // Top row moves left to right, bottom row right to left. Pure CSS animation (see home-page.css).
 // Step 8A: it sits below the welcome section and only fades in and starts moving once it scrolls into view.
@@ -162,19 +163,14 @@ export function HeroMarquee({ onExploreMenu }: { onExploreMenu?: () => void }) {
       {/* Heading block above the photos: spaced capitals, a thin divider and one short paragraph. */}
       <div ref={headingRef} className="mx-auto max-w-3xl px-4 pb-6 pt-6 text-center sm:pb-12 sm:pt-10">
         <h2
-          className={`font-serif text-2xl font-normal uppercase leading-[1.1] tracking-[0.08em] text-white sm:text-4xl sm:tracking-[0.1em] ${reveal(0).className}`}
+          className={`font-display text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl ${reveal(0).className}`}
           style={reveal(0).style}
         >
           A unique experience
         </h2>
-        <div
-          aria-hidden="true"
-          className={`mx-auto mt-4 h-px w-16 bg-white/40 ${reveal(200).className}`}
-          style={reveal(200).style}
-        />
         <p
-          className={`mx-auto mt-4 max-w-xl text-sm leading-relaxed text-emerald-100/70 sm:text-base ${reveal(400).className}`}
-          style={reveal(400).style}
+          className={`mx-auto mt-2 max-w-xl text-sm leading-relaxed text-emerald-100/70 sm:text-base ${reveal(200).className}`}
+          style={reveal(200).style}
         >
           Rice and noodle bowls made fresh for every order. Pick a favorite, make it yours, and taste the care in every bite.
         </p>

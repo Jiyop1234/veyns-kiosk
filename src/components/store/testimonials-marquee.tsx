@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step 21: all three landing-page section headings (A unique experience, Popular dishes, What our customers say) now share ONE style: title = font-display, text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl; subtitle = text-sm sm:text-base, text-emerald-100/70, leading-relaxed, 8 below the title. Keep them identical if you edit one.
 // TestimonialsMarquee — a continuously, slowly moving coverflow of 5-star customer reviews (Step 9, redesigned in Step 9F, made continuous in Step 9G).
 // Reads the latest published 5-star posts from feedback_posts (same table and 'published' rule as the Feedback page).
 // No database change: anon visitors can already read these columns (RLS policy "feedback_posts public read").
@@ -487,8 +488,8 @@ export function TestimonialsMarquee() {
       className={`veyns-fullscreen relative overflow-hidden bg-[#03120d] py-12 transition-opacity duration-700 motion-reduce:transition-none ${seen ? 'opacity-100' : 'opacity-0'}`}
     >
       <div className="mx-auto mb-6 max-w-6xl px-4 text-center">
-        <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">What our customers say</h2>
-        <p className="mt-2 text-sm text-emerald-100/70 sm:text-base">Real reviews from VEYNS customers</p>
+        <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl">What our customers say</h2>
+        <p className="mt-2 text-sm leading-relaxed text-emerald-100/70 sm:text-base">Real reviews from VEYNS customers</p>
       </div>
 
       <div

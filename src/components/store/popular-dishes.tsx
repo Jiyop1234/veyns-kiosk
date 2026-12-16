@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step 21: all three landing-page section headings (A unique experience, Popular dishes, What our customers say) now share ONE style: title = font-display, text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl; subtitle = text-sm sm:text-base, text-emerald-100/70, leading-relaxed, 8 below the title. Keep them identical if you edit one.
 // PopularDishes — Step 14C. The "Popular dishes" section of the Home page (between the loyalty card and the testimonials).
 // A dish shows here when the average star rating of the published reviews that tag it is 4.0 or higher.
 // Data: published reviews with their dish tags (the tag's name text), read with fetchFeedbackPage from '@/lib/feedback', the same way the Feedback page reads them,
@@ -105,7 +106,7 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
       <div className="mx-auto w-full max-w-6xl">
         <div className="mb-6 text-center">
           <h2 id="popular-dishes-title" className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl">Popular dishes</h2>
-          <p className="mt-2 text-sm text-emerald-100/70 sm:text-base">Rated 4 stars and above by our customers</p>
+          <p className="mt-2 text-sm leading-relaxed text-emerald-100/70 sm:text-base">Rated 4 stars and above by our customers</p>
         </div>
 
         <div className="flex flex-wrap justify-center gap-4">
