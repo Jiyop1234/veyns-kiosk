@@ -6,6 +6,7 @@
 // Step 16H: the checkout is a full page (Order Summary), no longer a dialog; it is opened from the cart (phone and desktop).
 // Step P14-2: no milestone auto-discount any more. A milestone reward is claimed as a voucher and typed here like any other code.
 // Step 23: the step panels (the CARD constant, used by every panel of the Contact, Delivery and Summary steps, phone and desktop) have no outline and no panel colour: they sit on the page background. The fields, tiles and buttons inside keep their own looks. The order-confirmation screen panels (after paying) are unchanged.
+// Step 23B: on the Summary step 'Place order' is now the same height as 'Back' (both h-12 = 48px); it was h-14 (56px).
 // Step 16I: the Order Summary page is now three steps (Contact, Delivery, Summary) with a connected progress bar, and a new look (spacing, type and surface rules in the CARD/FIELD constants below).
 // OrderingCounter keeps the data this file only receives as props: the promo list, loyalty stamps, the clock tick, and the open flag.
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -1589,7 +1590,7 @@ export function Checkout({
                         type="button"
                         disabled={lines.length === 0 || isStoreClosedForToday}
                         onClick={handleConfirmOrder}
-                        className={CTA.replace('h-12', 'h-14')}
+                        className={CTA}
                       >
                         {isStoreClosedForToday ? 'Store is closed' : 'Place order'}
                       </button>
