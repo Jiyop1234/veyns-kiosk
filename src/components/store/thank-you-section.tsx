@@ -3,6 +3,7 @@
 // Same look as the welcome screen ('Hi, [nickname]!'): one full screen, centered text on the plain page background.
 // The text fades in from the middle and floats up when it is about half on screen, and plays again on every visit.
 // 'Reduce motion' on (or no IntersectionObserver): no animation, the text is simply shown.
+// Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useRef, useState } from 'react';
 
 export function ThankYouSection() {
@@ -29,17 +30,17 @@ export function ThankYouSection() {
   }, []);
 
   return (
-    <section aria-label='Thank you' className='veyns-fullscreen items-center px-6 text-center'>
+    <section aria-label='Thank you' className='veyns-fullscreen items-center px-4 text-center'>
       <div
         ref={textRef}
         className={`transition-all duration-700 ease-out motion-reduce:transition-none ${
           shown ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'
         }`}
       >
-        <h2 className='font-display text-4xl font-bold tracking-tight text-white sm:text-6xl'>
+        <h2 className='font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-white sm:text-6xl'>
           Thank you for supporting VEYNS.
         </h2>
-        <p className='mt-3 flex items-center justify-center gap-2 text-xl text-lime-400 sm:text-2xl'>
+        <p className='mt-2 flex items-center justify-center gap-2 text-xl font-medium text-lime-400 sm:text-2xl'>
           <span>Made with love</span>
           {/* Drawn heart (not an emoji) so it looks the same on every phone and computer. */}
           <svg aria-hidden='true' viewBox='0 0 24 24' className='h-6 w-6 text-red-400 sm:h-7 sm:w-7' fill='currentColor'>

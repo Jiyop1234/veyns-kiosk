@@ -9,6 +9,7 @@
 // Step 9D/9E: the heading block (title, divider, paragraph) fades in and rises each time it scrolls into view (no blur).
 // Step 14B2: "Explore menu" now opens the Menu page (onExploreMenu from HomePage); the old scroll to #menu is only a fallback when no handler is passed.
 // Photos come from menu_items.image_url, falling back to the bundled images in lib/menu-images.ts.
+// Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { menuImages } from '@/lib/menu-images';
@@ -159,9 +160,9 @@ export function HeroMarquee({ onExploreMenu }: { onExploreMenu?: () => void }) {
       className={`veyns-fullscreen veyns-hero relative overflow-hidden bg-[#03120d] py-4 transition-opacity duration-700 motion-reduce:transition-none sm:py-6 ${seen ? 'opacity-100' : 'opacity-0'}`}
     >
       {/* Heading block above the photos: spaced capitals, a thin divider and one short paragraph. */}
-      <div ref={headingRef} className="mx-auto max-w-3xl px-6 pb-8 pt-6 text-center sm:pb-12 sm:pt-10">
+      <div ref={headingRef} className="mx-auto max-w-3xl px-4 pb-6 pt-6 text-center sm:pb-12 sm:pt-10">
         <h2
-          className={`font-serif text-xl font-light uppercase tracking-[0.2em] text-white sm:text-4xl sm:tracking-[0.3em] ${reveal(0).className}`}
+          className={`font-serif text-2xl font-normal uppercase leading-[1.1] tracking-[0.08em] text-white sm:text-4xl sm:tracking-[0.1em] ${reveal(0).className}`}
           style={reveal(0).style}
         >
           A unique experience
@@ -172,7 +173,7 @@ export function HeroMarquee({ onExploreMenu }: { onExploreMenu?: () => void }) {
           style={reveal(200).style}
         />
         <p
-          className={`mx-auto mt-4 max-w-xl text-xs leading-relaxed text-emerald-100/70 sm:text-sm ${reveal(400).className}`}
+          className={`mx-auto mt-4 max-w-xl text-sm leading-relaxed text-emerald-100/70 sm:text-base ${reveal(400).className}`}
           style={reveal(400).style}
         >
           Rice and noodle bowls made fresh for every order. Pick a favorite, make it yours, and taste the care in every bite.
@@ -180,7 +181,7 @@ export function HeroMarquee({ onExploreMenu }: { onExploreMenu?: () => void }) {
       </div>
 
       {/* The two rows sit almost touching; the button is centered on the seam between them. */}
-      <div className="relative flex flex-col gap-2 sm:gap-2.5">
+      <div className="relative flex flex-col gap-2">
         <Row tiles={top} direction="ltr" seconds={60} running={seen} />
         <Row tiles={bottom} direction="rtl" seconds={60} running={seen} />
 
@@ -198,7 +199,7 @@ export function HeroMarquee({ onExploreMenu }: { onExploreMenu?: () => void }) {
           <button
             type="button"
             onClick={onExploreMenu || scrollToMenu}
-            className="veyns-glass-btn pointer-events-auto relative rounded-sm px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.25em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-8 sm:py-3 sm:text-sm"
+            className="veyns-glass-btn pointer-events-auto relative min-h-11 rounded-sm px-6 font-compact text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-8 sm:text-sm"
           >
             Explore menu
           </button>

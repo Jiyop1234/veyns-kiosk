@@ -6,11 +6,11 @@
 // Step 14C-3: the first version read feedback_post_items straight from the browser; the server answered 403 (not allowed), so it now uses the Feedback page's own reader. Nothing new in the database.
 // The section is hidden completely when no dish qualifies yet or the request fails.
 // Step 14C-2: it now writes what it found to the browser console (lines starting with [PopularDishes]) so an empty section can be explained.
+// Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { fetchFeedbackPage } from '@/lib/feedback';
-import { formatPeso } from '@/lib/menu-data';
 import { menuImages } from '@/lib/menu-images';
 
 const MIN_AVERAGE = 4;     // a dish needs this average rating or higher
@@ -34,6 +34,9 @@ async function loadPublishedPosts() {
   }
   return all;
 }
+
+// Plain price (99, or 99.50 when it has cents), same style as the menu cards.
+const plain = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
 const norm = (s: any) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
@@ -98,14 +101,14 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
   if (dishes.length === 0) return null;
 
   return (
-    <section aria-labelledby="popular-dishes-title" className="veyns-fullscreen px-4 py-10 sm:px-6 lg:px-8">
+    <section aria-labelledby="popular-dishes-title" className="veyns-fullscreen px-4 py-12">
       <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-8 text-center sm:mb-10">
-          <h2 id="popular-dishes-title" className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl">Popular dishes</h2>
-          <p className="mt-2 text-sm text-emerald-400 sm:text-base">Rated 4 stars and above by our customers</p>
+        <div className="mb-6 text-center">
+          <h2 id="popular-dishes-title" className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl">Popular dishes</h2>
+          <p className="mt-2 text-sm text-emerald-100/70 sm:text-base">Rated 4 stars and above by our customers</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="flex flex-wrap justify-center gap-4">
           {dishes.map((d) => {
             const src = d.image_url || menuImages[d.id];
             const disc = Number(d.discount_percent || 0);
@@ -115,23 +118,23 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
                 key={d.id}
                 type="button"
                 onClick={onOpenMenu}
-                className="group flex flex-col rounded-3xl border border-emerald-900/60 bg-[#04140f] p-3 text-left transition-colors hover:border-lime-400/60 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400 sm:p-4"
+                className="group flex w-[calc(50%-0.5rem)] flex-col rounded-3xl border border-emerald-900/60 bg-surface-primary p-2 text-left lg:w-[calc(25%-0.75rem)] transition-colors hover:border-lime-400/60 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400 sm:p-4"
                 aria-label={`${d.name}, rated ${d.average.toFixed(1)} out of 5. Open the menu`}
               >
-                <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#061e17]">
+                <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#061e17] sm:rounded-lg">
                   {src ? (
                     <img src={src} alt={d.name} width={512} height={512} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-[#0d2e26] font-display text-sm font-bold text-[#d4af37]">VEYNS</div>
                   )}
                 </div>
-                <div className="mt-3 flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-extrabold text-white sm:text-base">{d.name}</h3>
-                  <span className="shrink-0 text-sm font-extrabold text-lime-400 sm:text-base">{formatPeso(price)}</span>
+                <div className="mt-2 flex items-start justify-between gap-2">
+                  <h3 className="font-display text-sm font-semibold leading-tight tracking-[-0.01em] text-white sm:text-base">{d.name}</h3>
+                  <span className="shrink-0 font-mono text-sm font-bold text-lime-400 sm:text-base">{plain(price)}</span>
                 </div>
-                <div className="mt-1.5 flex items-center gap-1.5 text-xs text-emerald-100/80">
+                <div className="mt-2 flex items-center gap-1 text-xs text-emerald-100/70">
                   <Star className="h-3.5 w-3.5 fill-[#d4af37] text-[#d4af37]" aria-hidden="true" />
-                  <span className="font-bold text-white">{d.average.toFixed(1)}</span>
+                  <span className="font-mono font-bold text-white">{d.average.toFixed(1)}</span>
                   <span>({d.reviews} review{d.reviews === 1 ? '' : 's'})</span>
                 </div>
               </button>
@@ -139,11 +142,11 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
           })}
         </div>
 
-        <div className="mt-8 flex justify-center">
+        <div className="mt-6 flex justify-center">
           <button
             type="button"
             onClick={onOpenMenu}
-            className="rounded-full bg-lime-400 px-6 py-2.5 text-sm font-extrabold text-black transition-colors hover:bg-lime-300 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
+            className="min-h-12 rounded-full bg-lime-400 px-8 font-compact text-sm font-bold text-black transition-colors hover:bg-lime-300 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
           >
             See full menu
           </button>

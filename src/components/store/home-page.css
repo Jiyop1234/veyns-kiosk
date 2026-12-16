@@ -38,7 +38,7 @@
 }
 
 @media (min-width: 640px) {
-  .veyns-marquee { --gap: 0.625rem; }
+  .veyns-marquee { --gap: 0.5rem; } /* Step 20B: 8, on the spacing scale (was 10) */
 }
 
 /* Smaller tiles on phones: shorten the loop so the speed feels the same. */

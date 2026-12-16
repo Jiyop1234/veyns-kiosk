@@ -417,7 +417,7 @@ export function LoyaltyCardSection({ currentUser, orderHistory, onOpenSignUp }: 
       aria-label="Loyalty card"
       className={`veyns-fullscreen veyns-lc-section relative overflow-hidden bg-[#03120d] px-4 py-10 transition-opacity duration-700 motion-reduce:transition-none ${seen ? 'opacity-100' : 'opacity-0'}`}
     >
-      <h2 className="mx-auto mb-5 text-center font-display text-4xl font-medium uppercase tracking-tight text-white sm:mb-7 sm:text-5xl">Loyalty card</h2>
+      <h2 className="mx-auto mb-6 text-center font-display text-4xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl">Loyalty card</h2>
 
       <div className="veyns-lc-wrap mx-auto w-full">
         {/* The card: container for the cqw sizes; the flip itself is pure CSS (home-page.css). */}
@@ -440,22 +440,22 @@ export function LoyaltyCardSection({ currentUser, orderHistory, onOpenSignUp }: 
         {/* Under the card */}
         {guest || !currentUser ? (
           <div className="mt-4 flex items-center justify-between gap-3 px-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-200">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-100/70">
               <CreditCard className="size-4 text-lime-400" /> Create an account to start collecting stamps
             </span>
-            <button type="button" onClick={() => onOpenSignUp && onOpenSignUp()} className="cursor-pointer font-display text-sm font-extrabold uppercase tracking-tight text-white hover:text-lime-300">Sign up</button>
+            <button type="button" onClick={() => onOpenSignUp && onOpenSignUp()} className="inline-flex min-h-11 cursor-pointer items-center font-compact text-sm font-bold uppercase tracking-[0.08em] text-white hover:text-lime-300">Sign up</button>
           </div>
         ) : (
           <>
             <div className="mt-4 flex items-center justify-between gap-3 px-1">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-200">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-100/70">
                 <CreditCard className="size-4 shrink-0 text-lime-400" /> {memberSince}
               </span>
-              <button type="button" onClick={() => setShowHow((v) => !v)} aria-expanded={showHow} className="cursor-pointer font-display text-sm font-extrabold uppercase tracking-tight text-white hover:text-lime-300">How this works</button>
+              <button type="button" onClick={() => setShowHow((v) => !v)} aria-expanded={showHow} className="inline-flex min-h-11 cursor-pointer items-center font-compact text-sm font-bold uppercase tracking-[0.08em] text-white hover:text-lime-300">How this works</button>
             </div>
             {showHow && (
-              <div role="region" aria-label="How the loyalty card works" className="mt-3 space-y-1.5 rounded-2xl border border-emerald-800/60 bg-[#061c16] p-3 text-[12px] leading-snug text-emerald-100">
-                <p className="font-extrabold uppercase tracking-wide text-lime-400">How it works</p>
+              <div role="region" aria-label="How the loyalty card works" className="mt-3 space-y-2 rounded-2xl border border-emerald-800/60 bg-surface-primary p-4 text-xs leading-relaxed text-emerald-100/80">
+                <p className="font-compact text-xs font-bold uppercase tracking-[0.08em] text-lime-400">How it works</p>
                 {isPlatinum && <p>• 2-week Platinum trial — afterwards you return to Block 2 and can climb back to Platinum anytime.</p>}
                 {isPlatDia && <p>• 2× single-use 10% OFF codes per week (food or delivery fee). They renew every Monday 12:00 AM Manila time and never stack. Tap a code to copy it, then type it at checkout.</p>}
                 {isPlatinum && <p>• FREE MEAL: order 3 times within a week to unlock a one-time voucher, then tap the gift circle to claim it.</p>}
@@ -466,7 +466,7 @@ export function LoyaltyCardSection({ currentUser, orderHistory, onOpenSignUp }: 
             )}
             {(rewardsToClaim.length > 0 || myVouchers.length > 0) && (
               <div role="region" aria-label="Your rewards" className="mt-3 space-y-2 rounded-2xl border border-lime-400/30 bg-[#061c16] p-3 text-[12px] text-emerald-100">
-                <p className="font-extrabold uppercase tracking-wide text-lime-400">Your rewards</p>
+                <p className="font-compact text-xs font-bold uppercase tracking-[0.08em] text-lime-400">Your rewards</p>
                 {rewardsToClaim.map((r: any) => (
                   <div key={r.id} className="flex items-center justify-between gap-3 rounded-xl border border-lime-400/40 bg-[#0a2a1f] p-2.5">
                     <div>
@@ -500,7 +500,7 @@ export function LoyaltyCardSection({ currentUser, orderHistory, onOpenSignUp }: 
                 type="button"
                 onClick={() => setFlipped((f) => !f)}
                 aria-label={flipped ? 'Flip card to the front' : 'Flip card to the back'}
-                className="veyns-silver-shine cursor-pointer select-none bg-transparent px-4 py-2 font-display text-xs font-semibold uppercase tracking-[0.3em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-sm"
+                className="veyns-silver-shine cursor-pointer select-none bg-transparent px-4 py-2 font-compact text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-sm"
               >
                 <span className="veyns-label-touch">Tap to flip</span>
                 <span className="veyns-label-mouse">Click to flip</span>

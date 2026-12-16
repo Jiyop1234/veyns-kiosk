@@ -11,6 +11,7 @@
 // the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart page (Step 16D) and Profile opens a Profile page (Step 16E); Order history moved into the phone Profile menu.
 // Step 17G: the lime highlight of the phone bottom bar is one shape that slides to the tapped tab and stretches on the way (front edge first, back edge follows), like the menu's category bar.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
+// Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare } from 'lucide-react';
 import { useCart } from '@/lib/cart';
@@ -19,9 +20,9 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('
 const scrollBehavior = () => (reducedMotion() ? 'auto' : 'smooth');
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400';
-const LINK = `rounded-full px-4 py-2 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer ${FOCUS}`;
+const LINK = `rounded-full px-4 py-2 font-compact text-sm font-medium tracking-[0.01em] text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer ${FOCUS}`;
 const ICON_BTN = `relative flex size-10 items-center justify-center rounded-full text-white transition-colors hover:bg-[#0d2e26] hover:text-lime-400 cursor-pointer ${FOCUS}`;
-const tabCls = (active: boolean) => `flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold leading-none transition-colors ${active ? 'text-[#03120d]' : 'text-emerald-100/70 hover:text-lime-400'} ${FOCUS}`;
+const tabCls = (active: boolean) => `flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2 font-compact text-[11px] font-medium leading-none tracking-[0.01em] transition-colors ${active ? 'text-[#03120d]' : 'text-emerald-100/70 hover:text-lime-400'} ${FOCUS}`;
 // Step 17G: order of the phone bottom bar tabs (decides which way the highlight moves).
 const TAB_KEYS = ['home', 'menu', 'cart', 'feedback', 'profile'];
 const ITEM = 'w-full text-left px-3 py-2 rounded-xl text-white hover:bg-[#082d22] hover:text-lime-400 transition-colors flex items-center gap-2 font-semibold cursor-pointer';

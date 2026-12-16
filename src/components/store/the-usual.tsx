@@ -15,6 +15,7 @@
 //
 // Data: it reuses `orderHistory` (already loaded by profile-page.tsx, newest first, protected by the
 // "Customers read own orders" policy). It only reads `menu_items`, which is public. No database change.
+// Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import { formatPeso } from '@/lib/menu-data';
@@ -238,15 +239,15 @@ export function TheUsual({
   return (
     <section
       id="the-usual"
-      className="veyns-fullscreen flex flex-col items-center justify-center px-4 py-10 text-center sm:px-6"
+      className="veyns-fullscreen flex flex-col items-center justify-center px-4 py-12 text-center"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-lime-400">Your go-to</p>
-      <h2 className="mt-2 font-display text-4xl font-extrabold text-[#F5F5F0] sm:text-6xl">The usual?</h2>
-      <p className="mt-3 max-w-md text-sm text-emerald-200/80">
+      <p className="font-compact text-xs font-semibold uppercase tracking-[0.12em] text-lime-400">Your go-to</p>
+      <h2 className="mt-2 font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-white sm:text-6xl">The usual?</h2>
+      <p className="mt-2 max-w-md text-sm leading-relaxed text-emerald-100/70 sm:text-base">
         You have ordered {menuItem.name} in {usual.count} of your orders. We are not judging, we are just ready.
       </p>
 
-      <div className="mt-8 flex w-full max-w-3xl flex-col items-center gap-6 sm:flex-row sm:justify-center">
+      <div className="mt-6 flex w-full max-w-3xl flex-col items-center gap-6 sm:flex-row sm:justify-center">
         {/* Cards: one per line of the last order that had this item (scrolls sideways if there are several). */}
         <div className="flex w-full max-w-full gap-4 overflow-x-auto pb-2 sm:w-auto sm:max-w-[26rem]">
           {usual.lines.map((line: any, i: number) => (
@@ -261,14 +262,14 @@ export function TheUsual({
                   VEYNS
                 </div>
               )}
-              <div className="space-y-1 p-4">
-                <p className="font-display text-base font-bold text-[#F5F5F0]">
+              <div className="space-y-2 p-4">
+                <p className="font-display text-base font-semibold leading-tight tracking-[-0.01em] text-white">
                   {lineQty(line)} × {menuItem.name}
                 </p>
                 {line.customizationsSummary ? (
-                  <p className="font-mono text-[11px] text-lime-300">↳ {line.customizationsSummary}</p>
+                  <p className="font-mono text-xs text-lime-300">↳ {line.customizationsSummary}</p>
                 ) : null}
-                <p className="text-[11px] text-emerald-300/80">From {formatPeso(menuItem.price)}, at today's menu price</p>
+                <p className="text-xs text-emerald-100/60">From <span className="font-mono">{formatPeso(menuItem.price)}</span>, at today's menu price</p>
               </div>
             </div>
           ))}
@@ -279,7 +280,7 @@ export function TheUsual({
             type="button"
             onClick={handleOrderAgain}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-7 py-3 text-sm font-extrabold uppercase tracking-wide text-black shadow-lg transition hover:bg-lime-300 disabled:opacity-60"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime-400 px-8 font-compact text-sm font-bold uppercase tracking-[0.08em] text-black shadow-lg transition hover:bg-lime-300 disabled:opacity-60"
           >
             <RotateCcw className="h-4 w-4" />
             {busy ? 'Adding...' : 'Order again'}
@@ -288,7 +289,7 @@ export function TheUsual({
             <button
               type="button"
               onClick={onReviewOrder}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-lime-300 underline underline-offset-4 hover:text-lime-200"
+              className="inline-flex min-h-11 items-center gap-1.5 font-compact text-xs font-semibold text-lime-300 underline underline-offset-4 hover:text-lime-200"
             >
               <Check className="h-3.5 w-3.5" /> Review my order
             </button>
@@ -297,7 +298,7 @@ export function TheUsual({
       </div>
 
       {note ? (
-        <p role="status" className={`mt-5 max-w-md text-xs ${noteColor}`}>
+        <p role="status" className={`mt-6 max-w-md text-sm leading-relaxed ${noteColor}`}>
           {note.text}
         </p>
       ) : null}

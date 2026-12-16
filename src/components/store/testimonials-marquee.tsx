@@ -484,11 +484,11 @@ export function TestimonialsMarquee() {
       id="home-reviews"
       ref={sectionRef}
       aria-label="Customer reviews"
-      className={`veyns-fullscreen relative overflow-hidden bg-[#03120d] py-10 transition-opacity duration-700 motion-reduce:transition-none sm:py-14 ${seen ? 'opacity-100' : 'opacity-0'}`}
+      className={`veyns-fullscreen relative overflow-hidden bg-[#03120d] py-12 transition-opacity duration-700 motion-reduce:transition-none ${seen ? 'opacity-100' : 'opacity-0'}`}
     >
-      <div className="mx-auto mb-4 max-w-6xl px-4 text-center sm:mb-6">
-        <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">What our customers say</h2>
-        <p className="mt-1 text-sm text-emerald-300/70">Real reviews from VEYNS customers</p>
+      <div className="mx-auto mb-6 max-w-6xl px-4 text-center">
+        <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">What our customers say</h2>
+        <p className="mt-2 text-sm text-emerald-100/70 sm:text-base">Real reviews from VEYNS customers</p>
       </div>
 
       <div
