@@ -1,6 +1,7 @@
 // @ts-nocheck
 // MenuPage — the menu screen: search, category tabs, item cards, the customization modal and the upsell popup.
 // Moved out of ordering-counter.tsx (Step 4). Look and behavior are unchanged.
+// Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
 // It loads the menu itself (Supabase only, kept live by Realtime) and talks to the cart through useCart().
 // OrderingCounter only passes the account/loyalty/checkout hooks listed in the props below.
 // Step 13: new layout. Heading, a pill category bar with a sliding neon highlight (category-tabs.tsx) next to the search,
@@ -635,7 +636,7 @@ export function MenuPage({
         const fitScreen = !(Array.isArray(selected.optionGroups) && selected.optionGroups.length > 0);
         const fav = isFavorite(selected.id);
         return (
-          <section aria-label={selected.name} className={`mt-0 grid gap-6 sm:gap-8 md:mt-0 lg:min-h-[calc(100svh-10rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
+          <section aria-label={selected.name} className={`mt-0 grid gap-6 sm:gap-8 md:mt-0 lg:h-[calc(100svh-10rem)] lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-12${fitScreen ? ' min-h-[calc(100svh-13rem)] grid-rows-[minmax(10rem,1fr)_auto] md:min-h-0 md:grid-rows-none' : ''}`}>
             {/* Phones only: back arrow (top left) and plain heart, no panel (top right). */}
             <div className={`fixed inset-x-0 top-0 z-[41] ${covered ? 'hidden' : 'flex'} h-16 items-center justify-between bg-[#03120d] px-4 md:hidden`}>
               <button
@@ -658,7 +659,7 @@ export function MenuPage({
             </div>
 
             {/* Left: the photo */}
-            <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-[16/9] self-start md:aspect-square'}`}>
+            <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none lg:aspect-auto lg:h-full lg:self-stretch ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-[16/9] self-start md:aspect-square'}`}>
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className={`h-full w-full object-cover ${fitScreen ? 'absolute inset-0 md:static' : ''}`} />
               {hasDiscount && (
                 <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md">
@@ -673,7 +674,7 @@ export function MenuPage({
             </div>
 
             {/* Right: details */}
-            <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 flex-col lg:h-full lg:min-h-0">
               <div className="hidden items-start justify-between gap-3 md:flex">
                 <div className="flex items-center gap-1">
                   <button
@@ -698,7 +699,7 @@ export function MenuPage({
                 )}
               </div>
 
-              <div className="mt-6 hidden items-center gap-2 text-sm text-emerald-100/80 sm:mt-4 md:flex" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
+              <div className="mt-6 hidden items-center gap-2 text-sm text-emerald-100/80 sm:mt-4 lg:mt-6 md:flex" aria-label={`Rated ${avg.toFixed(1)} out of 5 from ${reviewCount} reviews`}>
                 <span className="flex gap-0.5" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star key={n} className={`h-5 w-5 ${n <= Math.round(avg) ? 'fill-[#d4af37] text-[#d4af37]' : 'text-emerald-700'}`} />
@@ -708,7 +709,7 @@ export function MenuPage({
                 <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
               </div>
 
-              <h1 className="mt-2 hidden font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:mt-3 sm:text-6xl sm:tracking-tight md:block lg:text-7xl">{selected.name}</h1>
+              <h1 className="mt-2 hidden font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:mt-3 sm:text-6xl sm:tracking-tight md:block lg:mt-2 lg:text-[clamp(2.25rem,6svh,3.5rem)] lg:leading-[1.02] lg:tracking-[-0.03em]">{selected.name}</h1>
               {/* Phones only: category label, then NAME on the left and price on the right. */}
               <div className="md:hidden">
                 <p className="text-sm font-semibold text-emerald-300/80">{selected.isExtra ? 'Extras' : (CATEGORY_LABELS[selected.category] || selected.category)}</p>
@@ -720,7 +721,7 @@ export function MenuPage({
                   </div>
                 </div>
               </div>
-              <p className="mt-2 max-w-xl text-base leading-relaxed text-emerald-100/80 sm:mt-4">{selected.description}</p>
+              <p className="mt-2 max-w-xl text-base leading-relaxed text-emerald-100/80 sm:mt-4 lg:mt-2 lg:max-w-[52ch] lg:text-emerald-100/70">{selected.description}</p>
 
               {/* Phones only: Quantity on the left, Ratings (stars below) on the right. */}
               <div className="mt-5 flex items-start justify-between gap-4 md:hidden">
@@ -751,14 +752,14 @@ export function MenuPage({
                 </div>
               </div>
 
-              <div className="mt-6 hidden items-baseline gap-2 sm:mt-5 sm:gap-3 md:flex">
-                <span className="font-display text-3xl font-extrabold tracking-tight text-lime-400 sm:text-6xl">{plainPrice(getEffectiveItemPrice(selected))}</span>
+              <div className="mt-6 hidden items-baseline gap-2 sm:mt-5 sm:gap-3 lg:mt-6 md:flex">
+                <span className="font-display text-3xl font-extrabold tracking-tight text-lime-400 sm:text-6xl lg:text-[clamp(2rem,5svh,3rem)] lg:leading-none">{plainPrice(getEffectiveItemPrice(selected))}</span>
                 {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
               </div>
 
               {/* Dynamic Option Groups Rendering. Step 18D: no panels; the group title looks like the "Quantity" label, the description sits under it, and each option is a box button (round/square marker on top, name, then the bold plain price). */}
               {selected.optionGroups && selected.optionGroups.length > 0 && (
-                <div className="mt-6 space-y-6 sm:my-2 sm:space-y-5">
+                <div className="mt-6 space-y-6 sm:my-2 sm:space-y-5 lg:-mx-2 lg:mb-0 lg:mt-5 lg:min-h-0 lg:flex-1 lg:space-y-6 lg:overflow-y-auto lg:px-2 lg:pb-1 lg:pt-1 lg:[scrollbar-color:rgba(52,211,153,0.4)_transparent] lg:[scrollbar-width:thin]">
                   {selected.optionGroups.map((group: any) => {
                     // Evaluate conditional dependency trigger rules
                     if (group.parentOptionIds && group.parentOptionIds.length > 0) {
@@ -774,19 +775,19 @@ export function MenuPage({
                     return (
                       <div key={group.id}>
                         <div className="flex items-start justify-between gap-3">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70 lg:tracking-[0.08em] lg:text-emerald-300/80">
                             {group.name} {group.required && <span className="text-red-400">*</span>}
                           </p>
-                          <span className="shrink-0 text-[11px] font-semibold text-emerald-300/60">
+                          <span className="shrink-0 text-[11px] font-semibold text-emerald-300/60 lg:text-xs">
                             {group.type === 'single' ? 'Pick 1' : group.maxSelections ? `Up to ${group.maxSelections}` : 'Multi-select'}
                           </span>
                         </div>
 
                         {group.description && (
-                          <p className="mt-1 text-sm leading-relaxed text-emerald-100/80">{group.description}</p>
+                          <p className="mt-1 text-sm leading-relaxed text-emerald-100/80 lg:mt-2 lg:text-emerald-100/70">{group.description}</p>
                         )}
 
-                        <div className={`mt-3 grid gap-3 ${optionList.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                        <div className={`mt-3 grid gap-3 lg:mt-2 lg:gap-2 ${optionList.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
                           {optionList.map((opt: any) => {
                             const isSelected = currentSelections.includes(opt.id);
                             const addPrice = Number(opt.price || 0);
@@ -818,9 +819,9 @@ export function MenuPage({
                                     }
                                   }
                                 }}
-                                className={`flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-center transition-all ${
+                                className={`flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-center transition-all lg:p-3 ${
                                   isSelected
-                                    ? 'border-lime-400 bg-[#082d22]'
+                                    ? 'border-lime-400 bg-[#082d22] lg:shadow-md lg:shadow-black/40'
                                     : 'border-emerald-800/60 bg-[#07241c] hover:border-emerald-600'
                                 }`}
                               >
@@ -840,32 +841,32 @@ export function MenuPage({
               )}
 
               {validationError && (
-                <p className="my-3 rounded-xl border border-red-800 bg-red-950/60 p-2 text-center text-xs font-bold text-red-400">
+                <p className="my-3 rounded-xl border border-red-800 bg-red-950/60 p-2 text-center text-xs font-bold text-red-400 lg:shrink-0">
                   ⚠️ {validationError}
                 </p>
               )}
 
               {/* Quantity, Add to cart, favorites */}
-              <div className="mt-auto hidden items-center gap-2 pt-6 sm:gap-3 sm:pt-8 md:flex">
-                <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-emerald-800/60 bg-[#07241c] p-1 sm:gap-5 sm:px-5 sm:py-3.5">
+              <div className="mt-auto hidden items-center gap-2 pt-6 sm:gap-3 sm:pt-8 lg:shrink-0 lg:gap-2 lg:pt-5 md:flex">
+                <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-emerald-800/60 bg-[#07241c] p-1 sm:gap-5 sm:px-5 sm:py-3.5 lg:h-14 lg:gap-1 lg:p-1">
                   <button
                     type="button"
                     onClick={() => setQty(Math.max(1, qty - 1))}
                     disabled={qty <= 1}
                     aria-label="Less"
-                    className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white disabled:cursor-default disabled:opacity-40 sm:size-auto sm:rounded-none"
+                    className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white disabled:cursor-default disabled:opacity-40 sm:size-auto sm:rounded-none lg:size-11 lg:rounded-xl"
                   >
                     <Minus className="h-5 w-5" />
                   </button>
                   <span className="w-6 text-center text-base font-bold text-white" aria-live="polite">{qty}</span>
-                  <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white sm:size-auto sm:rounded-none">
+                  <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white sm:size-auto sm:rounded-none lg:size-11 lg:rounded-xl">
                     <Plus className="h-5 w-5" />
                   </button>
                 </div>
 
                 <Button
                   onClick={handleAddCustomToCart}
-                  className="h-14 min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded-2xl bg-lime-400 px-2 text-base font-extrabold text-black shadow-lg transition-all hover:bg-lime-300 sm:h-auto sm:min-w-[10rem] sm:px-6 sm:py-7"
+                  className="h-14 min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded-2xl bg-lime-400 px-2 text-base font-extrabold text-black shadow-lg transition-all hover:bg-lime-300 sm:h-auto sm:min-w-[10rem] sm:px-6 sm:py-7 lg:h-14 lg:min-w-0 lg:py-0"
                 >
                   Add to Cart
                 </Button>
