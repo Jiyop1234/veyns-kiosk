@@ -784,7 +784,7 @@ export function MenuPage({
                         </div>
 
                         {group.description && (
-                          <p className="mt-1 text-sm leading-relaxed text-emerald-100/80 lg:mt-2 lg:text-emerald-100/70">{group.description}</p>
+                          <p className="mt-1 text-sm leading-relaxed text-emerald-100/80 lg:hidden">{group.description}</p>
                         )}
 
                         <div className={`mt-3 grid gap-3 lg:mt-2 lg:gap-2 ${optionList.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
