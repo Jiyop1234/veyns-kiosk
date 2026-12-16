@@ -4,6 +4,7 @@
 // no box). The hero image marquee sits below it and only shows once the customer scrolls down.
 // Step 8E: a see-through, shining 'Scroll down' text sits above the arrow (styles in home-page.css).
 // Step 8F: the section is exactly one screen minus the header (no scrolling to see 'Scroll down'), and the arrow shines instead of bouncing.
+// Step 22B: on phones the 'Scroll down' cue sits above the floating bottom bar (6rem + the phone's safe area from the bottom) instead of 16px from the bottom, where the bar covered it. From tablet width up (md:) it stays at 16px, as before.
 // Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useState } from 'react';
 import { fetchMyProfile } from '@/lib/my-profile';
@@ -62,7 +63,7 @@ export function WelcomeSection({ currentUser }: { currentUser?: any }) {
         type='button'
         onClick={scrollDown}
         aria-label='Scroll down to the menu'
-        className='absolute bottom-4 flex flex-col items-center gap-1 px-4 py-2 text-emerald-300/70 transition-colors hover:text-lime-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white'
+        className='absolute bottom-[calc(6rem+env(safe-area-inset-bottom))] flex flex-col items-center gap-1 px-4 py-2 text-emerald-300/70 md:bottom-4 transition-colors hover:text-lime-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white'
       >
         <span className='veyns-shine-text font-compact text-xs font-semibold uppercase tracking-[0.12em] sm:text-sm'>Scroll down</span>
         <span aria-hidden='true' className='veyns-shine-arrow' />
