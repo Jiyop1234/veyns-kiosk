@@ -7,6 +7,7 @@
 // Step P14-2: no milestone auto-discount any more. A milestone reward is claimed as a voucher and typed here like any other code.
 // Step 23: the step panels (the CARD constant, used by every panel of the Contact, Delivery and Summary steps, phone and desktop) have no outline and no panel colour: they sit on the page background. The fields, tiles and buttons inside keep their own looks. The order-confirmation screen panels (after paying) are unchanged.
 // Step 23B: on the Summary step 'Place order' is now the same height as 'Back' (both h-12 = 48px); it was h-14 (56px).
+// Step 23C: each order line in 'Your order' is its own panel (same fill as the fields, 8 between panels; the quantity box inside uses the page colour so it still shows). Vouchers (the available voucher rows and the applied voucher chips) are outline only, no fill.
 // Step 16I: the Order Summary page is now three steps (Contact, Delivery, Summary) with a connected progress bar, and a new look (spacing, type and surface rules in the CARD/FIELD constants below).
 // OrderingCounter keeps the data this file only receives as props: the promo list, loyalty stamps, the clock tick, and the open flag.
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -1359,18 +1360,18 @@ export function Checkout({
                     {lines.length === 0 ? (
                       <p className={`${BODY} py-4 text-center`}>Your cart is currently empty.</p>
                     ) : (
-                      <div className="divide-y divide-emerald-900/60">
+                      <div className="space-y-2">
                         {lines.map((line) => {
                           const lineKey = line.lineId || line.id || line.item.id;
                           return (
-                            <div key={lineKey} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                            <div key={lineKey} className="flex items-center justify-between gap-4 rounded-[8px] bg-[#0b2b21] p-4">
                               <div className="min-w-0 flex-1 space-y-1">
                                 <h3 className="text-base font-bold leading-tight text-white">{line.item.name}</h3>
                                 {line.customizationsSummary && <p className="font-mono text-xs leading-relaxed text-emerald-300/80">↳ {line.customizationsSummary}</p>}
                                 <p className="text-sm font-semibold text-emerald-100">{formatPeso((line.unitPrice ?? line.item.price) * line.qty)}</p>
                               </div>
                               <div className="flex items-center gap-2">
-                                <div className="flex items-center rounded-[8px] bg-[#0b2b21]">
+                                <div className="flex items-center rounded-[8px] bg-[#03120d]">
                                   <button
                                     type="button"
                                     aria-label="Decrease quantity"
@@ -1431,7 +1432,7 @@ export function Checkout({
                             <p className="text-xs font-semibold text-lime-400">Applied vouchers (stacked)</p>
                             <div className="flex flex-wrap gap-2">
                               {appliedPromos.map((p) => (
-                                <span key={p.code} className="inline-flex items-center gap-2 rounded-[8px] border border-lime-400/40 bg-[#0b2b21] py-2 pl-4 pr-2 text-xs font-bold text-lime-300">
+                                <span key={p.code} className="inline-flex items-center gap-2 rounded-[8px] border border-lime-400/40 py-2 pl-4 pr-2 text-xs font-bold text-lime-300">
                                   {p.code} ({p.targetType === 'delivery' ? 'Delivery fee' : 'Food'} - {p.type === 'peso' ? `₱${p.discountValue}` : `${p.discountValue}%`})
                                   <button type="button" aria-label={`Remove ${p.code}`} onClick={() => handleRemoveAppliedPromo(p.code)} className="flex h-8 w-8 items-center justify-center text-lime-400 hover:text-red-400 cursor-pointer">
                                     <X className="h-4 w-4" />
@@ -1471,7 +1472,7 @@ export function Checkout({
                               const unavailable = isExpired || isAlreadyApplied || isUsedByMe || isLimitReached;
 
                               return (
-                                <div key={pIdx} className="flex items-center justify-between gap-4 rounded-[8px] bg-[#0b2b21] p-4">
+                                <div key={pIdx} className="flex items-center justify-between gap-4 rounded-[8px] border border-emerald-800/80 p-4">
                                   <div className="min-w-0 space-y-1">
                                     <p className="text-sm font-bold text-white">{promo.code}{promo.name ? <span className="ml-2 font-medium text-emerald-100/70">{promo.name}</span> : null}</p>
                                     <p className="text-xs text-emerald-100/80">
