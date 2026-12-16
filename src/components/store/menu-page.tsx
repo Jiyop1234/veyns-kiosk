@@ -2,6 +2,7 @@
 // MenuPage — the menu screen: search, category tabs, item cards, the customization modal and the upsell popup.
 // Moved out of ordering-counter.tsx (Step 4). Look and behavior are unchanged.
 // Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
+// Step 22: option descriptions are removed on ALL screens (the text stays in the menu data). Phone dish page with options: the empty room at the end of the page is now as tall as the fixed Add to Cart bar + bottom nav (11rem + safe area, was 5rem), so the last options can be scrolled fully into view instead of hiding behind them.
 // Desktop fonts + menu list (1024px and wider ONLY, lg: classes): New York (font-serif) for the big dish title and "Coming Soon", SF Compact (font-compact) for small uppercase labels, SF Mono (font-mono, tabular numbers) for prices and quantity, SF Pro (default) for everything else. The font stacks and Inter fallback already live in index.css / tailwind.config.js (Step 20). Menu list: 24 between cards, 8 inside a card, search box as tall as the category bar.
 // It loads the menu itself (Supabase only, kept live by Realtime) and talks to the cart through useCart().
 // OrderingCounter only passes the account/loyalty/checkout hooks listed in the props below.
@@ -784,10 +785,6 @@ export function MenuPage({
                           </span>
                         </div>
 
-                        {group.description && (
-                          <p className="mt-1 text-sm leading-relaxed text-emerald-100/80 lg:hidden">{group.description}</p>
-                        )}
-
                         <div className={`mt-3 grid gap-3 lg:mt-2 lg:gap-2 ${optionList.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
                           {optionList.map((opt: any) => {
                             const isSelected = currentSelections.includes(opt.id);
@@ -886,7 +883,7 @@ export function MenuPage({
 
               {/* Phones only: Total Price (quantity and chosen options included) next to Add to Cart. Step 18E: on a dish with options this row is fixed above the bottom bar (it never moves while scrolling); its solid background runs down to the screen edge, behind the bottom bar, so nothing shows through. */}
               {/* Step 18E: empty room in the page so the fixed row never covers the last options. */}
-              {!fitScreen && <div aria-hidden="true" className="h-20 md:hidden" />}
+              {!fitScreen && <div aria-hidden="true" className="h-[calc(11rem+env(safe-area-inset-bottom))] md:hidden" />}
               <div className={`flex items-center gap-4 md:hidden ${fitScreen ? 'mt-auto pt-6' : `fixed inset-x-0 bottom-0 z-30 ${covered ? 'hidden' : ''} border-t border-emerald-900/50 bg-[#03120d] px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-3`}`}>
                 <div className="shrink-0 text-center">
                   <p className="font-display text-3xl font-extrabold leading-none tracking-tight text-lime-400">{plainPrice(calculateUnitPrice() * qty)}</p>

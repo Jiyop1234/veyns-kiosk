@@ -7,6 +7,7 @@
 // Step 14C-3: the first version read feedback_post_items straight from the browser; the server answered 403 (not allowed), so it now uses the Feedback page's own reader. Nothing new in the database.
 // The section is hidden completely when no dish qualifies yet or the request fails.
 // Step 14C-2: it now writes what it found to the browser console (lines starting with [PopularDishes]) so an empty section can be explained.
+// Step 22: the dish cards have no outline and no panel colour at rest (they sit on the page background); the lime outline shows only on hover, press or keyboard focus.
 // Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
@@ -119,7 +120,7 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
                 key={d.id}
                 type="button"
                 onClick={onOpenMenu}
-                className="group flex w-[calc(50%-0.5rem)] flex-col rounded-3xl border border-emerald-900/60 bg-surface-primary p-2 text-left lg:w-[calc(25%-0.75rem)] transition-colors hover:border-lime-400/60 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400 sm:p-4"
+                className="group flex w-[calc(50%-0.5rem)] flex-col rounded-3xl border border-transparent bg-transparent p-2 text-left lg:w-[calc(25%-0.75rem)] transition-colors hover:border-lime-400/60 active:border-lime-400/60 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400 sm:p-4"
                 aria-label={`${d.name}, rated ${d.average.toFixed(1)} out of 5. Open the menu`}
               >
                 <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#061e17] sm:rounded-lg">
