@@ -14,6 +14,7 @@
 // Step 18: working hearts. Tapping a heart (menu card on phones, dish page everywhere) turns it red and fills it; both places share the same list (lib/favorites.ts).
 // Step 17F: phone spacing under the header is now 12 (store-data.tsx), the dish page adds 4 to make its own 16 top gap, so its one-screen height is 100svh - 13rem.
 // Step 17D: on a phone, a dish WITHOUT options fits the screen (photo takes the free height, no scrolling); a dish WITH options still scrolls.
+// Step 21: the menu cards are the simple phone cards on desktop too (no description, plain price, cart icon, heart at the top right). Only the card list changed; the dish page is untouched.
 // Step 18B: the phone dish page's back arrow and heart were hidden under the fixed header (the page was pulled up by -mt-10). The pull-up is removed and the one-screen height is reduced by the same 2.5rem, so the bottom of the page stays where it was.
 // Step 18C: on phones the back arrow and heart now sit in the (empty) header strip at the top, like the category bar does on the menu list, so the photo starts right under the header and is taller. That row is fixed, so the one-screen grid has two rows (photo, details).
 // Step 18D: dish page options redesigned: no panels, group title in the Quantity label style with the description under it, each option a box button, price plain and bold (no peso sign, no .00, no plus sign).
@@ -521,13 +522,12 @@ export function MenuPage({
       {showSkeleton ? (
         <div aria-busy="true" aria-label="Loading menu" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex animate-pulse flex-col rounded-3xl border border-emerald-800/30 bg-[#051813] p-2 motion-reduce:animate-none sm:rounded-2xl sm:p-4">
-              <div className="aspect-square w-full rounded-2xl bg-[#0a2a21] sm:rounded-xl" />
-              <div className="mt-2 h-4 w-3/4 rounded-full bg-[#0a2a21] sm:mt-4" />
-              <div className="mt-2 hidden h-3 w-full rounded-full bg-[#0a2a21] sm:block" />
-              <div className="mt-2 flex items-center justify-between sm:mt-4 sm:justify-end sm:border-t sm:border-emerald-900/60 sm:pt-3">
-                <div className="h-5 w-12 rounded-full bg-[#0a2a21] sm:hidden" />
-                <div className="size-11 rounded-full bg-[#0a2a21] sm:h-8 sm:w-16" />
+            <div key={i} className="flex animate-pulse flex-col rounded-3xl border border-emerald-800/30 bg-[#051813] p-2 motion-reduce:animate-none">
+              <div className="aspect-square w-full rounded-2xl bg-[#0a2a21]" />
+              <div className="mt-2 h-4 w-3/4 rounded-full bg-[#0a2a21]" />
+              <div className="mt-2 flex items-center justify-between">
+                <div className="h-5 w-12 rounded-full bg-[#0a2a21]" />
+                <div className="size-11 rounded-full bg-[#0a2a21]" />
               </div>
             </div>
           ))}
@@ -545,34 +545,34 @@ export function MenuPage({
               onClick={() => handleOpenModal(item)}
               style={revealOn ? { animationDelay: `${Math.min(index, 11) * 55}ms` } : undefined}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
-              className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer flex-col justify-between rounded-3xl border border-emerald-800/40 bg-[#051813] p-2 transition-all duration-200 hover:border-lime-400/60 hover:shadow-xl sm:rounded-2xl sm:p-4`}
+              className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer flex-col justify-between rounded-3xl border border-emerald-800/40 bg-[#051813] p-2 transition-all duration-200 hover:border-lime-400/60 hover:shadow-xl`}
             >
               <div>
-                {/* Phone: card radius 24, padding 8, so the photo radius is 16 (concentric). */}
-                <div className="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[#071F19] sm:mb-4 sm:rounded-xl">
+                {/* Card radius 24, padding 8, so the photo radius is 16 (concentric). */}
+                <div className="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[#071F19]">
                   <Photo id={item.id} dbImage={item.image} alt={item.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
 
-                  {/* Badges: stacked at the top left on phones (the heart takes the top right); unchanged from tablet up. */}
-                  <div className="absolute left-2 top-2 flex flex-col items-start gap-1 sm:contents">
+                  {/* Badges: stacked at the top left (the heart takes the top right). */}
+                  <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
                     {item.bestSeller && (
-                      <span className="flex items-center gap-1 rounded-full bg-lime-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md sm:absolute sm:right-2.5 sm:top-2.5 sm:px-3 sm:py-1">
+                      <span className="flex items-center gap-1 rounded-full bg-lime-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md">
                         <Star className="h-3 w-3 fill-black" /> BEST SELLER
                       </span>
                     )}
                     {hasDiscount && (
-                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md sm:absolute sm:left-2.5 sm:top-2.5 sm:px-2.5 sm:py-1">
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md">
                         {item.discountPercent}% OFF
                       </span>
                     )}
                   </div>
 
-                  {/* Favorites heart (phones): tap to favorite (red, filled) or unfavorite; the tap does not open the dish. */}
+                  {/* Favorites heart: tap to favorite (red, filled) or unfavorite; the tap does not open the dish. */}
                   <button
                     type="button"
                     aria-pressed={fav}
                     aria-label={fav ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
                     onClick={(e) => { e.stopPropagation(); toggleFavorite(item.id); }}
-                    className="absolute right-0 top-0 flex size-11 cursor-pointer items-center justify-center transition-transform active:scale-90 sm:hidden"
+                    className="absolute right-0 top-0 flex size-11 cursor-pointer items-center justify-center transition-transform active:scale-90"
                   >
                     <span className="flex size-8 items-center justify-center rounded-full bg-[#03120d]/70 text-emerald-200 backdrop-blur-sm">
                       <Heart className={`h-4 w-4 transition-colors ${fav ? 'fill-red-500 text-red-500' : ''}`} />
@@ -580,27 +580,12 @@ export function MenuPage({
                   </button>
                 </div>
 
-                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-                  <h3 className="line-clamp-2 font-display text-base font-semibold leading-[1.2] tracking-[-0.01em] text-white sm:font-bold sm:leading-tight sm:tracking-normal">{item.name}</h3>
-                  {/* Tablet and up: price beside the name, with the peso sign, as before. */}
-                  <div className="hidden whitespace-nowrap sm:block sm:text-right">
-                    {hasDiscount ? (
-                      <div className="flex flex-col sm:items-end">
-                        <span className="font-bold text-lime-400 text-sm sm:text-base">{formatPeso(effectivePrice)}</span>
-                        <span className="text-xs text-emerald-400/60 line-through">{formatPeso(item.price)}</span>
-                      </div>
-                    ) : (
-                      <span className="font-bold text-lime-400 text-sm sm:text-base">{formatPeso(item.price)}</span>
-                    )}
-                  </div>
-                </div>
-                {/* Description: hidden on phones, shown from tablet up. */}
-                <p className="mt-2 hidden text-xs text-emerald-300/80 line-clamp-2 sm:block">{item.description}</p>
+                <h3 className="line-clamp-2 font-display text-base font-semibold leading-[1.2] tracking-[-0.01em] text-white">{item.name}</h3>
               </div>
 
-              <div className="mt-2 flex items-center justify-between sm:mt-4 sm:justify-end sm:border-t sm:border-emerald-900/60 sm:pt-3">
-                {/* Phone: plain price (99) on the left, cart icon on the right where the thumb lands. */}
-                <div className="flex min-w-0 flex-col sm:hidden">
+              <div className="mt-2 flex items-center justify-between">
+                {/* Plain price (99) on the left, cart icon on the right where the thumb lands. */}
+                <div className="flex min-w-0 flex-col">
                   <span className="font-display text-lg font-bold leading-none tracking-tight text-lime-400">{plainPrice(effectivePrice)}</span>
                   {hasDiscount && <span className="mt-1 text-xs leading-none text-emerald-400/60 line-through">{plainPrice(item.price)}</span>}
                 </div>
@@ -608,13 +593,10 @@ export function MenuPage({
                   type="button"
                   aria-label={`Add ${item.name} to cart`}
                   onClick={(e) => { e.stopPropagation(); handleCardCartTap(item); }}
-                  className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-lime-400 text-black shadow-md transition-transform hover:bg-lime-300 active:scale-95 sm:hidden"
+                  className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-lime-400 text-black shadow-md transition-transform hover:bg-lime-300 active:scale-95"
                 >
                   <ShoppingCart className="h-5 w-5" />
                 </button>
-                <Button size="sm" className="hidden rounded-full bg-lime-400 px-5 font-bold text-black hover:bg-lime-300 sm:inline-flex">
-                  Add
-                </Button>
               </div>
             </div>
           );
