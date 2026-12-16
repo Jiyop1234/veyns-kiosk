@@ -2,6 +2,7 @@
 // MenuPage — the menu screen: search, category tabs, item cards, the customization modal and the upsell popup.
 // Moved out of ordering-counter.tsx (Step 4). Look and behavior are unchanged.
 // Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
+// Desktop fonts + menu list (1024px and wider ONLY, lg: classes): New York (font-serif) for the big dish title and "Coming Soon", SF Compact (font-compact) for small uppercase labels, SF Mono (font-mono, tabular numbers) for prices and quantity, SF Pro (default) for everything else. The font stacks and Inter fallback already live in index.css / tailwind.config.js (Step 20). Menu list: 24 between cards, 8 inside a card, search box as tall as the category bar.
 // It loads the menu itself (Supabase only, kept live by Realtime) and talks to the cart through useCart().
 // OrderingCounter only passes the account/loyalty/checkout hooks listed in the props below.
 // Step 13: new layout. Heading, a pill category bar with a sliding neon highlight (category-tabs.tsx) next to the search,
@@ -479,7 +480,7 @@ export function MenuPage({
       <div className={selected ? 'hidden' : undefined}>
       {/* SECTION 23: Menu search and category navigation (the account / loyalty buttons that used to sit here are now the Loyalty Card section on the landing page). */}
       {/* Step 14D: the "Exceptional flavors" heading is gone. headRef moved here: it is what starts the card reveal once this bar is on screen. */}
-      <div ref={headRef} className="mb-6 flex flex-col gap-3 md:mb-8 lg:flex-row lg:items-center lg:justify-between">
+      <div ref={headRef} className="mb-6 flex flex-col gap-3 md:mb-8 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
         {/* Step 16C: on phones the category bar sits in the (empty) header strip at the top and stays there while scrolling; from tablet width up it is unchanged (md:contents removes this wrapper). */}
         <div className={`fixed inset-x-0 top-0 z-[41] ${covered ? 'hidden' : 'flex'} h-16 items-center bg-[#03120d] px-3 md:contents`}>
           {showSkeleton ? (
@@ -512,7 +513,7 @@ export function MenuPage({
               placeholder="Search menu items..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-11 w-full rounded-full border border-emerald-900/50 bg-[#071F19] pl-11 pr-4 text-base text-white placeholder:text-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-lime-400 sm:h-auto sm:py-2.5 sm:text-sm"
+              className="h-11 w-full rounded-full border border-emerald-900/50 bg-[#071F19] pl-11 pr-4 text-base text-white placeholder:text-emerald-400/50 focus:outline-none focus:ring-2 focus:ring-lime-400 sm:h-auto sm:py-2.5 sm:text-sm lg:h-[46px] lg:py-0"
             />
           </div>
         )}
@@ -521,7 +522,7 @@ export function MenuPage({
       {/* SECTION 24: Menu item cards and add-to-cart entry points. */}
       {/* Step 17: skeleton cards (same shape as the real cards) while the menu loads. */}
       {showSkeleton ? (
-        <div aria-busy="true" aria-label="Loading menu" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+        <div aria-busy="true" aria-label="Loading menu" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="flex animate-pulse flex-col rounded-3xl border border-emerald-800/30 bg-[#051813] p-2 motion-reduce:animate-none">
               <div className="aspect-square w-full rounded-2xl bg-[#0a2a21]" />
@@ -534,7 +535,7 @@ export function MenuPage({
           ))}
         </div>
       ) : (
-      <div data-inview={seen ? 'true' : 'false'} className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <div data-inview={seen ? 'true' : 'false'} className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
         {filtered.map((item, index) => {
           const effectivePrice = getEffectiveItemPrice(item);
           const hasDiscount = (item.discountPercent || 0) > 0;
@@ -556,12 +557,12 @@ export function MenuPage({
                   {/* Badges: stacked at the top left (the heart takes the top right). */}
                   <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
                     {item.bestSeller && (
-                      <span className="flex items-center gap-1 rounded-full bg-lime-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md">
+                      <span className="flex items-center gap-1 rounded-full bg-lime-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md lg:font-compact lg:text-[11px] lg:font-bold lg:tracking-[0.08em]">
                         <Star className="h-3 w-3 fill-black" /> BEST SELLER
                       </span>
                     )}
                     {hasDiscount && (
-                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md">
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-black shadow-md lg:font-compact lg:text-[11px] lg:font-bold lg:tracking-[0.08em]">
                         {item.discountPercent}% OFF
                       </span>
                     )}
@@ -581,14 +582,14 @@ export function MenuPage({
                   </button>
                 </div>
 
-                <h3 className="line-clamp-2 font-display text-base font-semibold leading-[1.2] tracking-[-0.01em] text-white">{item.name}</h3>
+                <h3 className="line-clamp-2 font-display text-base font-semibold leading-[1.2] tracking-[-0.01em] text-white lg:text-lg">{item.name}</h3>
               </div>
 
               <div className="mt-2 flex items-center justify-between">
                 {/* Plain price (99) on the left, cart icon on the right where the thumb lands. */}
                 <div className="flex min-w-0 flex-col">
-                  <span className="font-display text-lg font-bold leading-none tracking-tight text-lime-400">{plainPrice(effectivePrice)}</span>
-                  {hasDiscount && <span className="mt-1 text-xs leading-none text-emerald-400/60 line-through">{plainPrice(item.price)}</span>}
+                  <span className="font-display text-lg font-bold leading-none tracking-tight text-lime-400 lg:font-mono lg:text-xl lg:tracking-normal lg:tabular-nums">{plainPrice(effectivePrice)}</span>
+                  {hasDiscount && <span className="mt-1 text-xs leading-none text-emerald-400/60 line-through lg:font-mono lg:tabular-nums">{plainPrice(item.price)}</span>}
                 </div>
                 <button
                   type="button"
@@ -613,7 +614,7 @@ export function MenuPage({
             onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
             className="veyns-reveal flex min-h-[40vh] items-center justify-center px-4 text-center"
           >
-            <p className="veyns-coming-soon font-display text-4xl font-bold uppercase tracking-tight sm:text-6xl">Coming Soon</p>
+            <p className="veyns-coming-soon font-display text-4xl font-bold uppercase tracking-tight sm:text-6xl lg:font-serif">Coming Soon</p>
           </div>
         </div>
       )}
@@ -662,7 +663,7 @@ export function MenuPage({
             <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none lg:aspect-auto lg:h-full lg:self-stretch ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-[16/9] self-start md:aspect-square'}`}>
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className={`h-full w-full object-cover ${fitScreen ? 'absolute inset-0 md:static' : ''}`} />
               {hasDiscount && (
-                <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md">
+                <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md lg:font-compact">
                   {selected.discountPercent}% OFF
                 </span>
               )}
@@ -693,7 +694,7 @@ export function MenuPage({
                 </nav>
                 </div>
                 {selected.bestSeller && (
-                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-lime-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
+                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-lime-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black lg:font-compact">
                     <Star className="h-3 w-3 fill-black" /> Best seller
                   </span>
                 )}
@@ -709,7 +710,7 @@ export function MenuPage({
                 <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
               </div>
 
-              <h1 className="mt-2 hidden font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:mt-3 sm:text-6xl sm:tracking-tight md:block lg:mt-2 lg:text-[clamp(2.25rem,6svh,3.5rem)] lg:leading-[1.02] lg:tracking-[-0.03em]">{selected.name}</h1>
+              <h1 className="mt-2 hidden font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:mt-3 sm:text-6xl sm:tracking-tight md:block lg:mt-2 lg:text-[clamp(2.25rem,6svh,3.5rem)] lg:font-serif lg:font-bold lg:leading-[1.02] lg:tracking-[-0.02em]">{selected.name}</h1>
               {/* Phones only: category label, then NAME on the left and price on the right. */}
               <div className="md:hidden">
                 <p className="text-sm font-semibold text-emerald-300/80">{selected.isExtra ? 'Extras' : (CATEGORY_LABELS[selected.category] || selected.category)}</p>
@@ -737,7 +738,7 @@ export function MenuPage({
                     >
                       <Minus className="h-5 w-5" />
                     </button>
-                    <span className="w-6 text-center text-base font-bold text-white" aria-live="polite">{qty}</span>
+                    <span className="w-6 text-center text-base font-bold text-white lg:font-mono lg:tabular-nums" aria-live="polite">{qty}</span>
                     <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white">
                       <Plus className="h-5 w-5" />
                     </button>
@@ -753,7 +754,7 @@ export function MenuPage({
               </div>
 
               <div className="mt-6 hidden items-baseline gap-2 sm:mt-5 sm:gap-3 lg:mt-6 md:flex">
-                <span className="font-display text-3xl font-extrabold tracking-tight text-lime-400 sm:text-6xl lg:text-[clamp(2rem,5svh,3rem)] lg:leading-none">{plainPrice(getEffectiveItemPrice(selected))}</span>
+                <span className="font-display text-3xl font-extrabold tracking-tight text-lime-400 sm:text-6xl lg:text-[clamp(2rem,5svh,3rem)] lg:font-mono lg:leading-none lg:tracking-normal lg:tabular-nums">{plainPrice(getEffectiveItemPrice(selected))}</span>
                 {hasDiscount && <span className="text-base text-emerald-400/60 line-through">{plainPrice(selected.price)}</span>}
               </div>
 
@@ -775,10 +776,10 @@ export function MenuPage({
                     return (
                       <div key={group.id}>
                         <div className="flex items-start justify-between gap-3">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70 lg:tracking-[0.08em] lg:text-emerald-300/80">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70 lg:font-compact lg:tracking-[0.08em] lg:text-emerald-300/80">
                             {group.name} {group.required && <span className="text-red-400">*</span>}
                           </p>
-                          <span className="shrink-0 text-[11px] font-semibold text-emerald-300/60 lg:text-xs">
+                          <span className="shrink-0 text-[11px] font-semibold text-emerald-300/60 lg:font-compact lg:text-xs">
                             {group.type === 'single' ? 'Pick 1' : group.maxSelections ? `Up to ${group.maxSelections}` : 'Multi-select'}
                           </span>
                         </div>
@@ -829,7 +830,7 @@ export function MenuPage({
                                   {isSelected && <Check className="h-3.5 w-3.5 stroke-[3.5]" />}
                                 </span>
                                 <span className={`text-sm font-semibold leading-tight ${isSelected ? 'text-white' : 'text-emerald-200'}`}>{opt.name}</span>
-                                <span className={`font-display text-lg font-extrabold leading-none ${isSelected ? 'text-lime-400' : 'text-white'}`}>{plainPrice(addPrice)}</span>
+                                <span className={`font-display text-lg font-extrabold leading-none lg:font-mono lg:font-bold lg:tabular-nums ${isSelected ? 'text-lime-400' : 'text-white'}`}>{plainPrice(addPrice)}</span>
                               </button>
                             );
                           })}
@@ -858,7 +859,7 @@ export function MenuPage({
                   >
                     <Minus className="h-5 w-5" />
                   </button>
-                  <span className="w-6 text-center text-base font-bold text-white" aria-live="polite">{qty}</span>
+                  <span className="w-6 text-center text-base font-bold text-white lg:font-mono lg:tabular-nums" aria-live="polite">{qty}</span>
                   <button type="button" onClick={() => setQty(qty + 1)} aria-label="More" className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-emerald-300 hover:text-white sm:size-auto sm:rounded-none lg:size-11 lg:rounded-xl">
                     <Plus className="h-5 w-5" />
                   </button>
