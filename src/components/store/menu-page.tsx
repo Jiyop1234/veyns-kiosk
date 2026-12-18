@@ -583,7 +583,7 @@ export function MenuPage({
               <div>
                 {/* Card radius 24, padding 8, so the photo radius is 16 (concentric). */}
                 <div className="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[#071F19]">
-                  <Photo id={item.id} dbImage={item.image} alt={item.name} className={`h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-125 ${spot ? 'scale-125 motion-reduce:scale-100' : ''}`} />
+                  <Photo id={item.id} dbImage={item.image} alt={item.name} className={`h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-150 ${spot ? 'scale-150 motion-reduce:scale-100' : ''}`} />
 
                   {/* Badges: stacked at the top left (the heart takes the top right). */}
                   <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
