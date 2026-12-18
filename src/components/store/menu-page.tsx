@@ -311,11 +311,10 @@ export function MenuPage({
   const comingSoon = currentMenuGrid.length > 0 && category !== 'All items' && categoryItemCount === 0;
   const noMatches = !comingSoon && currentMenuGrid.length > 0 && filtered.length === 0;
 
-  // Step 26C: pressId = the card a finger is holding right now (touch/pen only). It is set after a short moment, so a quick scroll swipe does not flash the card, and cleared the moment the finger lifts or the browser starts scrolling (pointercancel).
+  // Step 26C: pressId = the card a finger is holding right now (touch/pen only). It is set after a short moment, so a quick scroll swipe does not flash the card, and cleared only when the finger lifts. Touch events (not pointer events) are used on purpose: the browser cancels pointer events as soon as scrolling starts, which switched the glow off, while touch events keep going until the finger really lifts.
   const [pressId, setPressId] = useState('');
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pressStart = (e: any, id: any) => {
-    if (e.pointerType === 'mouse') return;
+  const pressStart = (id: any) => {
     if (pressTimer.current) clearTimeout(pressTimer.current);
     pressTimer.current = setTimeout(() => setPressId(String(id)), 120);
   };
@@ -574,10 +573,9 @@ export function MenuPage({
               key={`${revealTick}-${item.id}`}
               data-menu-card={item.id}
               onClick={() => handleOpenModal(item)}
-              onPointerDown={(e) => pressStart(e, item.id)}
-              onPointerUp={pressEnd}
-              onPointerCancel={pressEnd}
-              onPointerLeave={pressEnd}
+              onTouchStart={() => pressStart(item.id)}
+              onTouchEnd={pressEnd}
+              onTouchCancel={pressEnd}
               style={revealOn ? { animationDelay: `${Math.min(index, 11) * 55}ms` } : undefined}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
               className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer select-none flex-col justify-between rounded-3xl border [-webkit-touch-callout:none] ${spot ? 'border-lime-400/60 shadow-xl' : 'border-emerald-800/40'} bg-[#051813] p-2 transition-all duration-200 [@media(hover:hover)]:hover:border-lime-400/60 [@media(hover:hover)]:hover:shadow-xl`}
@@ -585,7 +583,7 @@ export function MenuPage({
               <div>
                 {/* Card radius 24, padding 8, so the photo radius is 16 (concentric). */}
                 <div className="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[#071F19]">
-                  <Photo id={item.id} dbImage={item.image} alt={item.name} className={`h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-105 ${spot ? 'scale-105 motion-reduce:scale-100' : ''}`} />
+                  <Photo id={item.id} dbImage={item.image} alt={item.name} className={`h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-125 ${spot ? 'scale-125 motion-reduce:scale-100' : ''}`} />
 
                   {/* Badges: stacked at the top left (the heart takes the top right). */}
                   <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
