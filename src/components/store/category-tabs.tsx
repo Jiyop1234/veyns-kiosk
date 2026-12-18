@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 
 export type CategoryTab = { key: string; label: string; kind?: 'filter' | 'action' };
 
+// Step 24B: the light hover fill only shows on devices that really have hover (mouse, trackpad). On a phone, iPhone Safari kept the last touch point 'hovered', so after coming back from a dish the tab under the back button (All Items) stayed grey.
 // The same classes on both copies, so the two layers line up letter for letter.
 const LABEL = 'px-4 py-2 text-xs font-semibold tracking-tight whitespace-nowrap sm:px-5 sm:text-sm';
 
@@ -96,7 +97,7 @@ export function CategoryTabs({ tabs, active, onSelect, onAction }: { tabs: Categ
               type="button"
               onClick={() => (t.kind === 'action' ? onAction && onAction(t.key) : onSelect(t.key))}
               aria-pressed={t.kind === 'action' ? undefined : active === t.key}
-              className={`${LABEL} cursor-pointer rounded-full text-white transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400`}
+              className={`${LABEL} cursor-pointer rounded-full text-white transition-colors [@media(hover:hover)]:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400`}
             >
               {t.label}
             </button>
