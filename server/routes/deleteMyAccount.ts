@@ -7,11 +7,19 @@
 //      and refuses staff accounts), and then delete the login itself with the service key.
 // The account to delete comes from the verified token (ctx.identity.userId), NEVER from the body, so nobody can delete someone else.
 // If the database function does not exist yet, nothing is deleted and the customer gets a safe message.
+// Step 30G: the database function's two refusals (staff account, order still open) are shown as plain sentences instead of codes, and the login delete is tried twice before giving up.
 // Server environment: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (used by server/db/client.ts).
 import { HttpError } from '../gateway/errors.js';
 import type { RouteContext, RouteDef, RouteResult, ValidationResult } from '../gateway/types.js';
 
 const bad = (msg: string): ValidationResult => ({ ok: false, error: msg });
+
+// What the customer reads when delete_my_account_for refuses on purpose (it raises these exact codes).
+function friendlyRefusal(msg: string): string {
+  if (msg.includes('staff_account_not_deletable')) return 'Staff accounts cannot be deleted from here.';
+  if (msg.includes('active_orders')) return 'You still have an order in progress. Please wait until it is completed or cancelled, then try again.';
+  return 'Your account could not be deleted.';
+}
 
 export function validateDeleteMyAccount(body: Record<string, unknown>): ValidationResult {
   if (body.confirm !== 'DELETE') return bad('Type DELETE to confirm.');
@@ -40,7 +48,7 @@ async function handle(ctx: RouteContext, admin: any): Promise<RouteResult> {
     const code = String(error.code || '');
     const msg = String(error.message || '');
     // P0001 = a message the database function raised on purpose for the customer (for example: staff accounts cannot be deleted here).
-    if (code === 'P0001') throw new HttpError(400, msg.slice(0, 300) || 'Your account could not be deleted.', 'rejected');
+    if (code === 'P0001') throw new HttpError(400, friendlyRefusal(msg), 'rejected');
     // 42883 / PGRST202 = the database function is not installed yet (Step 30B not run): nothing was deleted.
     if (code === '42883' || code === 'PGRST202') {
       console.error(`delete-my-account ${ctx.requestId}: delete_my_account_for is not installed`);
@@ -51,7 +59,13 @@ async function handle(ctx: RouteContext, admin: any): Promise<RouteResult> {
   }
 
   // 2. Delete the login itself. A login that is already gone counts as done.
-  const { error: authError } = await admin.auth.admin.deleteUser(caller.userId);
+  //    Tried twice: once the data is cleaned the profile is gone, so the customer could not sign in to try again by hand.
+  let authError: any = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await admin.auth.admin.deleteUser(caller.userId);
+    authError = result.error;
+    if (!authError || Number((authError as any).status || 0) === 404) break;
+  }
   if (authError) {
     const status = Number((authError as any).status || 0);
     const text = String((authError as any).message || '');
