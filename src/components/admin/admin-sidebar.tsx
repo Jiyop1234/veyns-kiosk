@@ -115,7 +115,8 @@ export function AdminSidebar({ activeTab, onSelect, counts, title, expanded, onT
         >
           {expanded ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
-        <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 pb-2 pt-14">
+        {/* Step B1a5: the icon list still scrolls (mouse wheel / touch) when the window is short, but its scrollbar is hidden (class defined in admin-glass.css) */}
+        <div className="veyns-nav-scroll flex-1 overflow-y-auto overflow-x-hidden px-2 pb-2 pt-14">
           <NavButtons activeTab={activeTab} onSelect={onSelect} counts={counts} showLabels={expanded} isAdmin={isAdmin} />
         </div>
         <div className="px-2 pb-3">

@@ -83,6 +83,10 @@ body.veyns-glass *::-webkit-scrollbar { width: 8px; height: 8px; }
 body.veyns-glass *::-webkit-scrollbar-thumb { background: rgba(245, 245, 240, 0.22); border-radius: 8px; }
 body.veyns-glass *::-webkit-scrollbar-track { background: transparent; }
 
+/* Step B1a5: the floating nav pill scrolls without showing a scrollbar (the bar stuck out of the rounded corners) */
+body.veyns-glass .veyns-nav-scroll { scrollbar-width: none; }
+body.veyns-glass .veyns-nav-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
 /* no blur when the person asks for less motion/effects, or the browser cannot blur */
 @media (prefers-reduced-transparency: reduce) {
   body.veyns-glass * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
