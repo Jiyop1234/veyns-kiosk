@@ -12,10 +12,12 @@
 // Step 28: on desktop the Feedback link is lime and underlined while the Feedback page is open (the Feedback page no longer has its own top bar).
 // Step 17G: the lime highlight of the phone bottom bar is one shape that slides to the tapped tab and stretches on the way (front edge first, back edge follows), like the menu's category bar.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
+// Step 30F: signed-in customers (not staff) also get a red 'Delete account' item under Log Out in the desktop profile dropdown; it opens the same confirm box as the phone Profile page (delete-account-dialog.tsx), drawn outside the header so the dropdown closing does not remove it.
 // Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare } from 'lucide-react';
+import { LogOut, ShoppingCart, History, User, UserPlus, Settings, Edit3, KeyRound, ChevronDown, Home as HomeIcon, UtensilsCrossed, ShoppingBag, MessageSquare, Trash2 } from 'lucide-react';
 import { useCart } from '@/lib/cart';
+import { DeleteAccountDialog } from '@/components/store/delete-account-dialog';
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scrollBehavior = () => (reducedMotion() ? 'auto' : 'smooth');
@@ -72,7 +74,10 @@ export function SiteHeader({
   const cart = useCart() || {};
   const count = cart.count || 0;
   const isGuest = !currentUser || currentUser?.type === 'guest';
+  // Staff accounts are never deleted from the customer screen (the server refuses them too).
+  const isStaff = currentUser?.role === 'employee' || currentUser?.role === 'admin';
 
+  const [showDelete, setShowDelete] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [accountSubmenuOpen, setAccountSubmenuOpen] = useState(false);
@@ -279,6 +284,19 @@ export function SiteHeader({
                     >
                       <LogOut className="size-3.5" /> Log Out
                     </button>
+
+                    {!isStaff && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeAll();
+                          setShowDelete(true);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl text-red-400 hover:bg-red-950/40 transition-colors flex items-center gap-2 font-semibold cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" /> Delete account
+                      </button>
+                    )}
                   </>
                 )}
     </>
@@ -405,6 +423,7 @@ export function SiteHeader({
         </div>
       </div>
     </nav>
+    <DeleteAccountDialog open={showDelete} onClose={() => setShowDelete(false)} onDeleted={() => { setShowDelete(false); if (onLogout) onLogout(); }} />
     </>
   );
 }
