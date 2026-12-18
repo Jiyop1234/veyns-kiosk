@@ -2,6 +2,7 @@
 // MenuPage — the menu screen: search, category tabs, item cards, the customization modal and the upsell popup.
 // Moved out of ordering-counter.tsx (Step 4). Look and behavior are unchanged.
 // Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
+// Step 24D: phone dish page WITH option choices: the photo is a shorter strip (3:1, was 16:9) so the first choices peek out above the fixed Add to Cart bar. Dishes without options and tablets/desktop are unchanged.
 // Step 22: option descriptions are removed on ALL screens (the text stays in the menu data). Phone dish page with options: the empty room at the end of the page is now as tall as the fixed Add to Cart bar + bottom nav (11rem + safe area, was 5rem), so the last options can be scrolled fully into view instead of hiding behind them.
 // Desktop fonts + menu list (1024px and wider ONLY, lg: classes): New York (font-serif) for the big dish title and "Coming Soon", SF Compact (font-compact) for small uppercase labels, SF Mono (font-mono, tabular numbers) for prices and quantity, SF Pro (default) for everything else. The font stacks and Inter fallback already live in index.css / tailwind.config.js (Step 20). Menu list: 24 between cards, 8 inside a card, search box as tall as the category bar.
 // It loads the menu itself (Supabase only, kept live by Realtime) and talks to the cart through useCart().
@@ -661,7 +662,7 @@ export function MenuPage({
             </div>
 
             {/* Left: the photo */}
-            <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none lg:aspect-auto lg:h-full lg:self-stretch ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-[16/9] self-start md:aspect-square'}`}>
+            <div className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-3xl border border-emerald-800/40 bg-[#061e17] lg:max-w-none lg:aspect-auto lg:h-full lg:self-stretch ${fitScreen ? 'min-h-0 md:aspect-square md:self-start' : 'aspect-[3/1] self-start md:aspect-square'}`}>
               <Photo id={selected.id} dbImage={selected.image} alt={selected.name} className={`h-full w-full object-cover ${fitScreen ? 'absolute inset-0 md:static' : ''}`} />
               {hasDiscount && (
                 <span className="absolute top-4 left-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black shadow-md lg:font-compact">
