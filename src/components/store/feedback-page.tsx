@@ -126,6 +126,26 @@ export function FeedbackPage({ onBack, currentUser }: { onBack: () => void; curr
   const [notice, setNotice] = useState('');
   const [lightbox, setLightbox] = useState<{ urls: string[]; index: number | null }>({ urls: [], index: null });
   const reqId = useRef(0);
+  // Step: soft fade at the edges of the rating chips row. fadeL / fadeR say whether there are more chips hidden on that side; the edge only fades when there are.
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const [fadeL, setFadeL] = useState(false);
+  const [fadeR, setFadeR] = useState(false);
+  const updateChipFade = useCallback(() => {
+    const el = chipsRef.current;
+    if (!el) return;
+    setFadeL(el.scrollLeft > 4);
+    setFadeR(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+  useEffect(() => {
+    const el = chipsRef.current;
+    if (!el) return;
+    updateChipFade();
+    window.addEventListener('resize', updateChipFade);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateChipFade) : null;
+    if (ro) { ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); }
+    return () => { window.removeEventListener('resize', updateChipFade); if (ro) ro.disconnect(); };
+  }, [updateChipFade]);
+  const chipFadeMask = `linear-gradient(to right, ${fadeL ? 'transparent' : '#000'} 0, #000 ${fadeL ? '32px' : '0px'}, #000 calc(100% - ${fadeR ? '32px' : '0px'}), ${fadeR ? 'transparent' : '#000'} 100%)`;
 
   const loadCounts = useCallback(async () => {
     const { data } = await supabase.rpc('feedback_rating_counts');
@@ -240,7 +260,7 @@ export function FeedbackPage({ onBack, currentUser }: { onBack: () => void; curr
 
         {/* rating filters */}
         <div className="mt-6 flex items-center gap-3">
-        <div className="min-w-0 flex-1 overflow-x-auto pb-1">
+        <div ref={chipsRef} onScroll={updateChipFade} style={{ WebkitMaskImage: chipFadeMask, maskImage: chipFadeMask }} className="min-w-0 flex-1 overflow-x-auto pb-1">
           <div className="flex gap-2" role="tablist" aria-label="Filter by rating">
             {FILTERS.map((f) => {
               const n = f.key === 0 ? total : counts[f.key] || 0;
