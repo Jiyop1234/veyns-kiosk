@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step M-CAT-1: the Category dropdown now lists the categories from the database, with "Manage" and "+ New category…" to add, rename and delete them.
 // VEYNS Admin: the Add / Edit menu item panel of the Menu Manager (Step B7).
 // It replaces the pop-up (admin-menu-item-dialog.tsx): the same fields, the same photo upload and the same option-group builder,
 // shown at the right of the screen like "Edit Transaction" in the Ledger. All values and handlers stay in admin-menu-manager-tab.tsx
@@ -34,7 +35,8 @@ export function AdminMenuItemPanel({
   setImagePreviewUrl, setItemImageFile, itemOptionGroups, handleAddOptionGroup,
   handleUpdateGroup, handleReorderGroup, handleDeleteGroup, handleAddOptionToGroup,
   handleUpdateOptionInGroup, handleReorderOptionInGroup, handleDeleteOptionFromGroup,
-  itemAvailable, setItemAvailable, fit
+  itemAvailable, setItemAvailable, fit,
+  categoryNames = [], onManageCategories, onNewCategory
 }: any) {
   const [showGroups, setShowGroups] = useState(false);
   if (!isAddingNewItem) return null;
@@ -69,13 +71,15 @@ export function AdminMenuItemPanel({
               <input type="text" required value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Pork Sisig" className={inp} />
             </div>
             <div>
-              <label className={lbl}>Category *</label>
-              <select disabled={itemIsExtra} value={itemCategory} onChange={(e) => setItemCategory(e.target.value)} className={inp + ' [&>option]:bg-[#141817]'}>
-                <option value="Rice Bowls">Rice Bowls</option>
-                <option value="Noodle Bowls">Noodle Bowls</option>
-                <option value="Sides">Sides</option>
-                <option value="Apparel">Apparel</option>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Category *</label>
+                {!itemIsExtra && onManageCategories && <button type="button" onClick={onManageCategories} className="cursor-pointer text-[10px] font-bold text-lime-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">Manage</button>}
+              </div>
+              <select disabled={itemIsExtra} value={itemCategory} onChange={(e) => { if (e.target.value === '__new__') { if (onNewCategory) onNewCategory(); } else setItemCategory(e.target.value); }} className={inp + ' [&>option]:bg-[#141817]'}>
+                {categoryNames.map((name: string) => <option key={name} value={name}>{name}</option>)}
+                {!itemIsExtra && itemCategory && !categoryNames.includes(itemCategory) && <option value={itemCategory}>{itemCategory}</option>}
                 {itemIsExtra && <option value="Extras">Extras</option>}
+                {!itemIsExtra && onNewCategory && <option value="__new__">+ New category…</option>}
               </select>
             </div>
           </div>

@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step M-CAT-1: the category bar comes from the database (menu_categories, same list and order as the Menu Manager) instead of a fixed list, so a category added by staff appears here by itself.
 // MenuPage — the menu screen: search, category tabs, item cards, the customization modal and the upsell popup.
 // Moved out of ordering-counter.tsx (Step 4). Look and behavior are unchanged.
 // Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
@@ -39,7 +40,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, ChevronLeft, Check, Heart, Minus, Plus, Search, ShoppingCart, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { CATEGORIES, formatPeso } from '@/lib/menu-data';
+import { formatPeso } from '@/lib/menu-data';
+import { useMenuCategories } from '@/lib/menu-categories';
 import { menuImages } from '@/lib/menu-images';
 import { useCart } from '@/lib/cart';
 import { supabase } from '@/lib/supabase';
@@ -105,6 +107,13 @@ export function MenuPage({
   const { isFavorite, toggleFavorite } = useFavorites(favoritesUserId);
   const [category, setCategory] = useState('All items');
   const [search, setSearch] = useState('');
+  // Step M-CAT-1: the categories staff manage in the Menu Manager (live). If the viewed category is deleted meanwhile, go back to All items.
+  const { categories: menuCats, loaded: menuCatsLoaded } = useMenuCategories();
+  useEffect(() => {
+    if (!menuCatsLoaded) return;
+    if (category === 'All items' || category === 'Extras' || category === 'Accessories') return;
+    if (!menuCats.some((c: any) => c.name === category)) setCategory('All items');
+  }, [menuCats, menuCatsLoaded]);
   const [currentMenuGrid, setCurrentMenuGrid] = useState<any[]>([]);
   const [menuLoadFailed, setMenuLoadFailed] = useState(false);
   // Step 17: true once the menu has loaded at least once (drives the skeleton).
@@ -273,7 +282,7 @@ export function MenuPage({
   };
   const showMenuError = menuLoadFailed && currentMenuGrid.length === 0;
   // Step 17: show the skeleton until the first load finishes (or fails, then the error message shows instead).
-  const showSkeleton = !menuLoaded && !menuLoadFailed;
+  const showSkeleton = (!menuLoaded && !menuLoadFailed) || !menuCatsLoaded; // Step M-CAT-1: also wait for the category list, so the bar does not change after it shows
 
   // SECTION 16: Filter visible menu items by availability, category, and search text.
   const filtered = currentMenuGrid.filter((item) => {
@@ -298,11 +307,15 @@ export function MenuPage({
   // (no separate page), and 'Accessories' is always in the bar, after Apparel. A category with no items shows "Coming Soon".
   const CATEGORY_LABELS: { [key: string]: string } = { 'All items': 'All Items', 'Rice Bowls': 'Rice Meals', 'Noodle Bowls': 'Noodles' };
   const tabs: any[] = [];
-  CATEGORIES.forEach((cat: string) => {
-    if (cat === 'Apparel') tabs.push({ key: 'Extras', label: 'Extras' });
+  // Step M-CAT-1: the bar is All items + the categories of the list. Extras sits just before Apparel (at the end if there is no Apparel).
+  const catNames: string[] = ['All items', ...menuCats.map((c: any) => c.name)];
+  const extrasAt = catNames.indexOf('Apparel');
+  catNames.forEach((cat: string, i: number) => {
+    if (i === extrasAt) tabs.push({ key: 'Extras', label: 'Extras' });
     tabs.push({ key: cat, label: CATEGORY_LABELS[cat] || cat });
   });
-  if (!CATEGORIES.includes('Accessories')) tabs.push({ key: 'Accessories', label: 'Accessories' });
+  if (extrasAt === -1) tabs.push({ key: 'Extras', label: 'Extras' });
+  if (!catNames.includes('Accessories')) tabs.push({ key: 'Accessories', label: 'Accessories' });
 
   // Step 13A: how many items the chosen category has at all (ignoring the search), to tell "Coming Soon" from "no search match".
   const categoryItemCount = currentMenuGrid.filter(

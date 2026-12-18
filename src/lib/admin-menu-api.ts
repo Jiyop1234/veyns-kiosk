@@ -1,4 +1,4 @@
-// VEYNS Admin, Menu Manager: browser helper for the menu gateway routes (Step 6H-3, photos added in 6H-S).
+// VEYNS Admin, Menu Manager: browser helper for the menu gateway routes (Step 6H-3, photos added in 6H-S, categories added in M-CAT-1).
 // Same style as admin-promo-api.ts: the staff member's session token goes in the Authorization header;
 // the server takes the user id from the token, never from the body.
 // Photos (6H-S): the gateway gives a one-time upload slip (it chooses the file name) and the browser sends the shrunk photo with it;
@@ -55,6 +55,11 @@ async function callMenuRoute(path: string, payload: Record<string, unknown>): Pr
 export const saveMenuItem = (input: MenuItemSaveInput) => callMenuRoute('/api/admin-menu-item-save', input);
 export const setMenuAvailability = (ids: string[], available: boolean) => callMenuRoute('/api/admin-menu-item-availability', { ids, available });
 export const deleteMenuItem = (id: string) => callMenuRoute('/api/admin-menu-item-delete', { id });
+
+// Step M-CAT-1: menu categories. id = null adds a new category; an id renames that category (its menu items follow the new name).
+export const saveMenuCategory = (id: string | null, name: string) => callMenuRoute('/api/admin-menu-category-save', { id, name });
+export const deleteMenuCategory = (id: string) => callMenuRoute('/api/admin-menu-category-delete', { id });
+export const moveMenuCategory = (id: string, direction: 'up' | 'down') => callMenuRoute('/api/admin-menu-category-move', { id, direction });
 
 // Uploads an already shrunk menu photo. The gateway picks the file name and gives a one-time slip; the photo goes straight to storage with it.
 export async function uploadMenuPhoto(blob: Blob, ext: 'webp' | 'jpg'): Promise<{ ok: true; url: string } | { ok: false; error: string }> {

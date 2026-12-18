@@ -8,10 +8,14 @@
 //                                               imageUrl?, optionGroups?, isExtra?, offerInPopup?              -> 201 new / 200 edit { ok, id }
 // POST /api/admin-menu-item-availability  body: ids (1 to 200), available                                      -> 200 { ok, changed }
 // POST /api/admin-menu-item-delete        body: id                                                             -> 200 { ok }
+// POST /api/admin-menu-category-save      body: id? (null = new), name                                         -> 201 new / 200 rename { ok, id }  (Step M-CAT-1)
+// POST /api/admin-menu-category-delete    body: id                                                             -> 200 { ok }
+// POST /api/admin-menu-category-move      body: id, direction ('up' | 'down')                                  -> 200 { ok }
 import { HttpError } from '../gateway/errors.js';
 import type { RouteContext, RouteDef, RouteResult } from '../gateway/types.js';
 
 const MAX_ID = 120;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_GROUPS_JSON = 60000; // characters of option-group JSON
 
 export function adminMenuRoutes(getClient: () => any): RouteDef[] {
@@ -26,6 +30,9 @@ export function adminMenuRoutes(getClient: () => any): RouteDef[] {
     { ...common, path: '/admin-menu-item-save', handle: (ctx) => saveItem(ctx, getClient()) },
     { ...common, path: '/admin-menu-item-availability', handle: (ctx) => setAvailability(ctx, getClient()) },
     { ...common, path: '/admin-menu-item-delete', handle: (ctx) => deleteItem(ctx, getClient()) },
+    { ...common, path: '/admin-menu-category-save', handle: (ctx) => saveCategory(ctx, getClient()) },
+    { ...common, path: '/admin-menu-category-delete', handle: (ctx) => deleteCategory(ctx, getClient()) },
+    { ...common, path: '/admin-menu-category-move', handle: (ctx) => moveCategory(ctx, getClient()) },
   ];
 }
 
@@ -36,6 +43,12 @@ function bad(message: string, code: string): never {
 function readId(value: unknown, message: string, code: string): string {
   const v = typeof value === 'string' ? value.trim() : '';
   if (!v || v.length > MAX_ID) bad(message, code);
+  return v;
+}
+
+function readUuid(value: unknown, message: string, code: string): string {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (!UUID_RE.test(v)) bad(message, code);
   return v;
 }
 
@@ -148,5 +161,33 @@ async function deleteItem(ctx: RouteContext, db: any): Promise<RouteResult> {
   const id = readId(ctx.body.id, 'Choose the menu item to delete.', 'invalid_id');
   const { error } = await db.rpc('admin_menu_item_delete_for', { p_uid: ctx.identity!.userId, p_id: id });
   if (error) fail(error, 'The menu item could not be deleted.', true);
+  return { status: 200, body: { ok: true } };
+}
+
+// Step M-CAT-1: menu categories. The database functions hold the rules (name length, duplicate names, built-in names, "still used by items").
+async function saveCategory(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const b = ctx.body;
+  const isNew = b.id === undefined || b.id === null;
+  const id = isNew ? null : readUuid(b.id, 'Choose a valid category.', 'invalid_id');
+  const name = typeof b.name === 'string' ? b.name.trim().replace(/\s+/g, ' ') : '';
+  if (!name || name.length > 30) bad('Type the category name (up to 30 characters).', 'invalid_name');
+  const { data, error } = await db.rpc('admin_menu_category_save_for', { p_uid: ctx.identity!.userId, p_id: id, p_name: name });
+  if (error) fail(error, 'The category could not be saved.');
+  return { status: isNew ? 201 : 200, body: { ok: true, id: data } };
+}
+
+async function deleteCategory(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const id = readUuid(ctx.body.id, 'Choose a valid category.', 'invalid_id');
+  const { error } = await db.rpc('admin_menu_category_delete_for', { p_uid: ctx.identity!.userId, p_id: id });
+  if (error) fail(error, 'The category could not be deleted.');
+  return { status: 200, body: { ok: true } };
+}
+
+async function moveCategory(ctx: RouteContext, db: any): Promise<RouteResult> {
+  const id = readUuid(ctx.body.id, 'Choose a valid category.', 'invalid_id');
+  const direction = ctx.body.direction;
+  if (direction !== 'up' && direction !== 'down') bad('Choose up or down.', 'invalid_direction');
+  const { error } = await db.rpc('admin_menu_category_move_for', { p_uid: ctx.identity!.userId, p_id: id, p_direction: direction });
+  if (error) fail(error, 'The category order could not be changed.');
   return { status: 200, body: { ok: true } };
 }

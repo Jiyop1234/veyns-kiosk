@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Step M-CAT-1: the category list comes from the database (src/lib/menu-categories.ts). New "Manage categories" box (admin-menu-category-manager.tsx) to add, rename, delete and reorder them; the form's Category dropdown and the category filter use the same list.
 // Step T4: the heading is only the title "Menu Manager" (no "Database", no "Live Sync", no subtitle), same size and place as the Orders & POS title.
 // Step A6: Menu Manager tab (item list, Hide/Show, Delete) and all Add / Edit item state and handlers,
 // moved unchanged from employee-dashboard.tsx. Only the imports, the props, the 'active' guard and the dialog call are new.
@@ -12,7 +13,7 @@
 // Step P5-B: photos are shrunk in the browser (max 1000 px, WebP) before upload and refused if still over 1 MB; an upload that fails now stops the save
 // with a message; the old picture file is deleted from the menu-images bucket when it is replaced or when its item is deleted (only if no other item uses it; since 6H-S the gateway does the check).
 import React, { useMemo, useRef, useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Tags } from 'lucide-react';
 import { menuImages } from '@/lib/menu-images';
 import { deleteMenuItem, removeMenuPhotoIfUnused, saveMenuItem, setMenuAvailability, uploadMenuPhoto } from '@/lib/admin-menu-api';
 import { AdminMenuItemPanel } from '@/components/admin/menu-manager/admin-menu-item-panel';
@@ -20,6 +21,8 @@ import { AdminMenuStatCards } from '@/components/admin/menu-manager/admin-menu-s
 import { AdminMenuCard } from '@/components/admin/menu-manager/admin-menu-card';
 import { AdminMenuCategoryMix } from '@/components/admin/menu-manager/admin-menu-category-mix';
 import { buildMenuSales } from '@/components/admin/menu-manager/admin-menu-sales';
+import { AdminMenuCategoryManager } from '@/components/admin/menu-manager/admin-menu-category-manager';
+import { useMenuCategories } from '@/lib/menu-categories';
 
 // --- Step P5-B: photo rules and helpers (outside the component, so they hold no screen state) ---
 const PHOTO_MAX_SIDE = 1000; // longest side in pixels after shrinking
@@ -97,6 +100,11 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
   const [selecting, setSelecting] = useState(false);
   const [bulkIds, setBulkIds] = useState<string[]>([]);
   
+  // Step M-CAT-1: the categories (from the database) and the "Manage categories" box
+  const { categories, reload: reloadCategories, fromDatabase } = useMenuCategories();
+  const categoryNames: string[] = categories.map((c: any) => c.name);
+  const [manageOpen, setManageOpen] = useState(false);
+
   // Dynamic Option Groups State for Menu Manager
   const [itemOptionGroups, setItemOptionGroups] = useState<any[]>([]);
   const [previewSelections, setPreviewSelections] = useState<{ [groupId: string]: string[] }>({});
@@ -194,7 +202,7 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
 
   // --- Open the Add / Edit form (main item or extra) ---
   const openAddItem = (asExtra: boolean) => {
-    setItemName(''); setItemCategory(asExtra ? 'Extras' : 'Rice Bowls'); setItemDescription('');
+    setItemName(''); setItemCategory(asExtra ? 'Extras' : (categoryNames[0] || 'Rice Bowls')); setItemDescription('');
     setItemPrice(''); setItemDiscount(''); setItemBestSeller(false); setItemImageFile(null);
     setImagePreviewUrl(''); setItemOptionGroups([]); setPreviewSelections({});
     setItemIsExtra(asExtra); setItemOfferInPopup(false); setItemAvailable(true);
@@ -364,7 +372,10 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
   const sectionItems = menuItems.filter((i: any) => (menuSection === 'extras' ? i.isExtra : !i.isExtra));
   const mainCount = menuItems.filter((i: any) => !i.isExtra).length;
   const extrasCount = menuItems.length - mainCount;
-  const categoryOptions = Array.from(new Set(sectionItems.map((i: any) => i.category).filter(Boolean))) as string[];
+  // Step M-CAT-1: on the Main Menu the filter lists every category of the list (also empty ones); Extras lists what its items use.
+  const categoryOptions = (menuSection === 'main'
+    ? Array.from(new Set([...categoryNames, ...sectionItems.map((i: any) => i.category).filter(Boolean)]))
+    : Array.from(new Set(sectionItems.map((i: any) => i.category).filter(Boolean)))) as string[];
   const soldOf = (i: any) => sales.monthQty[String(i.id)] || 0;
   const q = menuSearch.trim().toLowerCase();
   const visibleItems = sectionItems
@@ -426,6 +437,9 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
       handleUpdateOptionInGroup={handleUpdateOptionInGroup}
       handleReorderOptionInGroup={handleReorderOptionInGroup}
       handleDeleteOptionFromGroup={handleDeleteOptionFromGroup}
+      categoryNames={categoryNames}
+      onManageCategories={() => setManageOpen(true)}
+      onNewCategory={() => setManageOpen(true)}
     />
   );
 
@@ -460,6 +474,9 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
                 <option value="all">All categories</option>
                 {categoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
+              {menuSection === 'main' && (
+                <button type="button" onClick={() => setManageOpen(true)} className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 text-xs font-bold text-zinc-200 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"><Tags className="h-3.5 w-3.5 text-lime-400" /> Categories</button>
+              )}
               <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter items" className={selectCls}>
                 <option value="all">All items</option>
                 <option value="available">Available</option>
@@ -522,6 +539,23 @@ export function AdminMenuManagerTab({ active, menuItems, orders, fit = false, fe
         </div>
       </div>
     )}
+    <AdminMenuCategoryManager
+      open={manageOpen}
+      onOpenChange={setManageOpen}
+      categories={categories}
+      fromDatabase={fromDatabase}
+      menuItems={menuItems}
+      onChanged={async () => { await reloadCategories(); fetchCloudData(); }}
+      onCreated={(name: string) => { if (isAddingNewItem && !itemIsExtra) setItemCategory(name); }}
+      onRenamed={(oldName: string, newName: string) => {
+        setItemCategory((c) => (c === oldName ? newName : c));
+        setCatFilter((c) => (c === oldName ? newName : c));
+      }}
+      onDeleted={(name: string) => {
+        setCatFilter((c) => (c === name ? 'all' : c));
+        setItemCategory((c) => (c === name ? (categoryNames.find((n) => n !== name) || '') : c));
+      }}
+    />
     </>
   );
 }
