@@ -36,6 +36,8 @@ export function CategoryTabs({ tabs, active, onSelect, onAction }: { tabs: Categ
     if (!row || !btn) return;
     const rr = row.getBoundingClientRect();
     const br = btn.getBoundingClientRect();
+    // Step 24: while the menu list is hidden (a dish page is open) the bar has no size. Measuring then gave 0 and 0, which lit the whole bar when you came back, and it then shrank to the real category. Skip those measurements; the bar re-measures by itself (ResizeObserver) when it is visible again.
+    if (rr.width === 0 || br.width === 0) return;
     const left = br.left - rr.left;
     const right = rr.right - br.right;
     setWin((w) => (w && Math.abs(w.left - left) < 0.5 && Math.abs(w.right - right) < 0.5 ? w : { left, right }));
