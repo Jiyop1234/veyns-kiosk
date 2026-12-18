@@ -7,7 +7,9 @@ import { useEffect, useState } from 'react';
 
 export const ADMIN_FIT_MIN_WIDTH_COLLAPSED = 1600;
 export const ADMIN_FIT_MIN_WIDTH_EXPANDED = 1792;
-export const ADMIN_FIT_MIN_HEIGHT = 840;
+// Ledger height (Step B10c): lowered from 840 to 780 so the Ledger keeps its full-width fit layout in a window about 830 px tall
+// (a 1080p screen at 110% browser zoom). Below this height the Ledger falls back to the stacked layout, which the dashboard caps at 1280 px wide.
+export const ADMIN_FIT_MIN_HEIGHT = 780;
 
 // Orders & POS (Step B2a2): three columns, so it needs less height but enough width for the middle column.
 export const ADMIN_FIT_ORDERS_MIN_WIDTH_COLLAPSED = 1440;
