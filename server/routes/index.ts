@@ -11,6 +11,7 @@ import { adminMenuRoutes } from './adminMenu.js';
 import { adminMenuPhotoRoutes } from './adminMenuPhoto.js';
 import { adminFeedbackRoutes } from './adminFeedback.js';
 import { adminSlotCapacityRoutes } from './adminSlotCapacity.js';
+import { deleteMyAccountRoute } from './deleteMyAccount.js';
 import { feedbackRoute } from './feedback.js';
 import { healthRoutes } from './health.js';
 import { claimLoyaltyRewardRoute, claimPlatinumDiscountRoute } from './loyaltyClaims.js';
@@ -27,6 +28,7 @@ export const routes: RouteDef[] = [
   placeOrderRoute(getServiceClient),          // 5E-2
   myOrdersRoute(getServiceClient),            // 5E-3
   feedbackRoute(getServiceClient),            // 5F-2
+  deleteMyAccountRoute(getServiceClient),     // 30C
   claimLoyaltyRewardRoute(getServiceClient),  // 5G-3
   claimPlatinumDiscountRoute(getServiceClient), // 5G-3
   ...adminLedgerRoutes(getServiceClient),     // 6B-3

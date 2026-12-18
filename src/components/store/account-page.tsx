@@ -1,8 +1,10 @@
 // @ts-nocheck
 // AccountPage (Step 16E): the Profile tab on phones opens this page instead of a dropdown list.
 // It only calls the same openers the old dropdown used (order history, account settings, sign up, log out); nothing about accounts changes.
-import React from 'react';
-import { User, UserPlus, History, Edit3, KeyRound, LogOut, ChevronRight } from 'lucide-react';
+// Step 30D: signed-in customers (not staff) also get a red 'Delete account' row under Log Out; it opens a confirm box (delete-account-dialog.tsx) and signs the customer out once the account is gone.
+import React, { useState } from 'react';
+import { User, UserPlus, History, Edit3, KeyRound, LogOut, ChevronRight, Trash2 } from 'lucide-react';
+import { DeleteAccountDialog } from '@/components/store/delete-account-dialog';
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400';
 const ROW = `flex w-full items-center gap-3 rounded-2xl border border-emerald-900/70 bg-[#051813] px-4 py-3.5 text-left text-sm font-semibold text-white transition-colors hover:border-lime-400/60 cursor-pointer ${FOCUS}`;
@@ -31,6 +33,9 @@ export function AccountPage({
   onLogout: () => void;
 }) {
   const isGuest = !currentUser || currentUser?.type === 'guest';
+  // Staff accounts are never deleted from the customer screen (the server refuses them too).
+  const isStaff = currentUser?.role === 'employee' || currentUser?.role === 'admin';
+  const [showDelete, setShowDelete] = useState(false);
   const name = isGuest ? 'Guest' : currentUser?.nickname || currentUser?.name || currentUser?.username || currentUser?.email || 'Your account';
   const email = !isGuest && currentUser?.email && currentUser.email !== name ? currentUser.email : '';
 
@@ -76,8 +81,12 @@ export function AccountPage({
           </div>
 
           <Row icon={<LogOut className="size-4" />} label="Log Out" onClick={onLogout} danger />
+
+          {!isStaff && <Row icon={<Trash2 className="size-4" />} label="Delete account" onClick={() => setShowDelete(true)} danger />}
         </div>
       )}
+
+      <DeleteAccountDialog open={showDelete} onClose={() => setShowDelete(false)} onDeleted={() => { setShowDelete(false); onLogout(); }} />
     </section>
   );
 }
