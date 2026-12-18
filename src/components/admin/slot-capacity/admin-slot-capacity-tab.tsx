@@ -252,7 +252,7 @@ export function AdminSlotCapacityTab({ active, timeSlotsList, slotCapacities, fe
               {view === 'daily' ? (
                 <div className="min-h-0 flex-1 overflow-auto">
                   <div className="min-w-[860px]">
-                    <div className={`${ADMIN_SLOT_ROW_GRID} sticky top-0 z-10 bg-[#071610] px-4 pb-2 text-xs font-semibold text-white/40`}>
+                    <div className={`${ADMIN_SLOT_ROW_GRID} veyns-slot-head sticky top-0 z-10 px-4 pb-2 text-xs font-semibold text-white/40`}>
                       <span>Time slot</span>
                       <span>Reserved</span>
                       <span>Max bowls</span>
