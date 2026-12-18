@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { deleteMyAccount } from '@/lib/delete-my-account';
 
 // What happens to past orders. Change this one line if the rule changes (it must match what Step 30B really does).
-const ORDERS_NOTE = 'Your past orders stay in VEYNS\u2019s sales records, but without your name.';
+const ORDERS_NOTE = 'Your past orders stay in VEYNS\u2019s sales records, but without your name, phone number or address.';
 
 export function DeleteAccountDialog({ open, onClose, onDeleted }: { open: boolean; onClose: () => void; onDeleted: () => void }) {
   const [typed, setTyped] = useState('');
@@ -50,7 +50,7 @@ export function DeleteAccountDialog({ open, onClose, onDeleted }: { open: boolea
           <DialogTitle className="font-display text-xl font-extrabold text-white">Delete your account?</DialogTitle>
         </div>
         <DialogDescription className="space-y-2 text-sm leading-relaxed text-emerald-100/70">
-          <span className="block">This permanently deletes your VEYNS account, your loyalty stamps and vouchers, and your favorites. It cannot be undone.</span>
+          <span className="block">This permanently deletes your VEYNS account, your profile, your loyalty stamps and vouchers, and the feedback you posted. It cannot be undone.</span>
           <span className="block">{ORDERS_NOTE}</span>
         </DialogDescription>
 
