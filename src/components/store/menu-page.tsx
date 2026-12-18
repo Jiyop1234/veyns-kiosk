@@ -3,6 +3,7 @@
 // Moved out of ordering-counter.tsx (Step 4). Look and behavior are unchanged.
 // Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
 // Step 24D/24E: phone dish page WITH option choices: the photo is a bit shorter (9:4, was 16:9) so the whole bowl still shows and the first choice title peeks out above the fixed Add to Cart bar; the gap under the photo is 16 instead of 24 (-mb-2). Dishes without options and tablets/desktop are unchanged.
+// Step 26: the menu card hover effects (photo zoom, lime outline, shadow) only run on devices with a real mouse or trackpad. On a phone, holding or tapping a card used to count as 'hover', so the photo zoomed and the outline stayed lit.
 // Step 25: optional checkbox groups with a free first option named 'No ...' (Ramen Bowl 'No Egg') start with that option checked; see noneOptionId.
 // Step 22: option descriptions are removed on ALL screens (the text stays in the menu data). Phone dish page with options: the empty room at the end of the page is now as tall as the fixed Add to Cart bar + bottom nav (11rem + safe area, was 5rem), so the last options can be scrolled fully into view instead of hiding behind them.
 // Desktop fonts + menu list (1024px and wider ONLY, lg: classes): New York (font-serif) for the big dish title and "Coming Soon", SF Compact (font-compact) for small uppercase labels, SF Mono (font-mono, tabular numbers) for prices and quantity, SF Pro (default) for everything else. The font stacks and Inter fallback already live in index.css / tailwind.config.js (Step 20). Menu list: 24 between cards, 8 inside a card, search box as tall as the category bar.
@@ -558,12 +559,12 @@ export function MenuPage({
               onClick={() => handleOpenModal(item)}
               style={revealOn ? { animationDelay: `${Math.min(index, 11) * 55}ms` } : undefined}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
-              className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer flex-col justify-between rounded-3xl border border-emerald-800/40 bg-[#051813] p-2 transition-all duration-200 hover:border-lime-400/60 hover:shadow-xl`}
+              className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer flex-col justify-between rounded-3xl border border-emerald-800/40 bg-[#051813] p-2 transition-all duration-200 [@media(hover:hover)]:hover:border-lime-400/60 [@media(hover:hover)]:hover:shadow-xl`}
             >
               <div>
                 {/* Card radius 24, padding 8, so the photo radius is 16 (concentric). */}
                 <div className="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[#071F19]">
-                  <Photo id={item.id} dbImage={item.image} alt={item.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                  <Photo id={item.id} dbImage={item.image} alt={item.name} className="h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-105" />
 
                   {/* Badges: stacked at the top left (the heart takes the top right). */}
                   <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
