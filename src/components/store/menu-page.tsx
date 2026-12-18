@@ -4,7 +4,6 @@
 // Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
 // Step 24D/24E: phone dish page WITH option choices: the photo is a bit shorter (9:4, was 16:9) so the whole bowl still shows and the first choice title peeks out above the fixed Add to Cart bar; the gap under the photo is 16 instead of 24 (-mb-2). Dishes without options and tablets/desktop are unchanged.
 // Step 26B: on phones the card in the middle of the screen now lights up and its photo pops by itself while scrolling (see spotIds), so nobody has to hold a card.
-// Step 26C: on phones, pressing and holding anywhere on a card (the panel, not only the photo) also lights it up and pops the photo, using our own press state instead of the iPhone's unreliable hover.
 // Step 26: the menu card hover effects (photo zoom, lime outline, shadow) only run on devices with a real mouse or trackpad. On a phone, holding or tapping a card used to count as 'hover', so the photo zoomed and the outline stayed lit.
 // Step 25: optional checkbox groups with a free first option named 'No ...' (Ramen Bowl 'No Egg') start with that option checked; see noneOptionId.
 // Step 22: option descriptions are removed on ALL screens (the text stays in the menu data). Phone dish page with options: the empty room at the end of the page is now as tall as the fixed Add to Cart bar + bottom nav (11rem + safe area, was 5rem), so the last options can be scrolled fully into view instead of hiding behind them.
@@ -314,18 +313,6 @@ export function MenuPage({
   // Step 26B: on touch screens (no mouse hover) the row of cards in the middle of the screen lights up by itself while you scroll: lime outline, shadow and the photo pops (zooms in).
   // spotIds = the ids of the cards in that row, comma separated. On a computer with a mouse nothing here runs; the normal hover effect is used.
   const [spotIds, setSpotIds] = useState('');
-  // Step 26C: pressId = the card a finger is holding right now (touch/pen only). It is set after a short moment, so a quick scroll swipe does not flash the card, and cleared the moment the finger lifts or the browser starts scrolling (pointercancel).
-  const [pressId, setPressId] = useState('');
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pressStart = (e: any, id: any) => {
-    if (e.pointerType === 'mouse') return;
-    if (pressTimer.current) clearTimeout(pressTimer.current);
-    pressTimer.current = setTimeout(() => setPressId(String(id)), 120);
-  };
-  const pressEnd = () => {
-    if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = null; }
-    setPressId('');
-  };
   useEffect(() => {
     if (selected) return; // the list is hidden while a dish is open
     if (typeof window === 'undefined' || !window.matchMedia || !window.matchMedia('(hover: none)').matches) return;
@@ -602,20 +589,16 @@ export function MenuPage({
           const effectivePrice = getEffectiveItemPrice(item);
           const hasDiscount = (item.discountPercent || 0) > 0;
           const fav = isFavorite(item.id);
-          const spot = (spotIds !== '' && spotIds.split(',').includes(String(item.id))) || pressId === String(item.id);
+          const spot = spotIds !== '' && spotIds.split(',').includes(String(item.id));
 
           return (
             <div
               key={`${revealTick}-${item.id}`}
               data-menu-card={item.id}
               onClick={() => handleOpenModal(item)}
-              onPointerDown={(e) => pressStart(e, item.id)}
-              onPointerUp={pressEnd}
-              onPointerCancel={pressEnd}
-              onPointerLeave={pressEnd}
               style={revealOn ? { animationDelay: `${Math.min(index, 11) * 55}ms` } : undefined}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.dataset.done = '1'; }}
-              className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer select-none flex-col justify-between rounded-3xl border [-webkit-touch-callout:none] ${spot ? 'border-lime-400/60 shadow-xl' : 'border-emerald-800/40'} bg-[#051813] p-2 transition-all duration-200 [@media(hover:hover)]:hover:border-lime-400/60 [@media(hover:hover)]:hover:shadow-xl`}
+              className={`${revealOn ? 'veyns-reveal ' : ''}group flex cursor-pointer flex-col justify-between rounded-3xl border ${spot ? 'border-lime-400/60 shadow-xl' : 'border-emerald-800/40'} bg-[#051813] p-2 transition-all duration-200 [@media(hover:hover)]:hover:border-lime-400/60 [@media(hover:hover)]:hover:shadow-xl`}
             >
               <div>
                 {/* Card radius 24, padding 8, so the photo radius is 16 (concentric). */}
