@@ -357,11 +357,57 @@ export function MenuPage({
     return base;
   };
 
-  // Step 17: the cart icon on a menu card (phones). A plain item goes straight into the cart;
-  // an item with options opens its page so the customer can choose them (same rules as Add to Cart there).
+  // Step 27: the cart icon on a menu card ALWAYS adds the dish to the cart now. A dish with options is added with the same options the dish page pre-selects (the default option, the first option of a required pick-one group, or the free 'No ...' choice), and the toast lists them.
+  // Only when the dish has a required choice with no default (so the page could not be added without the customer picking) does the cart icon still open the dish page, because there is nothing safe to add.
+  const quickAddWithDefaults = (item: any): boolean => {
+    const groups: any[] = Array.isArray(item.optionGroups) ? item.optionGroups : [];
+    const sel: { [groupId: string]: string[] } = {};
+    groups.forEach((group: any) => {
+      const opts = group.options || [];
+      const defaultOpt = opts.find((o: any) => o.is_default || o.isDefault);
+      if (defaultOpt) {
+        sel[group.id] = [defaultOpt.id];
+      } else if (group.type === 'single' && group.required && opts.length > 0) {
+        sel[group.id] = [opts[0].id];
+      } else {
+        const noneId = noneOptionId(group);
+        sel[group.id] = noneId ? [noneId] : [];
+      }
+    });
+    const snapshots: any[] = [];
+    const summaryParts: string[] = [];
+    let extraCharge = 0;
+    for (const group of groups) {
+      if (group.parentOptionIds && group.parentOptionIds.length > 0) {
+        const isTriggered = group.parentOptionIds.some((parentId: string) =>
+          Object.values(sel).some((list) => list.includes(parentId))
+        );
+        if (!isTriggered) continue;
+      }
+      const picked = sel[group.id] || [];
+      const maxAllowed = group.type === 'single' ? 1 : (group.maxSelections || Infinity);
+      const minReq = Math.min(group.required ? Math.max(1, group.minSelections || 0) : (group.minSelections || 0), maxAllowed);
+      if (picked.length < minReq) return false;
+      if (group.maxSelections && picked.length > group.maxSelections) return false;
+      (group.options || []).filter((opt: any) => picked.includes(opt.id)).forEach((opt: any) => {
+        const optPrice = Number(opt.price || 0);
+        extraCharge += optPrice;
+        snapshots.push({ groupId: group.id, groupName: group.name, optionId: opt.id, optionName: opt.name, additionalPrice: optPrice });
+        summaryParts.push(optPrice > 0 ? `${opt.name} (+₱${optPrice})` : opt.name);
+      });
+    }
+    const summary = summaryParts.join(', ');
+    add(item, 1, snapshots, extraCharge, summary);
+    setAddedItemName(`1 × ${item.name}${summary ? ` (${summary})` : ''}`);
+    setShowAddedToast(true);
+    return true;
+  };
+
+  // Step 17: the cart icon on a menu card (phones). A plain item goes straight into the cart.
+  // Step 27: a dish with options is added with its default options too (see quickAddWithDefaults); it opens its page only when a required choice has no default.
   const handleCardCartTap = (item: any) => {
     const needsOptions = !!item.isCustomizable || (Array.isArray(item.optionGroups) && item.optionGroups.length > 0);
-    if (needsOptions) { handleOpenModal(item); return; }
+    if (needsOptions) { if (!quickAddWithDefaults(item)) handleOpenModal(item); return; }
     add(item, 1, [], 0, '');
     setAddedItemName(`1 × ${item.name}`);
     setShowAddedToast(true);
