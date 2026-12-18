@@ -3,6 +3,7 @@
 // Moved out of ordering-counter.tsx (Step 4). Look and behavior are unchanged.
 // Desktop dish page polish (1024px and wider ONLY, every change is an lg: class): one-screen height with no page scroll, 8/16/24 spacing, tighter big title, small spaced labels, concentric radii, and Quantity / Add to Cart / heart all the same 56px height. The option list scrolls inside itself only when it does not fit. Phones (below 768px) and tablets (768-1023px) are untouched.
 // Step 24D/24E: phone dish page WITH option choices: the photo is a bit shorter (9:4, was 16:9) so the whole bowl still shows and the first choice title peeks out above the fixed Add to Cart bar; the gap under the photo is 16 instead of 24 (-mb-2). Dishes without options and tablets/desktop are unchanged.
+// Step 25: optional checkbox groups with a free first option named 'No ...' (Ramen Bowl 'No Egg') start with that option checked; see noneOptionId.
 // Step 22: option descriptions are removed on ALL screens (the text stays in the menu data). Phone dish page with options: the empty room at the end of the page is now as tall as the fixed Add to Cart bar + bottom nav (11rem + safe area, was 5rem), so the last options can be scrolled fully into view instead of hiding behind them.
 // Desktop fonts + menu list (1024px and wider ONLY, lg: classes): New York (font-serif) for the big dish title and "Coming Soon", SF Compact (font-compact) for small uppercase labels, SF Mono (font-mono, tabular numbers) for prices and quantity, SF Pro (default) for everything else. The font stacks and Inter fallback already live in index.css / tailwind.config.js (Step 20). Menu list: 24 between cards, 8 inside a card, search box as tall as the category bar.
 // It loads the menu itself (Supabase only, kept live by Realtime) and talks to the cart through useCart().
@@ -43,6 +44,13 @@ import { loadDishRatings, dishKey } from '@/lib/dish-ratings';
 import { CategoryTabs } from '@/components/store/category-tabs';
 import { useFavorites } from '@/lib/favorites';
 import './menu-page.css';
+
+// Step 25: the 'none' choice of an optional checkbox group: the FIRST option, named 'No ...' and free (for example 'No Egg'). It is pre-selected when the dish opens, picking a real option unchecks it, and unchecking the last real option puts it back.
+const noneOptionId = (group: any) => {
+  if (!group || group.type === 'single' || group.required) return null;
+  const first = (group.options || [])[0];
+  return first && /^no\s/i.test(String(first.name || '').trim()) && !Number(first.price || 0) ? first.id : null;
+};
 
 // SECTION 2: Shared menu-image component with a branded fallback when no image is available.
 function Photo({ id, dbImage, alt, className }: { id: string; dbImage?: string; alt: string; className: string }) {
@@ -317,7 +325,8 @@ export function MenuPage({
         } else if (group.type === 'single' && group.required && group.options && group.options.length > 0) {
           initialSelections[group.id] = [group.options[0].id];
         } else {
-          initialSelections[group.id] = [];
+          const noneId = noneOptionId(group);
+          initialSelections[group.id] = noneId ? [noneId] : [];
         }
       });
     }
@@ -800,11 +809,15 @@ export function MenuPage({
                                   if (group.type === 'single') {
                                     setSelectedOptions((prev) => ({ ...prev, [group.id]: [opt.id] }));
                                   } else {
-                                    const existing = selectedOptions[group.id] || [];
-                                    if (isSelected) {
+                                    const noneId = noneOptionId(group);
+                                    const existing = (selectedOptions[group.id] || []).filter((id) => id !== noneId);
+                                    if (opt.id === noneId) {
+                                      setSelectedOptions((prev) => ({ ...prev, [group.id]: [noneId] }));
+                                    } else if (isSelected) {
+                                      const left = existing.filter((id) => id !== opt.id);
                                       setSelectedOptions((prev) => ({
                                         ...prev,
-                                        [group.id]: existing.filter((id) => id !== opt.id)
+                                        [group.id]: left.length === 0 && noneId ? [noneId] : left
                                       }));
                                     } else {
                                       if (group.maxSelections && existing.length >= group.maxSelections) {
