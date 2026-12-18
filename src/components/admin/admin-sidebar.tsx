@@ -104,7 +104,8 @@ export function AdminSidebar({ activeTab, onSelect, counts, title, expanded, onT
 
       {/* Tablet and desktop: floating pill, collapsed or expanded */}
       <aside
-        className={`fixed left-8 top-[13vh] bottom-[13vh] z-30 hidden flex-col rounded-3xl bg-[#141817] shadow-2xl shadow-black/50 transition-[width] duration-200 md:flex ${expanded ? 'w-56' : 'w-14'}`}
+        className={`fixed left-8 z-30 hidden flex-col rounded-3xl bg-[#141817] shadow-2xl shadow-black/50 transition-[width] duration-200 md:flex ${expanded ? 'w-56' : 'w-14'}`}
+        style={{ top: 'max(1rem, min(13vh, calc(100vh - 42rem)))', maxHeight: 'calc(100vh - 2rem)' }}
       >
         <button
           type="button"
@@ -115,11 +116,12 @@ export function AdminSidebar({ activeTab, onSelect, counts, title, expanded, onT
         >
           {expanded ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
-        {/* Step B1a5: the icon list still scrolls (mouse wheel / touch) when the window is short, but its scrollbar is hidden (class defined in admin-glass.css) */}
-        <div className="veyns-nav-scroll flex-1 overflow-y-auto overflow-x-hidden px-2 pb-2 pt-14">
+        {/* Step B1a6: the pill is as tall as its content (all icons + 24 px gap + Exit), so it does not scroll; the top moves up on a short window.
+            Only a window too short for the whole pill can still scroll the list (scrollbar hidden by veyns-nav-scroll in admin-glass.css, Step B1a5). */}
+        <div className="veyns-nav-scroll min-h-0 overflow-y-auto overflow-x-hidden px-2 pb-6 pt-14">
           <NavButtons activeTab={activeTab} onSelect={onSelect} counts={counts} showLabels={expanded} isAdmin={isAdmin} />
         </div>
-        <div className="px-2 pb-3">
+        <div className="shrink-0 px-2 pb-3">
           <button
             type="button"
             title="Exit to Store"
