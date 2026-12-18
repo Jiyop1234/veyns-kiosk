@@ -4,7 +4,7 @@
 // Looks changed only: a summary row (average rating and star breakdown from the real counts), a Create post button (plus sign) that opens the same Create a Post dialog,
 // pill filters and softer post cards. Loading, filtering, posting, photos, admin replies and "Load more" are the old code.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Loader2, CheckCircle2, AlertTriangle, MessageSquare, Star, Plus, Heart, MessageCircle, Share2, MoreHorizontal, Flag, Check } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertTriangle, MessageSquare, Star, Plus, Heart, MessageCircle, Share2, MoreHorizontal, Flag, Check } from 'lucide-react';
 import {
   fetchFeedbackPage, signPhotoPaths, formatWhen, ratingLabel, Stars, OfficialReply, PhotoGrid, Lightbox,
 } from '@/lib/feedback';
@@ -113,7 +113,7 @@ function PostCard({ post, urlMap, onOpenPhoto }: any) {
   );
 }
 
-export function FeedbackPage({ onBack, currentUser }: { onBack: () => void; currentUser?: any }) {
+export function FeedbackPage({ currentUser }: { onBack?: () => void; currentUser?: any }) {
   const [filter, setFilter] = useState(0);
   const [posts, setPosts] = useState<any[]>([]);
   const [urlMap, setUrlMap] = useState<Record<string, string>>({});
@@ -208,18 +208,8 @@ export function FeedbackPage({ onBack, currentUser }: { onBack: () => void; curr
   const average = total > 0 ? [1, 2, 3, 4, 5].reduce((sum, n) => sum + n * (counts[n] || 0), 0) / total : 0;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-[#03120d] text-white" style={{ backgroundImage: 'radial-gradient(60rem 28rem at 85% -5%, rgba(163,230,53,0.07), transparent 60%)' }}>
-      {/* top bar: same color and height as the store header. Step 16G: hidden on phones (the bottom navigation bar is there instead). */}
-      <div className="sticky top-0 z-10 hidden bg-[#03120d]/95 backdrop-blur md:block">
-        <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:h-20 sm:px-8">
-          <button type="button" onClick={onBack} className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-emerald-100/80 transition-colors hover:text-lime-400 cursor-pointer ${FOCUS}`}>
-            <ArrowLeft width={16} height={16} /> Back to menu
-          </button>
-          <span className="border-b-2 border-lime-400 pb-1 text-sm font-semibold text-lime-400">Feedback</span>
-          <span />
-        </div>
-      </div>
-
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-[#03120d] text-white md:top-20" style={{ backgroundImage: 'radial-gradient(60rem 28rem at 85% -5%, rgba(163,230,53,0.07), transparent 60%)' }}>
+      {/* Step 28: the small top bar (Back to menu + Feedback) is gone. On desktop the real store header (Home, Menu, Feedback, cart...) is shown above this page, so the page starts below it (md:top-20 = the header height). On phones the bottom bar is used as before. */}
       <main className="mx-auto max-w-4xl px-4 pb-32 pt-6 sm:px-6 md:pb-16 md:pt-4">
         {/* summary row */}
         <section className="animate-fade-up grid items-center gap-6 md:grid-cols-[1.15fr_auto_1.25fr] md:gap-8">

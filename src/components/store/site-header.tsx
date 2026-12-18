@@ -9,6 +9,7 @@
 // Step 16G: the phone bar sits above the Feedback page (z-[41]) so it stays visible there.
 // Step 16A/16B: on phones the burger menu is gone. A floating bottom bar (Home, Menu, Orders, Feedback, Profile) replaces it;
 // the top bar has no icons there (the cart is the Orders tab). On the bar, Orders opens the cart page (Step 16D) and Profile opens a Profile page (Step 16E); Order history moved into the phone Profile menu.
+// Step 28: on desktop the Feedback link is lime and underlined while the Feedback page is open (the Feedback page no longer has its own top bar).
 // Step 17G: the lime highlight of the phone bottom bar is one shape that slides to the tapped tab and stretches on the way (front edge first, back edge follows), like the menu's category bar.
 // Step 14B: Home and Menu now switch pages (onOpenHome / onOpenMenu from StorePage); Menu no longer scrolls down the home page.
 // Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
@@ -295,7 +296,7 @@ export function SiteHeader({
         <nav aria-label="Main" className="col-start-2 hidden items-center gap-1 md:flex">
           <button type="button" onClick={goHome} className={LINK}>Home</button>
           <button type="button" onClick={goMenu} className={LINK}>Menu</button>
-          <button type="button" onClick={openFeedback} className={LINK}>Feedback</button>
+          <button type="button" onClick={openFeedback} className={`${LINK}${activeTab === 'feedback' ? ' !text-lime-400 underline decoration-2 underline-offset-8' : ''}`} aria-current={activeTab === 'feedback' ? 'page' : undefined}>Feedback</button>
         </nav>
 
         {/* Right: cart, order history, profile. */}
