@@ -82,7 +82,11 @@ export function CategoryTabs({ tabs, active, onSelect, onAction }: { tabs: Categ
     const br = btn.getBoundingClientRect();
     const delta = br.left + br.width / 2 - (sr.left + sr.width / 2);
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    sc.scrollBy({ left: delta, behavior: reduce ? 'auto' : 'smooth' });
+    // Step 24C: aim at a position that really exists (between 0 and the end of the bar). Asking for a position past either end made iPhone Safari bounce and leave a gap on the left or right.
+    const max = sc.scrollWidth - sc.clientWidth;
+    const target = Math.max(0, Math.min(max, sc.scrollLeft + delta));
+    if (Math.abs(target - sc.scrollLeft) < 1) return;
+    sc.scrollTo({ left: target, behavior: reduce ? 'auto' : 'smooth' });
   }, [active, ready]);
 
   return (
