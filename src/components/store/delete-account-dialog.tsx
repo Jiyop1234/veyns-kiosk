@@ -2,6 +2,7 @@
 // DeleteAccountDialog (Step 30D): the confirm box for "Delete account".
 // The customer must type DELETE before the red button works. It calls deleteMyAccount() (the gateway does the real work).
 // On success it calls onDeleted(), which signs the customer out. Nothing is deleted until the customer confirms here.
+// Step 19 B5: the sentence below now also names the customer's favorite dishes. They are removed with the login (public.favorites.user_id is ON DELETE CASCADE), so no database change was needed.
 import React, { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -50,7 +51,7 @@ export function DeleteAccountDialog({ open, onClose, onDeleted }: { open: boolea
           <DialogTitle className="font-display text-xl font-extrabold text-white">Delete your account?</DialogTitle>
         </div>
         <DialogDescription className="space-y-2 text-sm leading-relaxed text-emerald-100/70">
-          <span className="block">This permanently deletes your VEYNS account, your profile, your loyalty stamps and vouchers, and the feedback you posted. It cannot be undone.</span>
+          <span className="block">This permanently deletes your VEYNS account, your profile, your loyalty stamps and vouchers, your favorite dishes, and the feedback you posted. It cannot be undone.</span>
           <span className="block">{ORDERS_NOTE}</span>
         </DialogDescription>
 
