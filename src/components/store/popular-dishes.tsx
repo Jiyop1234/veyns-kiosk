@@ -2,45 +2,24 @@
 // Step 21: all three landing-page section headings (A unique experience, Popular dishes, What our customers say) now share ONE style: title = font-display, text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl; subtitle = text-sm sm:text-base, text-emerald-100/70, leading-relaxed, 8 below the title. Keep them identical if you edit one.
 // PopularDishes — Step 14C. The "Popular dishes" section of the Home page (between the loyalty card and the testimonials).
 // A dish shows here when the average star rating of the published reviews that tag it is 4.0 or higher.
-// Data: published reviews with their dish tags (the tag's name text), read with fetchFeedbackPage from '@/lib/feedback', the same way the Feedback page reads them,
-// matched by name to menu_items (photo, price). Extras (sauces, add-ons) are left out, and so are dishes that are switched off in the menu.
-// Step 14C-3: the first version read feedback_post_items straight from the browser; the server answered 403 (not allowed), so it now uses the Feedback page's own reader. Nothing new in the database.
+// Step 19 B4a: the averages are now worked out in the database (public.get_popular_rated_dishes) and arrive through
+// GET /api/popular-dishes?mode=rated (one small request, answered from a 60-second server memory) instead of this file reading
+// up to 10 pages of reviews on every Home page load. The rule (4.0 or higher, at least 1 review) lives on the server in
+// server/routes/popularDishes.ts (MIN_AVERAGE, MIN_REVIEWS). Extras and dishes switched off are already left out by the database.
+// This file then reads only those dishes from menu_items (photo, price, discount) and keeps the server's order (best first).
 // The section is hidden completely when no dish qualifies yet or the request fails.
-// Step 14C-2: it now writes what it found to the browser console (lines starting with [PopularDishes]) so an empty section can be explained.
 // Step 22: the dish cards have no outline and no panel colour at rest (they sit on the page background); the lime outline shows only on hover, press or keyboard focus.
 // Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { fetchFeedbackPage } from '@/lib/feedback';
+import { fetchRatedDishes } from '@/lib/popular-dishes';
 import { menuImages } from '@/lib/menu-images';
 
-const MIN_AVERAGE = 4;     // a dish needs this average rating or higher
-const MIN_REVIEWS = 1;     // ...from at least this many reviews (raise to 3 so one lucky review cannot decide)
 const MAX_DISHES = 4;      // how many dishes the section shows
-const MAX_PAGES = 10;      // how many pages of reviews are read for the averages (newest first)
-
-// Reads published reviews page by page, exactly like the Feedback page's "Load more".
-async function loadPublishedPosts() {
-  const all: any[] = [];
-  let cursor: any = null;
-  for (let i = 0; i < MAX_PAGES; i++) {
-    const args: any = { rating: null, status: 'published' };
-    if (cursor) args.cursor = cursor;
-    const { rows, hasMore } = await fetchFeedbackPage(args);
-    const page = rows || [];
-    all.push(...page);
-    if (!hasMore || page.length === 0) break;
-    const last = page[page.length - 1];
-    cursor = { created_at: last.created_at, id: last.id };
-  }
-  return all;
-}
 
 // Plain price (99, or 99.50 when it has cents), same style as the menu cards.
 const plain = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
-
-const norm = (s: any) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
   const [dishes, setDishes] = useState<any[]>([]);
@@ -49,49 +28,28 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
     let alive = true;
     (async () => {
       try {
-        const [posts, menuRes] = await Promise.all([
-          loadPublishedPosts(),
-          supabase
-            .from('menu_items')
-            .select('id, name, category, price, discount_percent, is_available, is_extra, image_url'),
-        ]);
-        if (menuRes.error || !menuRes.data) {
-          console.warn('[PopularDishes] menu request failed', menuRes.error);
+        const rated = await fetchRatedDishes(MAX_DISHES);
+        if (rated.length === 0) return;
+        const { data, error } = await supabase
+          .from('menu_items')
+          .select('id, name, category, price, discount_percent, is_available, is_extra, image_url')
+          .in('id', rated.map((r) => r.id));
+        if (error || !data) {
+          console.warn('[PopularDishes] menu request failed', error);
           return;
         }
-        const taggedPosts = posts.filter((p: any) => (p.feedback_post_items || []).length > 0);
-        console.info('[PopularDishes] published posts:', posts.length, '| with dish tags:', taggedPosts.length, '| menu items:', menuRes.data.length);
-        console.info('[PopularDishes] sample tag row:', taggedPosts[0]?.feedback_post_items?.[0]);
 
         // Only real dishes: not extras, not switched off.
-        const byName: Record<string, any> = {};
-        menuRes.data.forEach((m: any) => {
+        const byId: Record<string, any> = {};
+        data.forEach((m: any) => {
           if (m.is_extra || m.is_available === false) return;
-          byName[norm(m.name)] = m;
+          byId[m.id] = m;
         });
 
-        // Add up the stars for each dish (a post counts once per dish, even if the dish is tagged twice).
-        const stats: Record<string, { item: any; sum: number; count: number }> = {};
-        posts.forEach((post: any) => {
-          const rating = Number(post.rating);
-          if (!rating) return;
-          const seen = new Set<string>();
-          (post.feedback_post_items || []).forEach((t: any) => {
-            const item = byName[norm(t.item_name_snapshot)];
-            if (!item || seen.has(item.id)) return;
-            seen.add(item.id);
-            if (!stats[item.id]) stats[item.id] = { item, sum: 0, count: 0 };
-            stats[item.id].sum += rating;
-            stats[item.id].count += 1;
-          });
-        });
-
-        const list = Object.values(stats)
-          .map((s) => ({ ...s.item, average: s.sum / s.count, reviews: s.count }))
-          .filter((d) => d.average >= MIN_AVERAGE && d.reviews >= MIN_REVIEWS)
-          .sort((a, b) => b.average - a.average || b.reviews - a.reviews || String(a.name).localeCompare(String(b.name)))
-          .slice(0, MAX_DISHES);
-        console.info('[PopularDishes] dishes counted:', Object.values(stats).map((x: any) => `${x.item.name} ${ (x.sum / x.count).toFixed(1)} (${x.count})`), '| shown:', list.length);
+        // Keep the server's order (best first) and attach the average and review count.
+        const list = rated
+          .filter((r) => byId[r.id])
+          .map((r) => ({ ...byId[r.id], average: r.average, reviews: r.reviews }));
         if (alive) setDishes(list);
       } catch (e) {
         console.error('Popular dishes load failed:', e);
