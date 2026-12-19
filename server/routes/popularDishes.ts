@@ -1,141 +1,96 @@
-// Gateway route: the Popular dishes list (Step 19, gate B3a; B4a adds the "rated" mode).
-//   GET /api/popular-dishes?days=30&limit=8             (both optional)  -> public.get_popular_dishes(p_days, p_limit)   "most ordered"
-//   GET /api/popular-dishes?mode=rated&limit=4          (limit optional) -> public.get_popular_rated_dishes(...)         "rated 4 stars and above"
-// Without mode the answer is exactly what it was before (most ordered). mode can only be "ordered" or "rated"; anything else is refused.
-// Open to everyone (the menu is public). The gateway already did: global rate limit, timeout, safe errors.
-// This route does three things only:
-//   1. read and check the optional numbers (days 1 to 365, limit 1 to 20; anything else is refused) and the optional mode;
-//   2. call the database function with the SERVICE key (it returns totals only, never who ordered or who wrote a review);
-//   3. keep the answer in memory for 60 seconds, so a busy page does not hit the database on every view
-//      (the Supabase quota is tight). A new order or review shows up in the list within about a minute.
-// Answers, best first (an empty list is a normal answer):
-//   ordered: { ok: true, dishes: [{ id, name, bowls, orders }] }
-//   rated:   { ok: true, dishes: [{ id, name, average, reviews }] }
-// The "rated" rule is set HERE (MIN_AVERAGE and MIN_REVIEWS below): raise MIN_REVIEWS to 3 so one lucky review cannot decide.
-// "rated" ignores days (a rating does not expire).
-// Server environment: SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY (used by server/db/client.ts).
-import { HttpError } from '../gateway/errors.js';
-import type { RouteContext, RouteDef, RouteResult } from '../gateway/types.js';
+// @ts-nocheck
+// Step 21: all three landing-page section headings (A unique experience, Popular dishes, What our customers say) now share ONE style: title = font-display, text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl; subtitle = text-sm sm:text-base, text-emerald-100/70, leading-relaxed, 8 below the title. Keep them identical if you edit one.
+// PopularDishes — Step 14C. The "Popular dishes" section of the Home page (between the loyalty card and the testimonials).
+// A dish shows here when the average star rating of the published reviews that tag it is 4.0 or higher.
+// Step 19 / B4a: the averages are now worked out in the database (public.get_top_rated_dishes) and this section asks the gateway for the short list
+// (GET /api/top-rated-dishes). Before, the browser read up to 10 pages of reviews and the whole menu on every visit. The rules are the same:
+// published reviews only, extras and dishes that are switched off are left out, a review counts once per dish. The minimum average (4 stars) is fixed
+// in the gateway route; the number of dishes (MAX_DISHES) and the minimum number of reviews (MIN_REVIEWS) are set below.
+// The section is hidden completely when no dish qualifies yet or the request fails.
+// Step 22: the dish cards have no outline and no panel colour at rest (they sit on the page background); the lime outline shows only on hover, press or keyboard focus.
+// Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
+import React, { useEffect, useState } from 'react';
+import { Star } from 'lucide-react';
+import { menuImages } from '@/lib/menu-images';
 
-const DEFAULT_DAYS = 30;
-const DEFAULT_LIMIT = 8;
-const CACHE_MS = 60_000;
-const CACHE_MAX_KEYS = 50;
-const MIN_AVERAGE = 4;   // "rated" mode: a dish needs this average rating or higher
-const MIN_REVIEWS = 1;   // "rated" mode: ...from at least this many published reviews
+const MIN_REVIEWS = 1;     // ...from at least this many reviews (raise to 3 so one lucky review cannot decide)
+const MAX_DISHES = 4;      // how many dishes the section shows
 
-interface Dish {
-  id: string;
-  name: string;
-  bowls: number;
-  orders: number;
-}
+// Plain price (99, or 99.50 when it has cents), same style as the menu cards.
+const plain = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
-interface RatedDish {
-  id: string;
-  name: string;
-  average: number;
-  reviews: number;
-}
+export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
+  const [dishes, setDishes] = useState<any[]>([]);
 
-type Mode = 'ordered' | 'rated';
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/top-rated-dishes?limit=${MAX_DISHES}&minReviews=${MIN_REVIEWS}`);
+        if (!res.ok) return;
+        const json = await res.json();
+        if (alive && json?.ok && Array.isArray(json.dishes)) setDishes(json.dishes);
+      } catch (e) {
+        console.error('Popular dishes load failed:', e);
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
 
-const cache = new Map<string, { at: number; dishes: Dish[] | RatedDish[] }>();
+  if (dishes.length === 0) return null;
 
-// Whole numbers only, inside the allowed range. Missing = default. Returns null when the value is not acceptable.
-function wholeNumber(raw: string | undefined, fallback: number, min: number, max: number): number | null {
-  if (raw === undefined || raw === '') return fallback;
-  if (!/^\d{1,4}$/.test(raw)) return null;
-  const n = Number(raw);
-  return n >= min && n <= max ? n : null;
-}
+  return (
+    <section aria-labelledby="popular-dishes-title" className="veyns-fullscreen px-4 py-12">
+      <div className="mx-auto w-full max-w-6xl">
+        <div className="mb-6 text-center">
+          <h2 id="popular-dishes-title" className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl">Popular dishes</h2>
+          <p className="mt-2 text-sm leading-relaxed text-emerald-100/70 sm:text-base">Rated 4 stars and above by our customers</p>
+        </div>
 
-export function parsePopularQuery(query: Record<string, string>): { days: number; limit: number } | null {
-  const days = wholeNumber(query.days, DEFAULT_DAYS, 1, 365);
-  const limit = wholeNumber(query.limit, DEFAULT_LIMIT, 1, 20);
-  if (days === null || limit === null) return null;
-  return { days, limit };
-}
+        <div className="flex flex-wrap justify-center gap-4">
+          {dishes.map((d) => {
+            const src = d.image_url || menuImages[d.id];
+            const disc = Number(d.discount_percent || 0);
+            const price = Number(d.price) * (1 - disc / 100);
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={onOpenMenu}
+                className="group flex w-[calc(50%-0.5rem)] flex-col rounded-3xl border border-transparent bg-transparent p-2 text-left lg:w-[calc(25%-0.75rem)] transition-colors hover:border-lime-400/60 active:border-lime-400/60 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400 sm:p-4"
+                aria-label={`${d.name}, rated ${d.average.toFixed(1)} out of 5. Open the menu`}
+              >
+                <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#061e17] sm:rounded-lg">
+                  {src ? (
+                    <img src={src} alt={d.name} width={512} height={512} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-[#0d2e26] font-display text-sm font-bold text-[#d4af37]">VEYNS</div>
+                  )}
+                </div>
+                <div className="mt-2 flex items-start justify-between gap-2">
+                  <h3 className="font-display text-sm font-semibold leading-tight tracking-[-0.01em] text-white sm:text-base">{d.name}</h3>
+                  <span className="shrink-0 font-mono text-sm font-bold text-lime-400 sm:text-base">{plain(price)}</span>
+                </div>
+                <div className="mt-2 flex items-center gap-1 text-xs text-emerald-100/70">
+                  <Star className="h-3.5 w-3.5 fill-[#d4af37] text-[#d4af37]" aria-hidden="true" />
+                  <span className="font-mono font-bold text-white">{d.average.toFixed(1)}</span>
+                  <span>({d.reviews} review{d.reviews === 1 ? '' : 's'})</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
 
-// Missing = "ordered" (the old behaviour). Only the two known words are accepted.
-export function parsePopularMode(raw: string | undefined): Mode | null {
-  if (raw === undefined || raw === '') return 'ordered';
-  return raw === 'ordered' || raw === 'rated' ? raw : null;
-}
-
-// Keep only the four fields the screen shows.
-export function pickDishes(data: unknown): Dish[] | null {
-  if (!Array.isArray(data)) return null;
-  const out: Dish[] = [];
-  for (const row of data) {
-    if (!row || typeof row !== 'object') return null;
-    const r = row as Record<string, unknown>;
-    if (typeof r.item_id !== 'string' || typeof r.item_name !== 'string') return null;
-    out.push({
-      id: r.item_id.slice(0, 100),
-      name: r.item_name.slice(0, 200),
-      bowls: Number(r.bowls) || 0,
-      orders: Number(r.orders_count) || 0,
-    });
-  }
-  return out;
-}
-
-// Same idea for the rated list: id, name, average (0 to 5) and number of reviews.
-export function pickRatedDishes(data: unknown): RatedDish[] | null {
-  if (!Array.isArray(data)) return null;
-  const out: RatedDish[] = [];
-  for (const row of data) {
-    if (!row || typeof row !== 'object') return null;
-    const r = row as Record<string, unknown>;
-    if (typeof r.item_id !== 'string' || typeof r.item_name !== 'string') return null;
-    const average = Number(r.average);
-    if (!Number.isFinite(average) || average < 0 || average > 5) return null;
-    out.push({
-      id: r.item_id.slice(0, 100),
-      name: r.item_name.slice(0, 200),
-      average,
-      reviews: Number(r.reviews) || 0,
-    });
-  }
-  return out;
-}
-
-export function popularDishesRoute(getClient: () => any): RouteDef {
-  return {
-    method: 'GET',
-    path: '/popular-dishes',
-    access: 'public',
-    rateLimit: { max: 60, windowSeconds: 60 }, // per caller IP
-    handle: (ctx) => handle(ctx, getClient()),
-  };
-}
-
-async function handle(ctx: RouteContext, admin: any): Promise<RouteResult> {
-  const q = parsePopularQuery(ctx.query);
-  const mode = parsePopularMode(ctx.query.mode);
-  if (!q || !mode) throw new HttpError(400, 'Invalid request.');
-
-  const key = mode === 'rated' ? `rated:${q.limit}` : `${q.days}:${q.limit}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) {
-    return { status: 200, body: { ok: true, dishes: hit.dishes } };
-  }
-
-  const { data, error } = mode === 'rated'
-    ? await admin.rpc('get_popular_rated_dishes', { p_min_avg: MIN_AVERAGE, p_min_reviews: MIN_REVIEWS, p_limit: q.limit })
-    : await admin.rpc('get_popular_dishes', { p_days: q.days, p_limit: q.limit });
-  if (error) {
-    console.error(`popular-dishes ${ctx.requestId}: database error ${String(error.code || '')}: ${String(error.message || '').slice(0, 200)}`);
-    throw new HttpError(500, 'Popular dishes could not be loaded. Please try again.');
-  }
-  const dishes = mode === 'rated' ? pickRatedDishes(data) : pickDishes(data);
-  if (!dishes) {
-    console.error(`popular-dishes ${ctx.requestId}: the database function returned an unexpected answer`);
-    throw new HttpError(500, 'Popular dishes could not be loaded. Please try again.');
-  }
-
-  if (cache.size >= CACHE_MAX_KEYS) cache.clear();
-  cache.set(key, { at: Date.now(), dishes });
-  return { status: 200, body: { ok: true, dishes } };
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            className="min-h-12 rounded-full bg-lime-400 px-8 font-compact text-sm font-bold text-black transition-colors hover:bg-lime-300 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-400"
+          >
+            See full menu
+          </button>
+        </div>
+      </div>
+    </section>
+  );
 }

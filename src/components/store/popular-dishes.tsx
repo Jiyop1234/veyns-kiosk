@@ -2,20 +2,18 @@
 // Step 21: all three landing-page section headings (A unique experience, Popular dishes, What our customers say) now share ONE style: title = font-display, text-3xl font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl; subtitle = text-sm sm:text-base, text-emerald-100/70, leading-relaxed, 8 below the title. Keep them identical if you edit one.
 // PopularDishes — Step 14C. The "Popular dishes" section of the Home page (between the loyalty card and the testimonials).
 // A dish shows here when the average star rating of the published reviews that tag it is 4.0 or higher.
-// Step 19 B4a: the averages are now worked out in the database (public.get_popular_rated_dishes) and arrive through
-// GET /api/popular-dishes?mode=rated (one small request, answered from a 60-second server memory) instead of this file reading
-// up to 10 pages of reviews on every Home page load. The rule (4.0 or higher, at least 1 review) lives on the server in
-// server/routes/popularDishes.ts (MIN_AVERAGE, MIN_REVIEWS). Extras and dishes switched off are already left out by the database.
-// This file then reads only those dishes from menu_items (photo, price, discount) and keeps the server's order (best first).
+// Step 19 / B4a: the averages are now worked out in the database (public.get_top_rated_dishes) and this section asks the gateway for the short list
+// (GET /api/top-rated-dishes). Before, the browser read up to 10 pages of reviews and the whole menu on every visit. The rules are the same:
+// published reviews only, extras and dishes that are switched off are left out, a review counts once per dish. The minimum average (4 stars) is fixed
+// in the gateway route; the number of dishes (MAX_DISHES) and the minimum number of reviews (MIN_REVIEWS) are set below.
 // The section is hidden completely when no dish qualifies yet or the request fails.
 // Step 22: the dish cards have no outline and no panel colour at rest (they sit on the page background); the lime outline shows only on hover, press or keyboard focus.
 // Step 20B: text follows the spacing / typography / design rules (8-16-24 spacing, one 16 margin, tight big headings, spaced small labels, three contrast levels); fonts come from index.css (SF Pro, SF Compact, New York, SF Mono).
 import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { fetchRatedDishes } from '@/lib/popular-dishes';
 import { menuImages } from '@/lib/menu-images';
 
+const MIN_REVIEWS = 1;     // ...from at least this many reviews (raise to 3 so one lucky review cannot decide)
 const MAX_DISHES = 4;      // how many dishes the section shows
 
 // Plain price (99, or 99.50 when it has cents), same style as the menu cards.
@@ -28,29 +26,10 @@ export function PopularDishes({ onOpenMenu }: { onOpenMenu?: () => void }) {
     let alive = true;
     (async () => {
       try {
-        const rated = await fetchRatedDishes(MAX_DISHES);
-        if (rated.length === 0) return;
-        const { data, error } = await supabase
-          .from('menu_items')
-          .select('id, name, category, price, discount_percent, is_available, is_extra, image_url')
-          .in('id', rated.map((r) => r.id));
-        if (error || !data) {
-          console.warn('[PopularDishes] menu request failed', error);
-          return;
-        }
-
-        // Only real dishes: not extras, not switched off.
-        const byId: Record<string, any> = {};
-        data.forEach((m: any) => {
-          if (m.is_extra || m.is_available === false) return;
-          byId[m.id] = m;
-        });
-
-        // Keep the server's order (best first) and attach the average and review count.
-        const list = rated
-          .filter((r) => byId[r.id])
-          .map((r) => ({ ...byId[r.id], average: r.average, reviews: r.reviews }));
-        if (alive) setDishes(list);
+        const res = await fetch(`/api/top-rated-dishes?limit=${MAX_DISHES}&minReviews=${MIN_REVIEWS}`);
+        if (!res.ok) return;
+        const json = await res.json();
+        if (alive && json?.ok && Array.isArray(json.dishes)) setDishes(json.dishes);
       } catch (e) {
         console.error('Popular dishes load failed:', e);
       }

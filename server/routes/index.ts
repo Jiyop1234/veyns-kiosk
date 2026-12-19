@@ -21,6 +21,7 @@ import { myProfileRoute } from './myProfile.js';
 import { orderGeocodeRoute } from './orderGeocode.js';
 import { placeOrderRoute } from './placeOrder.js';
 import { popularDishesRoute } from './popularDishes.js';
+import { topRatedDishesRoute } from './topRatedDishes.js';
 
 export const routes: RouteDef[] = [
   ...healthRoutes,
@@ -34,6 +35,7 @@ export const routes: RouteDef[] = [
   claimLoyaltyRewardRoute(getServiceClient),  // 5G-3
   claimPlatinumDiscountRoute(getServiceClient), // 5G-3
   popularDishesRoute(getServiceClient),       // 19-B3a
+  topRatedDishesRoute(getServiceClient),      // 19-B4a
   favoriteRoute(getServiceClient),            // 19-B3b
   ...adminLedgerRoutes(getServiceClient),     // 6B-3
   ...adminInventoryRoutes(getServiceClient),  // 6C-2
