@@ -8,11 +8,43 @@
 // The account to delete comes from the verified token (ctx.identity.userId), NEVER from the body, so nobody can delete someone else.
 // If the database function does not exist yet, nothing is deleted and the customer gets a safe message.
 // Step 30G: the database function's two refusals (staff account, order still open) are shown as plain sentences instead of codes, and the login delete is tried twice before giving up.
+// Step 19 A4: the database function also returns the storage paths of the customer's feedback photos (it deletes only the photo ROWS). Right after the data cleanup, this route removes those FILES from the private bucket feedback-images with the service key.
+//   It is best effort: a failed file delete is only logged and never stops the account deletion; files left behind are the "orphans" that the dashboard's clean-up button already finds (feedback_orphan_images).
 // Server environment: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (used by server/db/client.ts).
 import { HttpError } from '../gateway/errors.js';
 import type { RouteContext, RouteDef, RouteResult, ValidationResult } from '../gateway/types.js';
 
 const bad = (msg: string): ValidationResult => ({ ok: false, error: msg });
+
+// Step 19 A4: where the feedback photo files live, and what a valid file name looks like (the same shape the upload rule in the database allows).
+const PHOTO_BUCKET = 'feedback-images';
+const PHOTO_PATH = /^posts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+const MAX_PHOTO_FILES = 200;   // safety cap for one deletion
+const PHOTO_CHUNK = 100;       // files removed per storage call
+
+// The paths the database function returned, checked one by one: only strings of the exact allowed shape, no duplicates, at most MAX_PHOTO_FILES.
+export function pickPhotoPaths(data: unknown): string[] {
+  const raw = data && typeof data === 'object' ? (data as Record<string, unknown>).feedback_photo_paths : null;
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const p of raw) {
+    if (typeof p === 'string' && PHOTO_PATH.test(p) && !out.includes(p)) out.push(p);
+    if (out.length >= MAX_PHOTO_FILES) break;
+  }
+  return out;
+}
+
+// Removes the files. Never throws: the account deletion must not fail because of a photo file.
+async function removePhotoFiles(admin: any, paths: string[], requestId: string): Promise<void> {
+  for (let i = 0; i < paths.length; i += PHOTO_CHUNK) {
+    try {
+      const { error } = await admin.storage.from(PHOTO_BUCKET).remove(paths.slice(i, i + PHOTO_CHUNK));
+      if (error) console.error(`delete-my-account ${requestId}: photo file delete failed: ${String((error as any).message || '').slice(0, 200)}`);
+    } catch (e: any) {
+      console.error(`delete-my-account ${requestId}: photo file delete failed: ${String(e?.message || '').slice(0, 200)}`);
+    }
+  }
+}
 
 // What the customer reads when delete_my_account_for refuses on purpose (it raises these exact codes).
 function friendlyRefusal(msg: string): string {
@@ -43,7 +75,7 @@ async function handle(ctx: RouteContext, admin: any): Promise<RouteResult> {
   const caller = ctx.identity!; // 'customer' route: the gateway guarantees a verified identity
 
   // 1. Clean the customer's data in the database (the function is safe to run again if a later step fails).
-  const { error } = await admin.rpc('delete_my_account_for', { p_uid: caller.userId });
+  const { data, error } = await admin.rpc('delete_my_account_for', { p_uid: caller.userId });
   if (error) {
     const code = String(error.code || '');
     const msg = String(error.message || '');
@@ -57,6 +89,10 @@ async function handle(ctx: RouteContext, admin: any): Promise<RouteResult> {
     console.error(`delete-my-account ${ctx.requestId}: database error ${code}: ${msg.slice(0, 200)}`);
     throw new HttpError(500, 'Your account could not be deleted. Nothing was changed. Please try again.', 'delete_failed');
   }
+
+  // 1b. Step 19 A4: remove the customer's feedback photo FILES now. The database rows are already gone, so this is the only moment the paths are known.
+  //     (If the login delete below fails, the customer cannot sign in again, so the files must not wait for a second try.)
+  await removePhotoFiles(admin, pickPhotoPaths(data), ctx.requestId);
 
   // 2. Delete the login itself. A login that is already gone counts as done.
   //    Tried twice: once the data is cleaned the profile is gone, so the customer could not sign in to try again by hand.
